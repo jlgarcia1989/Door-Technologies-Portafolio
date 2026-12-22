@@ -94,7 +94,9 @@
     - `HTTP_PROXY` and `HTTPS_PROXY`;
     - `NODE_V8_COVERAGE` when the run measures coverage;
     - the test's canary values.
-  - Node.js adds `NODE_CHANNEL_FD` and `NODE_CHANNEL_SERIALIZATION_MODE` for the IPC channel. The environment check allows those two names and nothing else.
+  - The preload reports the names of the server's environment, never the values, and the harness compares them with the built ones. Beyond the built names, the check allows only:
+    - `NODE_CHANNEL_FD` and `NODE_CHANNEL_SERIALIZATION_MODE`, which Node.js adds for the IPC channel. Node.js removes them before the server's code runs, so they are allowed, not required.
+    - On Windows, the variables that libuv copies from the parent when the given environment lacks them: `HOMEDRIVE`, `HOMEPATH`, `LOGONSERVER`, `SYSTEMDRIVE`, `TEMP`, `USERDOMAIN`, `USERNAME`, `USERPROFILE` and `WINDIR` (its required variables, seen by the probe of 2026-12-22). None of them names a proxy or a provider. On Windows the names are compared in any letter case, as Windows does.
   - A test may set only the seven provider variables that `server.js` reads: `AIRTABLE_BASE_ID`, `AIRTABLE_API_KEY`, `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_AUTOREPLY_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY`. No canary can name a proxy variable or `PORT`, in any letter case, and redirect the calls.
   - Each value is generated for the run and matches `^canary_[a-z0-9_]+$`. No file holds it, because `express.static` also serves `tests/`.
 - **Test double:** both proxy variables point at a port the harness holds.

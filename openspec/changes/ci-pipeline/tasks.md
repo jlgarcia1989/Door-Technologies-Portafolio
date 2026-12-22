@@ -41,7 +41,7 @@ The harness and the scripts have tooling tests, which prove the gates and carry 
 ## 3. Server harness (test-first)
 
 - [ ] 3.1 Write the tooling tests of the harness (design D3) and see them fail. One or more cases for each of these:
-  - **environment:** only the seven provider variables, values generated for the run that match the pattern, and only the two IPC names Node.js adds;
+  - **environment:** only the seven provider variables, values generated for the run that match the pattern, and beyond the built names only the two IPC names Node.js adds and, on Windows, the variables libuv adds (design D3);
   - **preconditions:** each forbidden pattern, including assignments to `axios.defaults`, in `server.js` and in a local module it loads, given as source texts;
   - **test double:** it answers only the two provider endpoints, refuses and records every other request and `CONNECT`, and can refuse the provider calls;
   - **positive control:** it requires exactly two records;
@@ -50,7 +50,10 @@ The harness and the scripts have tooling tests, which prove the gates and carry 
   - **process:** the port is reported over IPC, the server stops on a message and on a disconnect, its coverage is written, and the harness waits for its exit (the probes of 2026-12-22, kept as tests). The working directory is new and removed;
   - **loads:** no test file, harness module or gate script loads `dotenv`, `server.js` or a CV script.
   - Verify: the red run is recorded with its counts.
-  - Progress: written one part at a time, each part's tests first and then its implementation (task 3.2). Green so far: the canary values, the preconditions and the scan. Red: three test files failing on the missing modules. Green: 30 tests. A mutation check on a scratch copy broke one rule at a time and the tests caught 14 of 14. Next: the scratch environment, the test double, the positive control, the request helper, the process and the loads guard.
+  - Progress: written one part at a time, each part's tests first and then its implementation (task 3.2). A mutation check on a scratch copy breaks one rule at a time and expects a failing test.
+    - Canary values, preconditions and scan: red, three test files failing on the missing modules; green, 30 tests; mutations caught, 14 of 14.
+    - Environment: red, one test file failing on the missing module; green, 17 tests, including a real child on Windows; mutations caught, 13 of 13. The probe found the variables libuv adds on Windows, and design D3 now lists them.
+    - Next: the test double, the positive control, the request helper, the process and the loads guard.
 - [ ] 3.2 Implement the harness in `tests/support/` until 3.1 passes. Set the startup limit from the measured starts (design D3). Verify: the run is green with the same counts; the measurement and the limit are in the verification report.
 - [ ] 3.3 Write the tests of the inventory first, then the collector (design D3, "Inventory"). The tests use a fixture repository built in a temporary folder, with:
   - a reference in each form: `href`, `src`, `url()`, `import`;
