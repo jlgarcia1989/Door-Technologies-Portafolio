@@ -4,9 +4,13 @@
 // links the whole graph without evaluating any module, and reports syntax errors, imports of
 // missing files, imports of names a module does not export, and module scripts whose file is
 // missing. Classic inline scripts are parsed with vm.Script (syntax only).
+// Every imported file and module script must be tracked by git under exactly that path, letter
+// case included: Windows file names ignore case, and Render runs Linux, where they do not.
+// <siteRoot> must therefore be a git work tree.
 import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const root = path.resolve(process.argv[2] ?? '.');
@@ -14,6 +18,23 @@ const rootUrl = pathToFileURL(root + path.sep).href;
 const modules = new Map();
 const problems = [];
 const edges = [];
+
+let tracked;
+try {
+  tracked = new Set(execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\0').filter(Boolean));
+} catch {
+  console.error('the site root must be a git work tree: this check compares every path with git ls-files');
+  process.exit(2);
+}
+const trackedLower = new Map([...tracked].map((f) => [f.toLowerCase(), f]));
+
+/** Why git does not track the file under exactly this path, or null when it does. */
+function untrackedReason(fileUrl) {
+  const rel = path.relative(root, fileURLToPath(fileUrl)).split(path.sep).join('/');
+  if (tracked.has(rel)) return null;
+  const near = trackedLower.get(rel.toLowerCase());
+  return near ? `${rel} differs only in letter case from ${near}, which git tracks` : `${rel} is not tracked by git`;
+}
 
 function listJs(dir) {
   const out = [];
@@ -44,6 +65,8 @@ async function linker(specifier, referencingModule) {
   const target = resolveSpecifier(specifier, referencingModule.identifier);
   edges.push(`${short(referencingModule.identifier)} -> ${short(target)} ('${specifier}')`);
   const file = fileURLToPath(target);
+  const reason = untrackedReason(target);
+  if (reason) throw new Error(`'${specifier}' imported by ${short(referencingModule.identifier)}: ${reason}`);
   if (!fs.existsSync(file)) throw new Error(`missing file for '${specifier}' imported by ${short(referencingModule.identifier)}`);
   return moduleFor(target, fs.readFileSync(file, 'utf8'));
 }
@@ -84,7 +107,9 @@ for (const page of pages) {
     if (src) {
       if (isModule && !/^[a-z]+:|^\/\//i.test(src[1])) {
         const target = resolveSpecifier(src[1].startsWith('.') || src[1].startsWith('/') ? src[1] : './' + src[1], pageUrl);
-        if (!fs.existsSync(fileURLToPath(target))) problems.push(`missing module script ${src[1]} in ${short(pageUrl)}`);
+        const reason = untrackedReason(target);
+        if (reason) problems.push(`module script ${src[1]} in ${short(pageUrl)}: ${reason}`);
+        else if (!fs.existsSync(fileURLToPath(target))) problems.push(`missing module script ${src[1]} in ${short(pageUrl)}`);
       }
       continue;
     }
