@@ -64,6 +64,7 @@
       "Bash(*airtableusercontent.com*)",
       "Bash(*emailjs.com*)",
       "Bash(*api.render.com*)",
+      "Bash(npm run sync-cv)",
       "Bash(npm run sync-cv *)",
       "Bash(node *scrape-to-airtable*)",
 
@@ -94,6 +95,7 @@
       "PowerShell(git commit * -n)",
       "PowerShell(git commit * -n *)",
       "PowerShell(git *core.hooksPath*)",
+      "PowerShell(git *core.hookspath*)",
 
       "PowerShell(git reset --hard *)",
       "PowerShell(git reset *--hard*)",
@@ -110,6 +112,7 @@
       "PowerShell(*airtableusercontent.com*)",
       "PowerShell(*emailjs.com*)",
       "PowerShell(*api.render.com*)",
+      "PowerShell(npm run sync-cv)",
       "PowerShell(npm run sync-cv *)",
       "PowerShell(node *scrape-to-airtable*)",
 
