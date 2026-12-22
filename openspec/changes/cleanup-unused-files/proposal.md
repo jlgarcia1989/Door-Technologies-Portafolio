@@ -2,7 +2,7 @@
 
 ## Why
 
-The repository carries code, files and packages that nothing uses: an API route, a browser service, a method, a CV template page, configuration keys, imports, three images, a development server and a lock file from another tool. They add noise to every review, to the coverage baseline that `ci-pipeline` (C2) records next, and to every production install. One of them, `GET /api/emailjs-config`, returns the EmailJS service id, template id and public key to anyone who asks whenever the server has them configured, although no page calls it.
+The repository carries code, files and packages that nothing uses: an API route, a browser service, a method, a CV template page, configuration keys, imports, three files under `assets/`, a development server and a lock file from another tool. They add noise to every review, to the coverage baseline that `ci-pipeline` (C2) records next, and to every production install. One of them, `GET /api/emailjs-config`, returns the EmailJS service id, template id and public key to anyone who asks whenever the server has them configured, although no page calls it. It has been on `main` since 2026-04-24: removing it stops further disclosure, but revokes nothing that was already read (see Impact).
 
 The owner asked for unused files to be removed, and approved this cleanup as the first Phase 2 change on 2026-12-22.
 
@@ -13,23 +13,29 @@ The owner asked for unused files to be removed, and approved this cleanup as the
   - `js/services/airtableService.js`
   - `cv-template.html`
   - `skills-lock.json`
-  - three files under `assets/` that no code references: the images `antigravity_platform_mockup.png` and `securefin_system_mockup.png`, and `signature.png`, which is not an image but a 37-byte text placeholder
+  - three files under `assets/` that no code references: the images `antigravity_platform_mockup.png` and `securefin_system_mockup.png`, and `signature.png`, which is not an image but a one-line text placeholder
 
-  Git history keeps all of them.
+  Git history keeps all of them, and deleting them does not unpublish them: the repository is public. Their history was reviewed. It holds no secret, and no personal data beyond the owner's name in an image's alternative text in `cv-template.html`. The two mockups are generated illustrations with fictional brands and people, and show no real system. No purge is needed.
 - **Removed code:**
   - `EmailService._getHtmlTemplate`
   - `CONFIG.CV_CONFIG`, and `CONFIG.AIRTABLE.API_KEY` and `BASE_ID`, in `js/config.js`
   - the unused `CONFIG` imports in `cv-print.html` and `js/cv-generator.js`
-  - the unused `isLocal` variable in `cv-print.html`
-  - the console banner in `js/main.js`
+  - the unused `isLocal` variable in `cv-print.html`, with the comment that describes it
+  - the console banner in `js/main.js`, with its comment
+- **Renamed:** `js/services/emailService.js` becomes `js/services/email-service.js`. This change edits the file, and the base standards (section 3) keep a legacy file name only until a change touches the file. The import in `js/contact.js` follows.
+- **Comments in touched code:** a Spanish comment that documents code this change edits becomes English (`AGENTS.md`, section 2). A file's header comment documents its imports and exports, so it follows when they change. Other comments stay as they are.
+- **Corrected instructions:**
+  - The header comment of `js/config.js` tells readers to put real credentials in that file, which every visitor downloads. An English comment replaces it: the file holds validation rules and placeholders only, never a credential.
+  - The local-setup section of `README.md` is wrong in all three steps. It tells readers to put the Airtable token and the EmailJS identifiers in `js/config.js`, naming two placeholders that this change removes. It also clones the repository's old URL and starts a static file server that has none of the `/api` routes. The section is rewritten in English, as `AGENTS.md` (section 2) requires of documentation, and points to the development guide. The project tree in the same file stops naming the deleted `AirtableService`.
 - **Dependencies:**
   - Remove the `live-server` development dependency.
   - Move `jsdom` and `puppeteer`, which only `scripts/` uses, to the development dependencies at the same versions. A production install that leaves out development dependencies then stops downloading them, Puppeteer's browser included.
   - No package is added.
 - **Documentation:**
-  - The API specification, the standards and the agents' context drop what this change removes, and their known gaps and findings drop what it resolves.
+  - The API specification, the standards and the agents drop what this change removes, and their known gaps and findings drop what it resolves.
   - Line references into the edited files are moved to the lines that now hold the same code.
-  - The generated CV PDF that this change leaves out of scope becomes a known gap of `fix-cv-generation` (C6).
+  - New known gaps, each with its owner: the generated CV PDF (`fix-cv-generation`, C6); the EmailJS identifiers already disclosed (the owner and `harden-contact-email`, C4); and the missing regression test for "no route returns provider configuration" (`harden-contact-email`, C4).
+  - The development guide describes the local endpoint-check mode of design D3, the test-double mode that the mandatory steps ask for before an endpoint check.
 
 ## Capabilities
 
@@ -39,22 +45,27 @@ None.
 
 ### Modified Capabilities
 
-None. This change sets `skip_specs: true`. No behavior that a visitor or the owner relies on changes. The one HTTP change removes a route that no code calls and no spec describes. The requirement that provider configuration never leaves the server belongs to the `contact-email` capability, which `harden-contact-email` (C4) creates with its tests. An endpoint check verifies the removal here.
+None. This change sets `skip_specs: true`. No behavior that a visitor or the owner relies on changes. The one HTTP change removes a route that no code calls and no spec describes. The requirement that provider configuration never leaves the server belongs to the `contact-email` capability, which `harden-contact-email` (C4) creates with its tests; a known-gap row hands it that test. Here an endpoint check verifies the removal, and its driver and results stay in this change's `reports/` folder.
 
 ## Impact
 
-- **Code:** `server.js` (one route), `js/config.js`, `js/main.js`, `js/cv-generator.js`, `js/services/emailService.js` and `cv-print.html`. No page changes how it looks or behaves.
-- **API:** `GET /api/emailjs-config` is removed from `docs/reference/api-spec.yml`, with its `EmailJsConfig` schema.
+- **Code:** `server.js` (one route), `js/config.js`, `js/main.js`, `js/cv-generator.js`, `js/contact.js` (one import path and its header), `js/services/emailService.js` (renamed) and `cv-print.html`. No page changes how it looks or behaves.
+- **API:** `GET /api/emailjs-config` is removed from `docs/reference/api-spec.yml`, with its `EmailJsConfig` schema, and the document's version becomes 2.0.0 (design D6).
 - **Dependencies:** `package.json` and `package-lock.json`.
-- **Documentation and agents:** the base, backend and frontend standards, and the `software-architect`, `application-security` and `devops-infrastructure` agents.
+- **Documentation and agents:** `README.md` (local setup and project tree), the base, backend and frontend standards, the development guide, the infrastructure notes, the data model, and the `software-architect`, `backend-developer`, `application-security` and `devops-infrastructure` agents.
+- **Configuration already disclosed:**
+  - The route came with commit `429cfbf` on 2026-04-24. If production holds the three EmailJS variables, which `/api/send-email` needs, anyone could read them since then, from any site, because `cors()` allows every origin.
+  - Both e-mails take their recipient from the `to_email` template parameter. If the template sends to that parameter, whoever holds the identifiers can send it to any address through EmailJS directly, bypassing the server, unless the EmailJS account requires the private key.
+  - Removing the route revokes nothing. Only the owner can act, in the EmailJS account and in Render: require the private key, which is safe only if Render already holds `EMAILJS_PRIVATE_KEY` (otherwise production e-mail stops), and decide whether to regenerate the public key. The owner's answer is recorded before the merge (tasks, section 7), and the backend standards record the gap until it is closed.
+  - A search of the whole history, with values masked, found the identifiers never committed, so the route was the only channel.
 - **Hosting:**
   - If Render's build leaves out development dependencies, the production install gets lighter.
-  - If Render's build ran a script of `scripts/` (an open question in the development guide), that script would lose its packages. The owner confirms Render's build command before the merge.
+  - If Render's build ran a script of `scripts/` (an open question in the development guide), that script would lose its packages. The owner is asked for Render's build and start commands at the start of this change, and answers before the merge (tasks 0.4 and 7.1).
 - **Out of scope:**
   - `assets/Julian_Garcia_CV_Premium.pdf`: no page links it, but it is the output of `npm run generate-cv`, and its public URL may be shared outside the site. `fix-cv-generation` (C6) decides where the generated CV lives; the backend standards record it as a known gap.
-  - The unused local variables in `js/main.js`, and every other linter finding: `lint-and-complexity-gates` (C7) installs the linter that reports them.
+  - The unused local variables in `js/main.js`. Dropping the bindings would leave bare `new X()` statements, which SonarJS rule S1848 flags, so the fix is a start function per module: a design change for `lint-and-complexity-gates` (C7), which turns on those rules.
   - The other `console` calls in the browser modules belong to the changes that own those modules: `harden-contact-email` (C4) for the contact form and e-mail service, and `fix-cv-generation` (C6) for the CV.
-  - The mentions of `cv-template.html` in the legacy Spanish documents (`DOCUMENTACION.md`, `CHANGELOG.md`). Whether those documents are kept, translated or replaced is an open question for the owner (development guide).
+  - The legacy Spanish documents: `DOCUMENTACION.md` (it names `cv-template.html` and the configuration keys this change removes), `CHANGELOG.md` (history) and the Spanish sections of `README.md`. Whether they are kept, translated or replaced is an open question for the owner (development guide); this change lists their remaining mentions in its pull request.
 
 ## Constitution check
 
@@ -62,19 +73,21 @@ None. This change sets `skip_specs: true`. No behavior that a visitor or the own
 |---|---|
 | 2.1 Small steps | One concern: removing what nothing uses. Each removal is verified by a reference search before it is made |
 | 2.3 One canonical implementation | Removes the second e-mail template and the unused Airtable client |
+| 2.4 Evidence | The safeguard of the endpoint check is proven by running it: a positive control sends one request through the repository's own axios and the sink must count it (design D3) |
 | 2.5 Spec first | This plan comes before code. `skip_specs` is declared because no requirement changes (see Capabilities) |
+| 2.7 Findings | Every defect found and not fixed here is a known-gap row with the change that owns it |
 | 3.2, 3.3 TDD and BDD | No behavior is added or changed, so no scenario and no new test. The removed route is checked against the local server instead, once before the removals, where the check must detect the route, and once after (design D3) |
-| 3.5 Static analysis | No linter is installed yet (C7). Every changed JavaScript file passes a syntax check, and a module-graph check confirms that every import resolves |
-| 3.10 Documentation | The API specification, the standards and the agents change in this pull request |
-| 5.3 Secrets | The EmailJS configuration is no longer served |
-| 5.8 Dependencies | No package added; one removed; two moved to development at the same versions |
-| 6.1–6.4 Git | Branch `fix/cleanup-unused-files`, Conventional Commits, staging by explicit path, no merge without the owner's approval |
-| AGENTS.md, section 8 | The local server runs with dummy configuration, without `.env`, and with outbound HTTPS sent to a closed local port, so it cannot reach Airtable or EmailJS. Only routes that call no provider are requested |
+| 3.5 Static analysis | No linter is installed yet (C7). Every changed JavaScript file passes a syntax check, and a module-graph check confirms that every import resolves to an existing file and export |
+| 3.10 Documentation | The API specification, the standards, the guides and the agents change in this pull request |
+| 5.3 Secrets | The EmailJS configuration is no longer served, and no file tells readers to put a credential in the browser's configuration. What was served since 2026-04-24 is not revoked: the owner decides (Impact; tasks, section 7) |
+| 5.8 Dependencies | No package added; one removed; two moved to development at the same versions; every retained lockfile entry keeps its version, source and integrity |
+| 6.1–6.5 Git | Branch `fix/cleanup-unused-files`, stacked on pull request #1; Conventional Commits; staging by explicit path; the pull request is retargeted to `main` before #1 merges; no merge without the owner's approval |
+| AGENTS.md, section 8 | The local server runs outside the repository with an environment built from scratch: canary EmailJS values, no Airtable key and no private key. Outbound HTTP and HTTPS go to a port that the check itself holds, where any connection fails the run. Only paths that call no provider are requested (design D3) |
 
 ## Legal gate (constitution 4.1)
 
-No personal data is collected, stored, shown or sent differently. The removed `assets/signature.png` holds no signature: its 37 bytes are the text "(Binary Content of Signature Image)", and the CV takes the signature from Airtable. Ley 1581 de 2012 is not affected.
+No personal data is collected, stored, shown or sent differently. The removed `assets/signature.png` holds no signature: it is one line of text, "(Binary Content of Signature Image)", and the CV takes the signature from Airtable. Ley 1581 de 2012 is not affected.
 
 ## Role gate (constitution 4.2)
 
-Roles: the visitor and the owner. Neither uses anything this change removes. A visitor can no longer read the EmailJS identifiers from `/api/emailjs-config`. The owner's tools (`npm run generate-cv` and `npm run sync-cv`) keep their packages as development dependencies.
+Roles: the visitor and the owner. Neither uses anything this change removes. A visitor can no longer read the EmailJS identifiers from `/api/emailjs-config`; identifiers read before stay valid until the owner acts (Impact). The owner's tools (`npm run generate-cv` and `npm run sync-cv`) keep their packages as development dependencies.

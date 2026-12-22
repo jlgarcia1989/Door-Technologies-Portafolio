@@ -1,53 +1,71 @@
 # Tasks
 
-Steps from [openspec-tasks-mandatory-steps.md](../../../docs/standards/openspec-tasks-mandatory-steps.md). This change has no spec delta (`skip_specs`, design D1), so it has no scenario keys and no red tests; its checks are the reference searches, the syntax and module-graph checks, and the endpoint check (design D3), which runs once before the removals and once after them.
+Steps from [openspec-tasks-mandatory-steps.md](../../../docs/standards/openspec-tasks-mandatory-steps.md). This change has no spec delta (`skip_specs`, design D1), so it has no scenario keys and no red tests. Its checks are the reference searches, the syntax, module-graph and lockfile checks, and the endpoint check (design D3), which runs once before the removals and once after them. The check scripts and their results stay in this change's `reports/` folder.
 
 ## 0. Setup
 
-- [ ] 0.1 Branch `fix/cleanup-unused-files` exists and was created before the artifacts. It starts from `feat/bootstrap-spec-toolchain`, not from `main`, because pull request #1 waits for the owner; it is rebased onto `main` once #1 is merged. Verify: `git branch --show-current`, and `git merge-base --is-ancestor feat/bootstrap-spec-toolchain HEAD` exits 0.
-- [ ] 0.2 The owner's approval of the plan is recorded: a go-ahead on the Phase 2 queue that names this change (constitution 2.5), given on 2026-12-22 when the owner approved the adoption plan, after asking for unused files to be removed. The owner reviews this plan in its pull request before the merge. Verify: this task and the pull request state the date and how the approval was given.
-- [ ] 0.3 `openspec/release-scope.json` classifies `cleanup-unused-files` as `in`. Verify: the file parses as JSON, and the entry names the change.
+- [x] 0.1 Branch `fix/cleanup-unused-files` exists and was created before the artifacts. It starts from `feat/bootstrap-spec-toolchain`, not from `main`, because pull request #1 waits for the owner (Migration Plan; task 7.3). Verify: `git branch --show-current`, and `git merge-base --is-ancestor feat/bootstrap-spec-toolchain HEAD` exits 0.
+- [x] 0.2 The owner's approval of the plan is recorded: a go-ahead on the Phase 2 queue that names this change (constitution 2.5), given on 2026-12-22 when the owner approved the adoption plan, after asking for unused files to be removed. The owner reviews this plan in its pull request before the merge. Verify: this task and the pull request state the date and how the approval was given.
+- [x] 0.3 `openspec/release-scope.json` classifies `cleanup-unused-files` as `in`. Verify: the file parses as JSON, and the entry names the change.
+- [ ] 0.4 The owner is asked, in the pull request, for Render's build command and start command, whether `NODE_ENV` or another setting leaves out development dependencies, and whether the build installs from the lockfile. Verify: the question is in the pull request; the answer is task 7.1.
 
 ## 1. Design review before code (Step 0b)
 
-- [ ] 1.1 `software-architect`, `application-security` and `devops-infrastructure` review `design.md`; findings are folded into the artifacts before the first change to code or packages. Verify: `design.md`, section "Review before code", lists the findings and what changed.
+- [x] 1.1 `software-architect`, `application-security` and `devops-infrastructure` review `design.md`; findings are folded into the artifacts before the first change to code or packages. Verify: `design.md`, section "Review before code", lists the findings and what changed.
 
 ## 2. Dependencies
 
-- [ ] 2.1 Run `npm audit` and `npm audit --omit=dev` on the current lockfile, before any package change. Verify: the counts by severity are recorded in the pull request.
-- [ ] 2.2 In `package.json`, remove `live-server` and move `jsdom` and `puppeteer` to `devDependencies` with the same ranges; then run `npm install --package-lock-only --ignore-scripts`. Verify: the `package-lock.json` diff shows only the removal of `live-server`'s packages and the `dev` flag on the moved packages' trees; every runtime package keeps its locked version.
+Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm command here that installs passes `--ignore-scripts`.
+
+- [ ] 2.1 Run `npm audit` and `npm audit --omit=dev` on the current lockfile, before any package change. Verify: the counts by severity are recorded.
+- [ ] 2.2 In `package.json`, remove `live-server` and move `jsdom` and `puppeteer` to `devDependencies` with the same ranges; then run `npm install --package-lock-only --ignore-scripts`. Verify, as a gate for 2.3 (design D2): the lockfile comparison script passes, and `npm ls --package-lock-only` and `npm ls --package-lock-only --omit=dev` exit 0.
 - [ ] 2.3 `npm ci --omit=dev --ignore-scripts` installs only the runtime packages. Verify: `npm ls --omit=dev` lists express, cors, dotenv and axios with no error, and neither jsdom nor puppeteer.
-- [ ] 2.4 Run both audits again. Verify: the counts are recorded next to those of 2.1, and no advisory is new.
+- [ ] 2.4 Run both audits again. Verify: the counts are recorded next to those of 2.1; no advisory is new; each remaining advisory is recorded with the change that owns it.
 - [ ] 2.5 Update the backend standards (stack table and known gaps) and the `devops-infrastructure` agent for the moved packages. Verify: the known-gap row for the runtime dependencies is gone, and the stack table and the agent match `package.json`.
 
 ## 3. Baseline endpoint check
 
-- [ ] 3.1 Run the endpoint check (design D3) on the code before any removal, with the runtime packages of 2.3. Verify: it reports `GET /api/emailjs-config` serving the dummy EmailJS values, which proves that the check detects the route; any other failure is recorded in the pull request with the change that owns it.
+- [ ] 3.1 Run the endpoint check (design D3) on the code before any removal, with the runtime packages of 2.3. Verify: the positive control counts exactly two connections at the sink; the run reports `GET` and `HEAD` of `/api/emailjs-config` serving the canary values, which proves that the check detects the route; the sink counts no other connection; any other failure is recorded with the change that owns it.
 
 ## 4. Remove the unused route
 
-- [ ] 4.1 Remove `GET /api/emailjs-config` from `server.js`, and the path and the `EmailJsConfig` schema from `docs/reference/api-spec.yml`; update the route lists in the backend standards and the `software-architect` agent. Verify: `git grep -n "emailjs-config\|EmailJsConfig"` finds only this change's artifacts; the OpenAPI file parses with 0 unresolved references; the endpoint check (6.4) passes.
+- [ ] 4.1 Remove `GET /api/emailjs-config` from `server.js`, and the path and the `EmailJsConfig` schema from `docs/reference/api-spec.yml`, whose `info.version` becomes 2.0.0 (design D6). Update the route lists in the backend standards and in the `software-architect` and `backend-developer` agents. Verify: `git grep -n "emailjs-config\|EmailJsConfig"` finds only this change's artifacts and the known-gap rows that record the route's history; the OpenAPI check (the `yaml` package of the pinned OpenSpec install) parses the file, with every `$ref` resolved and unique `operationId`s; the endpoint check (6.4) passes.
 
 ## 5. Remove unused browser code and files
 
-- [ ] 5.1 Delete `js/services/airtableService.js`; remove `EmailService._getHtmlTemplate`, `CONFIG.CV_CONFIG`, and `CONFIG.AIRTABLE.API_KEY` and `BASE_ID`; remove the unused `CONFIG` imports in `cv-print.html` and `js/cv-generator.js`, and `isLocal` in `cv-print.html`. Verify: `git grep` finds no reference to any removed name in pages, modules or scripts; the syntax and module-graph checks (6.2) pass.
-- [ ] 5.2 Delete `cv-template.html`, `skills-lock.json`, `assets/antigravity_platform_mockup.png`, `assets/securefin_system_mockup.png` and `assets/signature.png`. Verify: `git grep` finds no reference to any of them in pages, modules, stylesheets, scripts, `sitemap.xml` or `robots.txt`.
-- [ ] 5.3 Remove the console banner from `js/main.js`. Verify: `git grep -n "console" js/main.js` finds nothing; the syntax check (6.2) passes.
-- [ ] 5.4 Update the documents that name what 5.1–5.3 removed: the base standards (naming note and known gaps), the frontend standards (known gaps), and finding SA-6 of the `software-architect` agent. Add the generated CV PDF to the backend standards' known gaps, owned by `fix-cv-generation`. Verify: `git grep` finds no stale mention outside `openspec/changes/` and the legacy documents listed as out of scope in the proposal.
-- [ ] 5.5 Every line reference into `server.js`, `cv-print.html` or `js/cv-generator.js` in the documents and the agents still points at the same code (findings AS-2, AS-3, AS-6, SA-1, SA-2 and SA-4). Verify: a script compares, for each reference, the old lines in the base commit with the new lines in the edited file; all match, and the list is recorded in the pull request.
+- [ ] 5.1 Delete `js/services/airtableService.js`; remove `EmailService._getHtmlTemplate`, `CONFIG.CV_CONFIG`, and `CONFIG.AIRTABLE.API_KEY` and `BASE_ID`; remove the unused `CONFIG` imports in `cv-print.html` and `js/cv-generator.js`, and `isLocal` with its comment in `cv-print.html`. Replace the header comment of `js/config.js` with an English one (validation rules and placeholders only, never a credential, because every visitor downloads the file), and translate the headers of `js/cv-generator.js` and of the inline module of `cv-print.html`, whose imports change. Verify: `git grep -n "airtableService\|_getHtmlTemplate\|CV_CONFIG\|isLocal"` finds nothing in pages, modules or scripts; `git grep -n "API_KEY\|BASE_ID" -- js cv-print.html` finds nothing (both names stay, correctly, in `server.js` and `scripts/`); a check confirms that every `CONFIG.` read in `js/` and in the pages names a key that `js/config.js` still defines; the syntax and module-graph checks (6.2) pass.
+- [ ] 5.2 Rename `js/services/emailService.js` to `js/services/email-service.js` with `git mv` (design D5). Update the import in `js/contact.js`, translate that file's header, and update every document that names the old path: `docs/reference/api-spec.yml`, `docs/reference/data-model.md`, the base standards and the `software-architect` agent. Verify: `git grep -n "emailService\.js"` finds only this change's artifacts; `git log --follow` on the new name reaches the file's first commit; the module-graph check (6.2) passes.
+- [ ] 5.3 Delete `cv-template.html`, `skills-lock.json`, `assets/antigravity_platform_mockup.png`, `assets/securefin_system_mockup.png` and `assets/signature.png`. Verify: `git grep` finds no reference to any of them in pages, modules, stylesheets, scripts, `sitemap.xml` or `robots.txt`.
+- [ ] 5.4 Remove the console banner from `js/main.js`, with its comment, and translate the comments of the block it sat in. Verify: `git grep -n "console" js/main.js` finds nothing; the syntax check (6.2) passes.
+- [ ] 5.5 Update the documents that name what 5.1–5.4 removed or changed:
+  - the base standards: the naming note, the browser configuration rule and the known gaps;
+  - the frontend standards: section 1 (the pages that load the fonts) and the known gaps;
+  - finding SA-6 of the `software-architect` agent;
+  - `README.md`: the local-setup section, rewritten in English and pointing to the development guide, and the project tree, which stops naming `AirtableService`;
+  - the development guide: the endpoint-check mode of design D3;
+  - the backend standards' known gaps, three new rows: the generated CV PDF (`fix-cv-generation`), the EmailJS identifiers already disclosed (the owner and `harden-contact-email`), and the missing regression test for "no route returns provider configuration" (`harden-contact-email`).
+
+  Verify: a search for every removed name finds no stale mention outside `openspec/changes/`, the known-gap rows that record history, and the legacy documents out of scope (`DOCUMENTACION.md`, `CHANGELOG.md` and the Spanish sections of `README.md`), whose remaining mentions the pull request lists with their lines; every relative link in the edited documents resolves.
+- [ ] 5.6 Every line reference into `server.js`, `cv-print.html` or `js/cv-generator.js` in the documents and the agents still points at the same code (findings AS-2, AS-3, AS-6, SA-1, SA-2 and SA-4). Verify: a script compares, for each reference, the old lines in the base commit with the new lines in the edited file; all match, and the list is recorded.
 
 ## 6. Verification
 
-- [ ] 6.1 Full suites: the project has no test suite yet (`ci-pipeline`, C2, adds it). Verify: the pull request records that fact instead of a count.
-- [ ] 6.2 Static gates. ESLint with SonarJS, cognitive complexity, coverage and trace check are not installed yet (C2, C7) and are reported as missing. Run instead: `node --check` on every changed JavaScript file and on the inline module of `cv-print.html`, and a module-graph check that every relative `import` in `js/` and in the pages' inline modules names an existing file and an exported name, without running any module. Verify: all pass; the output is recorded.
-- [ ] 6.3 Specialist audit of the diff: `software-architect`, `application-security`, `devops-infrastructure`. Verify: findings fixed in this change, or listed with the change that owns them.
-- [ ] 6.4 Endpoint check (design D3) after the removals: `GET /api/emailjs-config` returns the `index.html` fallback and none of the dummy values; every page, and every local file that a page, a fragment, a stylesheet or a module references, returns 200 with the bytes of the file on disk; each removed file returns the fallback. Verify: the commands and results are recorded in the pull request, next to the baseline of 3.1.
-- [ ] 6.5 UI checks. Automatable: no browser suite is installed yet (C2), reported as missing; the pages' markup and modules change only as listed, covered by 6.2 and 6.4. Genuinely manual (the owner): download the CV once after the merge, or locally with the real credentials, and confirm the PDF looks as before, because `cv-print.html` changed. Verify: the owner's confirmation is recorded in the pull request.
+- [ ] 6.1 Existing tests and full suites (Steps N and N+1): no test exists to update. Verify: `git ls-files` finds no test file (`*.test.*`, `*.spec.*`, or a `test`, `tests` or `__tests__` folder); the pull request records that the project has no suite yet (`ci-pipeline`, C2, adds it) instead of a count.
+- [ ] 6.2 Static gates. ESLint with SonarJS, cognitive complexity, coverage and trace check are not installed yet (C2, C7) and are reported as missing. Run instead: `node --check` on every changed JavaScript file and on the inline module of `cv-print.html`; the module-graph check, which parses every module in `js/` and every inline module of the pages and links the graph without running it, so a missing file or export fails; and the OpenAPI check. Verify: all pass; the output is recorded.
+- [ ] 6.3 Specialist audit of the diff: `software-architect`, `application-security`, `devops-infrastructure`, and `qa-test-architect`, because D1 and D3 replace a test with a scripted check. Verify: findings fixed in this change, or listed with the change that owns them.
+- [ ] 6.4 Endpoint check (design D3) after the removals. The positive control counts two connections; `GET` and `HEAD` of `/api/emailjs-config` return the `index.html` fallback; no response body holds a canary; the sink receives no other connection. Every page, and every local file that a page, a fragment, a stylesheet or a module references, returns 200 with the bytes of the file on disk. That includes the run-time references: `components/header.html`, `components/footer.html`, `cv-print.html` and `index.html`. Each removed file, and the old path of the renamed module, returns the fallback; a missing file fails unless the driver lists it as a pre-existing gap. Verify: the per-URL results are kept in `reports/` and summarized in the pull request, next to the baseline of 3.1.
+- [ ] 6.5 UI checks (Step N+3).
+  - **Automatable:** no browser suite is installed yet (C2), so this is reported as missing. The pages' markup and modules change only as listed, which 6.2 and 6.4 cover.
+  - **Genuinely manual (the owner), before the merge:** the CV PDF, because `cv-print.html` changed. The test-double mode of D3 serves no CV data, and only the owner may use the real data. So the owner either downloads the CV from this branch on a local server they start with their own credentials, and confirms it matches the one from production, or waives the check in the pull request with a date and a reason (constitution, Article 8).
+
+  Verify: the confirmation or the waiver is recorded in the pull request.
 
 ## 7. Archive readiness
 
-- [ ] 7.1 Before the merge, the owner confirms that Render's build command runs no script of `scripts/` (design, Risks). Verify: the answer is recorded in the pull request.
-- [ ] 7.2 Every task above is ticked with its evidence, and the release-scope entry is current. Verify: `openspec status --change cleanup-unused-files` shows every artifact done or skipped, and `openspec validate cleanup-unused-files --strict` exits 0.
+- [ ] 7.1 The owner's answer to 0.4 is recorded in the pull request, in `docs/infra/README.md` and in the development guide's open questions; it confirms that Render's build runs no script of `scripts/` (design, Risks). Verify: the three records match.
+- [ ] 7.2 Before the merge, the owner states whether the EmailJS account requires the private key, and decides whether to regenerate the public key (proposal, Impact). Both are owner-only actions in EmailJS and Render; requiring the private key is safe only if Render already holds `EMAILJS_PRIVATE_KEY`. Verify: the answer is recorded in the pull request, and the known-gap row stays until the gap is closed.
+- [ ] 7.3 Stacked branch (Migration Plan): before #1 merges, this pull request targets `main`; after #1's squash merge, the branch is rebased with `git rebase --onto origin/main 33ab28c` and pushed with `--force-with-lease=fix/cleanup-unused-files:<sha>`. Verify: `git log origin/main..HEAD` lists only this change's commits, and the checks of section 6 pass again.
+- [ ] 7.4 Every task above is ticked with its evidence, and the release-scope entry is current. Verify: `openspec status --change cleanup-unused-files` shows every artifact done or skipped, and `openspec validate cleanup-unused-files --strict` exits 0.
 
 ## Workflow follow-up
 
