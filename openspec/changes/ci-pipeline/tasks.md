@@ -36,7 +36,7 @@ The harness and the scripts have tooling tests, which prove the gates and carry 
 
 ## 2. Test command
 
-- [ ] 2.1 Add `test` and `test:coverage` to the scripts of `package.json`, with explicit globs for the test files, before any test exists, so every red and green run uses the command CI uses. No package is added. Verify: `npm test` runs and reports no test; `npm ls` lists the same packages as before.
+- [x] 2.1 Add `test` to the scripts of `package.json`, with explicit globs for the test files (`tests/**/*.test.cjs` and `scripts/**/*.test.mjs`), before any test exists, so every red and green run uses the command CI uses. No package is added. `test:coverage` comes with the coverage scope (task 6.1), so that its include globs have one source. Verify: `npm test` runs and reports no test; `npm ls --omit=dev` lists the same packages as before. Found on the way: a glob that matches nothing passes with 0 tests, so task 6.1 adds a guard.
 
 ## 3. Server harness (test-first)
 
@@ -89,7 +89,7 @@ The harness and the scripts have tooling tests, which prove the gates and carry 
 
 ## 6. Coverage gates (test-first)
 
-- [ ] 6.1 Scope and ratchet (design D4): tooling tests first, seen red; then `scripts/qa/coverage/coverage-scope.json` and the ratchet. Verify: negative controls fail for a measurement under its floor, and for one that beats its floor by a whole point.
+- [ ] 6.1 Scope and ratchet (design D4): tooling tests first, seen red; then `scripts/qa/coverage/coverage-scope.json`, the `test:coverage` script, which takes its include globs from the scope, and the ratchet. A guard test checks that the globs of `npm test` equal the scope's test globs and that each one matches at least one file, because `node --test` passes with 0 tests when a glob matches nothing. Verify: negative controls fail for a measurement under its floor, for one that beats its floor by a whole point, and for a test glob that matches nothing.
 - [ ] 6.2 Diff coverage and unmeasured code: tooling tests first, seen red; then the gates. Verify: negative controls fail for changed lines under 90 % or 80 %, a changed line of a module under `js/`, a changed line inside an inline `<script>` of a page, and new JavaScript outside every application. The no-report cases report "not run" with their reason.
 - [ ] 6.3 Exclusion check and critical modules: tooling tests first, seen red; then the gates and the registries:
   - `coverage-exclusions.json` at the root and in `scripts/`, with no entries;
