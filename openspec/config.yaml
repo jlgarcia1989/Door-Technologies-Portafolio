@@ -1,32 +1,69 @@
+# openspec/config.yaml - from the Door Technologies Engineering Standard 1.1.0 (templates/openspec-config.yaml),
+# filled from this project's code and docs. Keep this file true: when a rule it repeats changes,
+# update it in the same change.
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+# Project context, shown to the AI when it creates artifacts.
+context: |
+  Project: DoorPortafolio - the public professional portfolio of the founder of Door Technologies. Anonymous visitors read the professional profile, download the CV as a PDF and send the owner a contact message.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  Constitution: docs/constitution.md (Door Technologies Engineering Standard v1.1.0, adapted).
+  Every proposal includes a "Constitution check" section listing the articles that apply and how the change meets them.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+  Specification workflow (AGENTS.md section 9): OpenSpec only. Every change is an OpenSpec change; Spec Kit is not used, and no specs/ folder exists at the repository root.
+
+  Tech stack:
+  - Server: server.js, Express 5.2 (CommonJS) on Node.js, with axios for outbound HTTP. It serves the static site, proxies Airtable (the production data store; there is no QA base) and sends e-mail through the EmailJS REST API. Configuration comes from environment variables. Tests: node:test, with Airtable and EmailJS replaced at the HTTP boundary.
+  - Front end: static HTML pages in Spanish, CSS layers with tokens in css/variables.css, and Vanilla JavaScript ES modules with no framework or bundler. The CV PDF is generated in the browser with html2pdf.js. Tests: node:test for modules; Playwright with playwright-bdd and @axe-core/playwright for behavior and accessibility.
+  - Quality gates (stack profile in docs/standards/development-guide.md): ESLint at zero warnings with eslint-plugin-sonarjs (cognitive complexity of 15 or less), coverage ratchet and diff gates, trace check, npm audit, gitleaks, and one required CI aggregate check. None is installed yet: a gate whose tool is missing is reported as missing, never as passed.
+
+  Conventions:
+  - Code, comments, documentation and technical artifacts are in English; user-facing text is in Spanish (AGENTS.md section 2).
+  - Small, single-focus, verifiable tasks; never skip ahead.
+  - Implementation starts only after the owner approves the change's plan (proposal, specs, design, tasks).
+  - The software-architect reviews the design before code, with the specialist of every other domain the change touches.
+  - Conventional Commits in English; one branch per change (feat/, fix/, docs/); main is reached only through a pull request with the CI aggregate green and the owner's approval of the merge.
+  - Legal gate (constitution 4.1; Colombia's Ley 1581 de 2012) and role gate (visitor and owner; constitution 4.2) stated explicitly in every proposal.
+  - Validation on client and server for every security or integrity rule.
+
+  Project specs (single source of truth) - read and apply them when creating or implementing:
+  - AGENTS.md - core principles, language rules, safety rules and the active specification workflow
+  - docs/constitution.md - the rules every change meets, with the project adaptation
+  - docs/standards/base-standards.md - cross-layer conventions (naming, errors, logging, testing, typing) and the known gaps of the current code
+  - docs/standards/backend-standards.md - the Express server: routes, validation, outbound calls, scripts
+  - docs/standards/frontend-standards.md - pages, modules, CSS layers, forms, accessibility
+  - docs/reference/api-spec.yml - API contracts (OpenAPI)
+  - docs/reference/data-model.md - the Airtable tables and fields the code uses, personal data, validation rules
+  - docs/standards/documentation-standards.md - documentation structure and maintenance
+  - docs/standards/development-guide.md - tools, pinned versions, commands, stack profile, open questions
+  - docs/standards/openspec-tasks-mandatory-steps.md - mandatory steps and order for tasks.md: branch per change, the owner's approval of the plan, design review before code, tests first, static gates, endpoint verification by the agent against the local server with Airtable and EmailJS replaced by test doubles, UI verification classified as automatable (the agent runs and automates it) or genuinely manual (the owner, in a joint session), documentation, specialist review, archive readiness
+  - docs/infra/README.md - hosting, services and environment variables
+
+  For each kind of work, adopt the matching specialist in ai-specs/agents/ (software-architect, application-security, database-administrator, devops-infrastructure, legal-compliance, product-strategy-analyst, qa-test-architect, ui-ux-designer, backend-developer, frontend-developer), and use the skills in ai-specs/skills/ as workflow guidance.
+
+# Per-artifact rules. OpenSpec 2.0 accepts only artifact ids here (proposal, specs,
+# design, tasks); an unknown id such as "_global" is ignored with a warning, so shared
+# rules are repeated under each artifact they apply to.
+rules:
+  proposal:
+    - Before creating this artifact, read and apply docs/constitution.md and docs/standards/base-standards.md
+    - Include a "Constitution check" section (articles that apply and how the change meets them), the legal gate and the role gate
+    - State what is in and out of scope, and classify the change in openspec/release-scope.json in the same pull request
+    - All artifacts are written in English
+  specs:
+    - Before creating this artifact, read and apply docs/standards/base-standards.md and the standards of the layer the change touches
+    - One "### Requirement:" per behavior with SHALL/MUST and at least one "#### Scenario:" with WHEN/THEN
+    - Keep each requirement's text without its scenarios at 500 characters or less, including MODIFIED requirements (the validator measures only ADDED ones)
+    - A delta that creates a capability includes "## Purpose" with at least 50 meaningful characters
+    - A MODIFIED requirement repeats the whole requirement with all its scenarios; never rename a title without updating the trace tags that point to it
+    - Use docs/reference/api-spec.yml and docs/reference/data-model.md for API and data consistency
+  design:
+    - Before creating this artifact, read and apply docs/standards/base-standards.md and the standards of the layer the change touches
+    - Number decisions D1, D2...; each lists the alternatives considered and why they were rejected; record owner decisions with their date
+    - Cover failure modes, invariants under concurrency, side effects after commit, data changes (Airtable tables and fields) and their rollout, rollback, legal and role notes
+    - The software-architect reviews the design before code (plus security, database, legal or design specialists where the change touches their domain)
+  tasks:
+    - Before creating this artifact, read and apply docs/standards/base-standards.md
+    - "Follow docs/standards/openspec-tasks-mandatory-steps.md exactly: Step 0 branch from an up-to-date main and the owner's approval of the plan; Step 0b design review before code; tests first and tagged with their scenario keys; full suites; static quality gates run by the agent; endpoint verification by the agent against the local server with Airtable and EmailJS replaced by test doubles; UI checks classified as automatable (agent) or genuinely manual (owner, joint session); documentation; specialist review; archive readiness"
+    - Break work into small, incremental, single-focus tasks, each naming its verification and the scenario tags it covers
+    - Use docs/reference/api-spec.yml and docs/reference/data-model.md for API and data consistency
