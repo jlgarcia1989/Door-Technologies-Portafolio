@@ -75,3 +75,19 @@ No command ran `npm audit fix`, and every install passed `--ignore-scripts`.
     - `Julian_Garcia_CV_Premium.pdf`: `js/config.js` and `js/cv-generator.js` name it as a download file name for html2pdf, not as a URL.
   - **Cache headers:** `js/contact.js` is served with `Cache-Control: public, max-age=0`, an ETag and a Last-Modified header. This bears on the deploy window of the rename (design, Risks).
   - **Fixed driver bug:** a first run failed on 7 import specifiers, because the file-name scan resolved them from the site root instead of from their module. That was a bug in the driver, fixed before this run; the run above is the first one without it.
+
+## 4. Remove the unused route
+
+- **4.1** Commit `628c0cd` removes the route from `server.js`, with its two Spanish comments and the blank line after it (13 lines). It also removes the path and the `EmailJsConfig` schema from `docs/reference/api-spec.yml`, whose `info.version` becomes 2.0.0, and the route from the lists in the backend standards and the `software-architect` and `backend-developer` agents.
+  - `node --check server.js` exits 0.
+  - `node openapi-check.cjs <yaml> docs/reference/api-spec.yml`, with the `yaml` package (2.9.1) of the pinned OpenSpec install, exits 0: OpenAPI 3.1.0, `info.version` 2.0.0, 2 paths, 3 operations (`GET` and `POST /api/airtable/{tableId}`, `POST /api/send-email`), 6 schemas, 12 `$ref`s, every one resolved, every `operationId` present and unique, every schema referenced. On the document before the change it also passes, with 4 operations and 7 schemas.
+  - Controls of the script: the old document with the path removed but the schema left fails on "schema never referenced: EmailJsConfig"; a copy with a duplicated `operationId` fails on it.
+  - The reference search and the endpoint check that end this task's verification are recorded under 5.5 and 6.4.
+
+## 5. Remove unused browser code and files
+
+- **5.1** `js/services/airtableService.js` is deleted. The following code is removed: `EmailService._getHtmlTemplate` (72 lines, never called); `CONFIG.AIRTABLE.API_KEY`, `BASE_ID` and `CONFIG.CV_CONFIG`; the unused `CONFIG` imports of `js/cv-generator.js` and of the inline module of `cv-print.html`; and `isLocal` with its comment. The header of `js/config.js` now reads "Browser configuration: validation rules and placeholders only. Never put a credential here: every visitor downloads this file." The headers of `js/cv-generator.js` and of the inline module are translated.
+  - `git grep -n "airtableService|_getHtmlTemplate|CV_CONFIG|isLocal" -- '*.html' js components css scripts` finds nothing.
+  - `git grep -n "API_KEY|BASE_ID" -- js cv-print.html` finds nothing.
+  - `node config-reads-check.mjs .` exits 0. It finds 14 reads of `CONFIG`: member chains, destructuring and the `this.config` alias of `EmailService`. They name 10 keys, all defined in `js/config.js`, and every key is read. Its control is a fixture with four bad reads: a member chain, a destructured key, an alias read and an inline page script. It reports all four and exits 1.
+  - `node --experimental-vm-modules module-graph-check.mjs .` exits 0: 9 modules (1 inline), 1 classic inline script, 8 import edges, no problem. Before the change it found 10 modules and 11 edges; the difference is the deleted module and the three removed imports.

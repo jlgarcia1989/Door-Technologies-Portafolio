@@ -1,8 +1,7 @@
 /**
- * @fileoverview CVGenerator - Orquestador de exportación de CV a PDF.
- * Sigue principios SOLID (SRP) y Clean Code.
+ * @fileoverview CVGenerator - orchestrates the export of the CV to PDF.
+ * Follows the SOLID principles (SRP) and Clean Code.
  */
-import { CONFIG } from './config.js';
 
 export class CVGenerator {
     constructor() {
