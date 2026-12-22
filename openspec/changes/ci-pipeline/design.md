@@ -118,6 +118,8 @@
   - It refuses any `/api/` path, in any letter case, that the test did not declare.
   - It never prints a response body. Failures print the path, status, length and SHA-256, because the CI logs of a public repository are public.
 - **Scan:** each response's status line, headers and body are searched for every canary. A tooling test proves that the scan fails on a canary in a header and on one in a body.
+  - A finding names the variable and the place, never the value.
+  - The scan looks for each value exactly as generated. It would miss an encoded copy, such as Base64 or another letter case. `server.js` encodes no configuration value today; JSON, URL and HTML escaping leave a canary unchanged, because it holds only lower-case letters, digits and underscores.
 - **Inventory:** the reference collector of the endpoint check, ported with its tests:
   - The pages, fragments, modules, stylesheets and the files they reference come from `git ls-files`.
   - The collector reads `href` and `src` attributes, `url()` in stylesheets, and static `import` specifiers.

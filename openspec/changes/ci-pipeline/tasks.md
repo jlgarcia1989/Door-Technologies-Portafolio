@@ -50,6 +50,7 @@ The harness and the scripts have tooling tests, which prove the gates and carry 
   - **process:** the port is reported over IPC, the server stops on a message and on a disconnect, its coverage is written, and the harness waits for its exit (the probes of 2026-12-22, kept as tests). The working directory is new and removed;
   - **loads:** no test file, harness module or gate script loads `dotenv`, `server.js` or a CV script.
   - Verify: the red run is recorded with its counts.
+  - Progress: written one part at a time, each part's tests first and then its implementation (task 3.2). Green so far: the canary values, the preconditions and the scan. Red: three test files failing on the missing modules. Green: 30 tests. A mutation check on a scratch copy broke one rule at a time and the tests caught 14 of 14. Next: the scratch environment, the test double, the positive control, the request helper, the process and the loads guard.
 - [ ] 3.2 Implement the harness in `tests/support/` until 3.1 passes. Set the startup limit from the measured starts (design D3). Verify: the run is green with the same counts; the measurement and the limit are in the verification report.
 - [ ] 3.3 Write the tests of the inventory first, then the collector (design D3, "Inventory"). The tests use a fixture repository built in a temporary folder, with:
   - a reference in each form: `href`, `src`, `url()`, `import`;
