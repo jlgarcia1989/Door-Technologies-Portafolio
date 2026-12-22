@@ -25,7 +25,7 @@ Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm 
 
 ## 3. Baseline endpoint check
 
-- [ ] 3.1 Run the endpoint check (design D3) on the code before any removal, with the runtime packages of 2.3. Verify: the positive control counts exactly two connections at the sink; the run reports `GET` and `HEAD` of `/api/emailjs-config` serving the canary values, which proves that the check detects the route; the sink counts no other connection; any other failure is recorded with the change that owns it.
+- [x] 3.1 Run the endpoint check (design D3) on the code before any removal, with the runtime packages of 2.3. Verify: the positive control counts exactly two connections at the sink; the run reports `GET` and `HEAD` of `/api/emailjs-config` serving the canary values, which proves that the check detects the route; the sink counts no other connection; any other failure is recorded with the change that owns it.
 
 ## 4. Remove the unused route
 

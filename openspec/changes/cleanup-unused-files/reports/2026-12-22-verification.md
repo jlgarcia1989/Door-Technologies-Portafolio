@@ -61,3 +61,17 @@ No command ran `npm audit fix`, and every install passed `--ignore-scripts`.
 
   The critical `proxy-addr` advisory is IP spoofing through a trusted IPv4-mapped IPv6 subnet. `server.js` sets no `trust proxy`, so it configures no trusted subnet. Nothing is upgraded in this change: constitution 5.8 lands an upgrade as a reviewed change with green suites, and no suite exists yet. `ci-pipeline`, next in the queue, adds the suites and the audit gate. `fix-cv-generation` owns both scripts and decides whether they stay; no suite covers them.
 - **2.5** The backend standards' stack table names jsdom and Puppeteer as development dependencies. Their known-gap row for the runtime dependencies is replaced by the two advisory rows of 2.4. The `devops-infrastructure` agent says the same. The Render open question of the development guide now also asks whether the build installs from the lockfile and whether it leaves out development dependencies. The task's text was widened to cover these records before it was ticked.
+
+## 3. Baseline endpoint check
+
+- **3.1** `node endpoint-check.cjs <repo> <work folder outside the repository> baseline` ran on commit `5c96203`, before any removal, with the runtime packages of 2.3. It exited 0. [endpoint-baseline.md](endpoint-baseline.md) lists the 39 requests, and [endpoint-baseline.json](endpoint-baseline.json) holds the same data with the checks.
+  - **Positive control:** the sink counted exactly 2 connections, one for each request of the control process (`https://` and `http://` to `positive-control.invalid`), and axios reported `ECONNRESET` for both. So the repository's axios sends both schemes to the proxy that the environment names, and the sink sees them.
+  - **The route:** `GET /api/emailjs-config` answered 200, `application/json`, with all three canary values in the body. `HEAD` answered the same status, type and length, with no body. So the check detects the route.
+  - **No outbound call:** the sink counted no connection while the server ran, and no other response held a canary value.
+  - **Served files:** 200 with their own bytes for the 10 pages, the 26 local files that pages, fragments, stylesheets and site files reference, the 5 file names in scripts that are on disk, and the run-time references (`components/header.html`, `components/footer.html`, `cv-print.html`, `index.html`).
+  - **Files the change removes or renames:** all 7 are on disk and served.
+  - **Pre-existing gaps the driver lists:**
+    - `assets/og-image.png`: eight pages name it in their `og:image` and `twitter:image` meta tags. It is not on disk, so it gets the fallback (`content-and-accessibility-fixes`).
+    - `Julian_Garcia_CV_Premium.pdf`: `js/config.js` and `js/cv-generator.js` name it as a download file name for html2pdf, not as a URL.
+  - **Cache headers:** `js/contact.js` is served with `Cache-Control: public, max-age=0`, an ETag and a Last-Modified header. This bears on the deploy window of the rename (design, Risks).
+  - **Fixed driver bug:** a first run failed on 7 import specifiers, because the file-name scan resolved them from the site root instead of from their module. That was a bug in the driver, fixed before this run; the run above is the first one without it.
