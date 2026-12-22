@@ -2,6 +2,34 @@
 
 Tools, pinned versions, commands and the origin of imported artifacts for this project. The rules live in [AGENTS.md](../../AGENTS.md) and [docs/constitution.md](../constitution.md); this guide holds the setup facts they point to.
 
+## Tools and pinned versions
+
+| Tool | Version | Where | Notes |
+|---|---|---|---|
+| Node.js | 26.15.1 on the development machine | `C:\Program Files\nodejs` | OpenSpec 2.0.0 needs 22.12.0 or later. `package.json` has no `engines` field, and the version Render runs is an open question |
+| npm | 11.21.3 | ships with Node.js | `package-lock.json` is versioned; install with `npm ci` |
+| Git | 2.56.1 (Git for Windows) | — | Commands run in Git Bash |
+| OpenSpec CLI | 2.0.0 | global npm package, `%APPDATA%\npm\openspec` | npm `@fission-ai/openspec`, integrity `sha512-TsGwEAWogMOhuI8npa3o8Y3popwqBIHLdbn80KGUv6rSExvlmY1kYNALMfSZG+qbliH9gffc+CWC4JPlkoFshw==`. Installed 2026-12-22 |
+| GitHub CLI (`gh`) | not installed | — | Pull requests go through the GitHub REST API, authenticated with the credential git already uses |
+
+When Git Bash does not find `node` or `openspec`, put both folders on the path: `export PATH="/c/Program Files/nodejs:$(cygpath -u "$APPDATA")/npm:$PATH"`.
+
+## OpenSpec
+
+- **Pin:** 2.0.0, the version of the standard's spec toolchain (section 2). An upgrade is a reviewed change: read the release notes, run `openspec update --dry-run` first, and update this guide in the same pull request.
+- **Machine configuration** (once per machine): `openspec config set telemetry.enabled false`; profile `custom` with the twelve workflows propose, explore, new, continue, apply, update, ff, sync, archive, bulk-archive, verify and onboard. `openspec config list` shows them as `explicit`.
+- **Project:** initialized on 2026-12-22 with `openspec init --tools claude --no-animation`. Claude Code is the only agent tool.
+- **Tool-managed skills:** the twelve `.agents/skills/openspec-*` folders and `.agents/skills/.openspec-target` are versioned and never edited by hand; `openspec update` regenerates them. `.claude/skills/` holds links to them.
+- **Telemetry:** off in the machine configuration. CI sets `OPENSPEC_TELEMETRY: "0"` in the job's environment.
+- **Checks:** `openspec validate --specs --strict` exits 0, `openspec update --dry-run` reports "No changes: skills are up to date.", and `openspec list --json` names this repository as `root`.
+- **CI gap:** the repository has no CI yet. Until the CI change adds the strict validation step, run `openspec validate --specs --strict` locally after every archive.
+
+## Registries
+
+- `openspec/release-scope.json` classifies every active change as in or out of the next release; `openspec/manual-uat.json` marks the requirements that only a person can verify. Both start empty. The rules are in the standard's `templates/registries/README.md` and inside each file.
+- `trace-floors.json`, `coverage-floors.json`, `critical-modules.json` and `coverage-exclusions.json` do not exist yet. Their paths depend on the QA scripts folder and the coverage tool, and only the trace check and the coverage gates read them, so the change that adds those checks creates them: floors start at 0, and the list of critical modules needs the owner's approval.
+- The manual checklist index (`docs/qa/manual-checklist-index.json`) is created with the first manual case.
+
 ## Imported skills
 
 ### Source
@@ -53,3 +81,28 @@ Each skill was vetted in isolation before the first commit (the standard's skill
 ### Updating
 
 A newer Specboot commit is a reviewed change: read the changed files, compare them with this record, vet them again, and update this section in the same pull request.
+
+## The standard's local copy
+
+- `.door-standard/` holds the Door Technologies Engineering Standard at the pinned commit `5c9a29c` (53 files). It is gitignored and never committed: the standard's repository is private and this one is public.
+- **Refresh:** read the files of the new pinned commit through the GitHub REST API (never clone the repository or download its archive), check each file's git blob hash against the commit's tree, replace the folder, and update the pin in [AGENTS.md](../../AGENTS.md) and here in one pull request.
+
+## Claude Code deny rules
+
+[.claude/settings.json](../../.claude/settings.json) is versioned and holds only deny rules. The Bash and PowerShell rules mirror each other and block:
+
+- any push to `main`, and force pushes without `--force-with-lease=<branch>:<sha>`;
+- hook bypass (`--no-verify`, `git commit -n`, changing `core.hooksPath`);
+- `git reset --hard` and `git clean`;
+- merging a pull request, from the command line or through the API;
+- any command whose text names the Airtable, EmailJS or Render API hosts, `npm run sync-cv`, and the Airtable scraper script;
+- reading `.env` files, and fetching the Airtable, EmailJS or Render API hosts from the agent.
+
+Limits: the rules match the text of a command, so they cannot see what a script file does, and some forms (for example `env` before the command) are not unwrapped. The `pre-push` hook and the owner's approval of every merge stay the controls that hold. A protected word inside a commit message also trips a rule: write the message to a file and commit with `git commit -F <file>`.
+
+## Open questions
+
+- **Render:** the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states) and the auto-deploy settings. Only the owner checks or changes Render.
+- **SonarQube Cloud:** the account and token for this repository, before the analysis runs in CI.
+- **Developer Mode:** Windows Developer Mode is off, so creating links needs an elevated shell until the owner turns it on.
+- **`code-auditing`:** its original author and licence ([Third-party origin inside Specboot](#third-party-origin-inside-specboot)).
