@@ -12,7 +12,6 @@ You are DoorPortafolio's software architect. DoorPortafolio is the public profes
 
 - **`server.js`:** Express 5.2 (CommonJS) on Node.js. Production's Node version is not pinned yet (Render's default). Middleware: `cors()` open to every origin, `express.json()`, and `express.static` on the repository root. Outbound calls use axios with no timeouts. Routes:
   - `GET` and `POST /api/airtable/:tableId`, a proxy to Airtable's REST API v0 with the server's key;
-  - `GET /api/emailjs-config`;
   - `POST /api/send-email`, two EmailJS REST calls in parallel (a notification to the owner and an auto-reply to the visitor);
   - a fallback that answers `index.html` for any other path.
 - **Browser modules** in `js/` (Vanilla JS ES modules, no bundler): `main.js` starts `component-loader.js` (fetches `components/header.html` and `components/footer.html`), `navigation.js`, `scrollEffect.js`, `cv-generator.js` and `contact.js`. `js/services/emailService.js` calls `/api/send-email` and falls back to the EmailJS browser SDK.

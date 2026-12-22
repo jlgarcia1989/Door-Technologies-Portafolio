@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DoorPortafolio server API
-  version: 1.0.0
+  version: 2.0.0
   description: |
     The routes of `server.js` (Express 5) as they behave today.
 
@@ -127,27 +127,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /api/emailjs-config:
-    get:
-      tags: [email]
-      operationId: getEmailJsConfig
-      summary: Return the EmailJS service id, template id and public key.
-      description: >-
-        No code in the site calls this route; the browser's EmailJS
-        fallback reads placeholders from `js/config.js` instead.
-      responses:
-        '200':
-          description: The three EmailJS identifiers.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EmailJsConfig'
-        '500':
-          description: One of the three variables is not set ("EmailJS not configured").
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
   /api/send-email:
     post:
       tags: [email]
@@ -265,16 +244,6 @@ components:
               fields:
                 type: object
                 additionalProperties: true
-    EmailJsConfig:
-      type: object
-      required: [SERVICE_ID, TEMPLATE_ID, PUBLIC_KEY]
-      properties:
-        SERVICE_ID:
-          type: string
-        TEMPLATE_ID:
-          type: string
-        PUBLIC_KEY:
-          type: string
     SendEmailRequest:
       type: object
       required: [from_name, from_email, message]

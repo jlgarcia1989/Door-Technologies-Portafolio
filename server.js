@@ -63,19 +63,6 @@ app.post('/api/airtable/:tableId', async (req, res) => {
     }
 });
 
-// Endpoint: expone credenciales públicas de EmailJS al frontend (SDK del navegador)
-// El PUBLIC_KEY de EmailJS es seguro de exponer según la documentación oficial de EmailJS.
-app.get('/api/emailjs-config', (req, res) => {
-    const SERVICE_ID = process.env.EMAILJS_SERVICE_ID;
-    const TEMPLATE_ID = process.env.EMAILJS_TEMPLATE_ID;
-    const PUBLIC_KEY  = process.env.EMAILJS_PUBLIC_KEY;
-
-    if (!SERVICE_ID || !TEMPLATE_ID || !PUBLIC_KEY) {
-        return res.status(500).json({ error: 'EmailJS not configured' });
-    }
-    res.json({ SERVICE_ID, TEMPLATE_ID, PUBLIC_KEY });
-});
-
 // Genera el HTML profesional para los correos (Notificación y Confirmación)
 function buildEmailHtml({ from_name, from_email, phone, message, isAutoReply = false }) {
     const accent = '#3b82f6';

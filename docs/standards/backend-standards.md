@@ -17,7 +17,7 @@ Rules for the Express server (`server.js`) and the maintenance scripts (`scripts
 
 ## 2. Structure
 
-Today the whole server is one file, in this order: middleware, the static files, the two Airtable routes, `/api/emailjs-config`, an HTML e-mail builder, `/api/send-email`, a fallback that answers `index.html` for every other path, and `listen`.
+Today the whole server is one file, in this order: middleware, the static files, the two Airtable routes, an HTML e-mail builder, `/api/send-email`, a fallback that answers `index.html` for every other path, and `listen`.
 
 When a change grows the server, it splits it by responsibility:
 
