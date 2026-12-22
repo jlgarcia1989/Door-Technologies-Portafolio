@@ -1,38 +1,49 @@
 {
   "mode": "baseline",
-  "ranAt": "2026-12-22T08:21:52.288Z",
+  "ranAt": "2026-12-22T09:19:24.189Z",
   "node": "v26.15.1",
+  "commit": "2d15d414f91eeca400de6724a942cac20801d8d1",
+  "plan": "endpoint-plan.json",
+  "planSha256": "b34a7a1ea6f38ee2e3f51cb65b54f05bd56c6dd6af249b0f46996f250ae4cfd3",
+  "driverSha256": "ae129956afdcfa7a7be18156dd186b71e067538467a01ed2b2269276e9cf876e",
+  "preconditions": [],
   "control": {
+    "expected": 2,
     "connections": 2,
     "outcomes": [
-      "ECONNRESET",
-      "ECONNRESET"
+      "axios https: ECONNRESET",
+      "axios http: ECONNRESET"
     ]
   },
   "sink": {
     "connectionsWhileServerRan": 0
+  },
+  "blobs": {
+    "checked": 35,
+    "matching": 35
   },
   "canary": {
     "responsesScanned": 39,
     "carriers": []
   },
   "checks": [
-    "positive control: the sink counted 2 connections, one per request (ECONNRESET, ECONNRESET)",
+    "positive control: the sink counted 2 connections, one per request (axios https: ECONNRESET, axios http: ECONNRESET)",
     "pages: 10/10 return 200 with their own bytes; / returns index.html",
-    "referenced local files on disk: 26/26 return 200 with their own bytes; known missing: 1",
-    "file names in scripts on disk: 5/5 served with their own bytes; not URLs: 1",
+    "referenced local files that git tracks: 26/26 return 200 with their own bytes; known missing: 1",
+    "file names in scripts that git tracks: 5/5 served with their own bytes; not URLs: 1",
     "run-time references served from disk: /components/header.html, /components/footer.html, /cv-print.html, /index.html",
-    "GET /api/emailjs-config: DETECTED, status 200, application/json, the body holds all 3 canary values; HEAD answers the same status, type and length with no body",
-    "/js/services/emailService.js: on disk and served (removed or renamed by the change)",
-    "/js/services/airtableService.js: on disk and served (removed or renamed by the change)",
-    "/cv-template.html: on disk and served (removed or renamed by the change)",
-    "/skills-lock.json: on disk and served (removed or renamed by the change)",
-    "/assets/antigravity_platform_mockup.png: on disk and served (removed or renamed by the change)",
-    "/assets/securefin_system_mockup.png: on disk and served (removed or renamed by the change)",
-    "/assets/signature.png: on disk and served (removed or renamed by the change)",
+    "GET /api/emailjs-config: DETECTED, status 200, application/json, the body holds the canary values of EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY; HEAD answers the same status, type and length with no body",
+    "/js/services/emailService.js: tracked and served (removed or renamed by the change)",
+    "/js/services/airtableService.js: tracked and served (removed or renamed by the change)",
+    "/cv-template.html: tracked and served (removed or renamed by the change)",
+    "/skills-lock.json: tracked and served (removed or renamed by the change)",
+    "/assets/antigravity_platform_mockup.png: tracked and served (removed or renamed by the change)",
+    "/assets/securefin_system_mockup.png: tracked and served (removed or renamed by the change)",
+    "/assets/signature.png: tracked and served (removed or renamed by the change)",
     "responses scanned for canary values: 39; holders besides GET of the route: 0",
     "/js/contact.js headers: Cache-Control \"public, max-age=0\", ETag present, Last-Modified present",
-    "sink connections while the server ran: 0"
+    "sink connections while the server ran: 0",
+    "served files whose bytes on disk equal their blob in HEAD: 35/35"
   ],
   "failures": [],
   "knownMissing": [
@@ -47,89 +58,89 @@
       "method": "GET",
       "path": "/certificaciones.html",
       "status": 200,
-      "bodyLength": 6082,
-      "contentLength": 6082,
-      "sha256": "67d5648146b0235ce31e98657f7752004007ca4cff7320fc6a837eebc0f502ad"
+      "bodyLength": 5973,
+      "contentLength": 5973,
+      "sha256": "fb4cfd71127a71c4c8d4d3be12bf3c30e07b6d96b6d8996e6f8192ac137aa3ba"
     },
     {
       "method": "GET",
       "path": "/contacto.html",
       "status": 200,
-      "bodyLength": 8435,
-      "contentLength": 8435,
-      "sha256": "329207b674aa43e75449126a9a331cb118d64dd0ede8b46e1b8605ab982b4184"
+      "bodyLength": 8283,
+      "contentLength": 8283,
+      "sha256": "28b1a2fd4488dba0e6d2af6c6aa6cefcc40b7c1582ea0b8cea6d268b8fecc62e"
     },
     {
       "method": "GET",
       "path": "/cv-print.html",
       "status": 200,
-      "bodyLength": 14586,
-      "contentLength": 14586,
-      "sha256": "fa70207b52254dc07512e69da12e9c858b45a54978ce54992da92d7489ed471f"
+      "bodyLength": 14270,
+      "contentLength": 14270,
+      "sha256": "6f43788175522c72834b3c97228a3d3e5ba13102776e40f1e641d7a86ac39e45"
     },
     {
       "method": "GET",
       "path": "/cv-template.html",
       "status": 200,
-      "bodyLength": 16203,
-      "contentLength": 16203,
-      "sha256": "b1480376fc2bdc589283356a3e10369e884cc8e5b385094a1c29fa21192d0861"
+      "bodyLength": 15677,
+      "contentLength": 15677,
+      "sha256": "be1875a59b823c922356ed44251cc10934cf2614c1eeb7bb10d9d81adaba2026"
     },
     {
       "method": "GET",
       "path": "/experiencia.html",
       "status": 200,
-      "bodyLength": 21754,
-      "contentLength": 21754,
-      "sha256": "33a8e3f2d4217a3078d9df73978888b55146b8d27ba244844436046ffd5b1e6b"
+      "bodyLength": 21461,
+      "contentLength": 21461,
+      "sha256": "54bb54ab22256c40a48386b6ff30bb980d798f53e8a3b5978e54a2a73d559cf6"
     },
     {
       "method": "GET",
       "path": "/filosofia.html",
       "status": 200,
-      "bodyLength": 4059,
-      "contentLength": 4059,
-      "sha256": "77c8a5885908bfbceef7a8df2830f1308939b3b2e2a364181572e5c0c1137776"
+      "bodyLength": 3979,
+      "contentLength": 3979,
+      "sha256": "f8f26e534221792a1b0f3b9f842961121acb5a47dc84ff8976eb20b0b52dd7fd"
     },
     {
       "method": "GET",
       "path": "/habilidades.html",
       "status": 200,
-      "bodyLength": 6611,
-      "contentLength": 6611,
-      "sha256": "80d28af829e3b212bdb04a843ea448443ceab98b36952c8f3205a565dbccd6db"
+      "bodyLength": 6495,
+      "contentLength": 6495,
+      "sha256": "a3630026a6e6609b35a5582331b9a0331490f5635b92e6a8d5327877ea00d757"
     },
     {
       "method": "GET",
       "path": "/index.html",
       "status": 200,
-      "bodyLength": 5291,
-      "contentLength": 5291,
-      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+      "bodyLength": 5191,
+      "contentLength": 5191,
+      "sha256": "f06acac70601cd274260f0cd8de33bb8b225378124e401039dd52b5f07a41d43"
     },
     {
       "method": "GET",
       "path": "/proyectos.html",
       "status": 200,
-      "bodyLength": 24011,
-      "contentLength": 24011,
-      "sha256": "7dd9a23aa292e6a59629a43ec2f2edd75861a32ea80ec2284dba290a69552e6e"
+      "bodyLength": 23568,
+      "contentLength": 23568,
+      "sha256": "7bc2cfc029532079bff25938d0fd3fef285f84d76872c89314953fbf85d4bf48"
     },
     {
       "method": "GET",
       "path": "/sobre-mi.html",
       "status": 200,
-      "bodyLength": 6284,
-      "contentLength": 6284,
-      "sha256": "036efd6cd71d545ff64216934170b7996dd0a382ce9f98728fa51acc43ef03c0"
+      "bodyLength": 6177,
+      "contentLength": 6177,
+      "sha256": "ac4803e1c1eb1a47142c1327c719f40511b6a825c7e733190eace664cb2521d1"
     },
     {
       "method": "GET",
       "path": "/",
       "status": 200,
-      "bodyLength": 5291,
-      "contentLength": 5291,
-      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+      "bodyLength": 5191,
+      "contentLength": 5191,
+      "sha256": "f06acac70601cd274260f0cd8de33bb8b225378124e401039dd52b5f07a41d43"
     },
     {
       "method": "GET",
@@ -151,9 +162,9 @@
       "method": "GET",
       "path": "/assets/og-image.png",
       "status": 200,
-      "bodyLength": 5291,
-      "contentLength": 5291,
-      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+      "bodyLength": 5191,
+      "contentLength": 5191,
+      "sha256": "f06acac70601cd274260f0cd8de33bb8b225378124e401039dd52b5f07a41d43"
     },
     {
       "method": "GET",
@@ -167,137 +178,137 @@
       "method": "GET",
       "path": "/css/base.css",
       "status": 200,
-      "bodyLength": 1477,
-      "contentLength": 1477,
-      "sha256": "5baa9d935b2096cebef991ce663f1f7120821b82983d90f6c5479a7602a7d458"
+      "bodyLength": 1407,
+      "contentLength": 1407,
+      "sha256": "35275cbc9ea7f17da682bc41e8a900e1f409482d68a6acf3a18d6d79b56a905b"
     },
     {
       "method": "GET",
       "path": "/css/components.css",
       "status": 200,
-      "bodyLength": 6312,
-      "contentLength": 6312,
-      "sha256": "f64204bdaee7792cf95dbb677c2fb2a2e28a542c325e387bacf9d54771074ee4"
+      "bodyLength": 5988,
+      "contentLength": 5988,
+      "sha256": "0f3bcc76467aab81bdff9654dcf8cd651f7b72958aa01fc21724a3f27c603aae"
     },
     {
       "method": "GET",
       "path": "/css/layout.css",
       "status": 200,
-      "bodyLength": 3888,
-      "contentLength": 3888,
-      "sha256": "a070fffce84b8fd1f957673cb9959ee134c6e8e2b3b5289a146c839247485225"
+      "bodyLength": 3686,
+      "contentLength": 3686,
+      "sha256": "68144a3d376be17bc68dc8d02f5b3ecba45167cdfa73167bf08e64834d59c90c"
     },
     {
       "method": "GET",
       "path": "/css/sections.css",
       "status": 200,
-      "bodyLength": 8171,
-      "contentLength": 8171,
-      "sha256": "ce3c5e4f266ee9fa63d87d7b14ba623648bb91feb8ed617fa6c0665fb4a109fa"
+      "bodyLength": 7722,
+      "contentLength": 7722,
+      "sha256": "c22b9a175bf64a7b12520e98904091a5a8ef48adedb2ffcbc34d52a039604776"
     },
     {
       "method": "GET",
       "path": "/css/variables.css",
       "status": 200,
-      "bodyLength": 819,
-      "contentLength": 819,
-      "sha256": "601433f5785d236cffa500194503eb9361a80ec1518697c62201b1c755a46b67"
+      "bodyLength": 793,
+      "contentLength": 793,
+      "sha256": "e3fdbae8f7d5985e7efae19b447d80491f35809782bb0713d53173c18ae8ada0"
     },
     {
       "method": "GET",
       "path": "/js/component-loader.js",
       "status": 200,
-      "bodyLength": 2196,
-      "contentLength": 2196,
-      "sha256": "2b83e4461104bba07518f2a888641877623550fa1d9b8fd48d2638845699365a"
+      "bodyLength": 2147,
+      "contentLength": 2147,
+      "sha256": "94e1468d026e707a6700193ff6254efd4d9e7ae5a1cd5e1d7103974c3446d442"
     },
     {
       "method": "GET",
       "path": "/js/config.js",
       "status": 200,
-      "bodyLength": 924,
-      "contentLength": 924,
-      "sha256": "0277a47c3119091d7d547799e641456a9142991f3a2e4667166cb49b3b3c5975"
+      "bodyLength": 896,
+      "contentLength": 896,
+      "sha256": "77c1984c1db754a33e6a702dae12c6c191bd48d1326ac51ce3f3978d2fe99056"
     },
     {
       "method": "GET",
       "path": "/js/contact.js",
       "status": 200,
-      "bodyLength": 6164,
-      "contentLength": 6164,
-      "sha256": "e9224ba81c3df490d52b841abd43dc5aa1fb49e50baf555c50c31d4b1dc80028"
+      "bodyLength": 5990,
+      "contentLength": 5990,
+      "sha256": "4c257c3900ebb64c6f40ae88fcc38708e06886a35c268410d89390467236c9c5"
     },
     {
       "method": "GET",
       "path": "/js/cv-generator.js",
       "status": 200,
-      "bodyLength": 4291,
-      "contentLength": 4291,
-      "sha256": "409bfd7c4910704e3c86fd7ad5271007f49e77fd4d071bfe07932dbebce444af"
+      "bodyLength": 4151,
+      "contentLength": 4151,
+      "sha256": "1229c7c3884198ad6d3c2ce94edb46238c2a8a1bd6c8f793755a82a2cfe3ca5a"
     },
     {
       "method": "GET",
       "path": "/js/main.js",
       "status": 200,
-      "bodyLength": 1283,
-      "contentLength": 1283,
-      "sha256": "43e49df47437a54c246bc7e0095d5ba5c381874da1ef7e94a6e7333dbf682017"
+      "bodyLength": 1251,
+      "contentLength": 1251,
+      "sha256": "ac0076c7098a35665890617981704474534332c1711004864dd834526ce6dee2"
     },
     {
       "method": "GET",
       "path": "/js/navigation.js",
       "status": 200,
-      "bodyLength": 2475,
-      "contentLength": 2475,
-      "sha256": "f762cad879c8ea2d4ccc4f885232fc595132d2d178c6867fb952f8168ea27d8a"
+      "bodyLength": 2398,
+      "contentLength": 2398,
+      "sha256": "86afb5b89f73d5230f2d3f16c1bdd4f585e763db6fa45cd523586b1445b9e4da"
     },
     {
       "method": "GET",
       "path": "/js/scrollEffect.js",
       "status": 200,
-      "bodyLength": 2454,
-      "contentLength": 2454,
-      "sha256": "d1e694cbb9fa7d70bc1a6f1b96fc8479594ee952b714026f1bf8142ebf565eb7"
+      "bodyLength": 2385,
+      "contentLength": 2385,
+      "sha256": "8465db59c17021e89fb58579da7c55418c94d2d7f98e3239393a54786c31a6f1"
     },
     {
       "method": "GET",
       "path": "/js/services/emailService.js",
       "status": 200,
-      "bodyLength": 7645,
-      "contentLength": 7645,
-      "sha256": "68feee2c9b2f9679ec25eb4c0180be8dc392c16ecc7f8f9841a72ea4935b73ce"
+      "bodyLength": 7501,
+      "contentLength": 7501,
+      "sha256": "96921dfabdf656fa39bc6004d885290baf1fbf3d96df1fb2253b3c1243c03779"
     },
     {
       "method": "GET",
       "path": "/robots.txt",
       "status": 200,
-      "bodyLength": 146,
-      "contentLength": 146,
-      "sha256": "2636df23997923a2d5f3d4ba5842fcf8228982e1dc2deb2163b0520704163c5d"
+      "bodyLength": 140,
+      "contentLength": 140,
+      "sha256": "065399f3e5087f07b7ac81fe66dade79cc633be97f7c303553a27ec35a3c01ca"
     },
     {
       "method": "GET",
       "path": "/sitemap.xml",
       "status": 200,
-      "bodyLength": 1317,
-      "contentLength": 1317,
-      "sha256": "018c05eb81aa7025d608498835e8fbc2480c0819eeb531728906a0db4ae373b5"
+      "bodyLength": 1274,
+      "contentLength": 1274,
+      "sha256": "323202d45509d1ab7c8a3303eb77f63cf7153ab425f85c342ef8bdd19bdbf492"
     },
     {
       "method": "GET",
       "path": "/components/footer.html",
       "status": 200,
-      "bodyLength": 2401,
-      "contentLength": 2401,
-      "sha256": "ceeafe22afe1d1d46279f6dfe83c74f303620ea212d475c62f484b6f3a99d983"
+      "bodyLength": 2356,
+      "contentLength": 2356,
+      "sha256": "71f9d1724ef9f17a1a610e8bba63a9b1de81fd59ec2d32b95762c10f79c5596b"
     },
     {
       "method": "GET",
       "path": "/components/header.html",
       "status": 200,
-      "bodyLength": 1083,
-      "contentLength": 1083,
-      "sha256": "b5459484bfd4f9b9d5ee0e202044258cd7f0f9ca58a08867f8c0051fc828acc4"
+      "bodyLength": 1060,
+      "contentLength": 1060,
+      "sha256": "6ce561ac7fbaca6ac02b9ce57a2d7fa11b7e2e938352288a275321d01ad98959"
     },
     {
       "method": "GET",
@@ -319,17 +330,17 @@
       "method": "GET",
       "path": "/js/services/airtableService.js",
       "status": 200,
-      "bodyLength": 1868,
-      "contentLength": 1868,
-      "sha256": "e11de63e2a6920cfc0c45bf72a379e418d56f3d8e19450fd0d5a35ce2863323d"
+      "bodyLength": 1809,
+      "contentLength": 1809,
+      "sha256": "6bf2074cd251440001d7ecea749cd3432f7cb557a047fa6c28c105fc9c00745b"
     },
     {
       "method": "GET",
       "path": "/skills-lock.json",
       "status": 200,
-      "bodyLength": 446,
-      "contentLength": 446,
-      "sha256": "f630e0e0521a04e9d268fb09c40174795397d7be60c94ea98d7f2dd87d861c7c"
+      "bodyLength": 431,
+      "contentLength": 431,
+      "sha256": "9c1c5ca11f7b738c2af7ea1a3406307756276782f7de3f2672a9ee6f2ef46fdc"
     },
     {
       "method": "GET",
@@ -351,9 +362,9 @@
       "method": "GET",
       "path": "/assets/signature.png",
       "status": 200,
-      "bodyLength": 37,
-      "contentLength": 37,
-      "sha256": "fb94172e4648fbc12a8409bc1d7c85c717df71263e18b38fcdb27f55ed173796"
+      "bodyLength": 36,
+      "contentLength": 36,
+      "sha256": "712ee4d2d3007f32949753d290e915cf5b2a9c9f549ba22b84cf40e256a8ac81"
     }
   ]
 }
