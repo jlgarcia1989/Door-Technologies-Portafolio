@@ -6,11 +6,11 @@ What DoorPortafolio runs on, who controls each part, and where its configuration
 
 | Component | What | Configuration | Who changes it |
 |---|---|---|---|
-| Hosting | A Render web service that deploys `main`, so every merge is a release. Its build and start commands live only in Render's settings (the repository has no Render file); the project's start script is `npm start` (`node server.js`) | Render's settings and environment variables | The owner only |
+| Hosting | A Render web service that serves `main`. Every merge is treated as a release; whether auto-deploy is on is an open question. Its build and start commands live only in Render's settings (the repository has no Render file); the project's start script is `npm start` (`node server.js`) | Render's settings and environment variables | The owner only |
 | Data | One Airtable base: the CV content and the contact submissions ([data model](../reference/data-model.md)) | `AIRTABLE_BASE_ID`, `AIRTABLE_API_KEY` | The owner; schema changes through an OpenSpec change |
-| E-mail | EmailJS: one service, a notification template and an auto-reply template, called from the server | `EMAILJS_*` variables | The owner |
-| Source | GitHub, `jlgarcia1989/Door-Technologies-Portafolio` (public): squash merges only, branch deleted after merge | Repository settings | The owner |
-| Browser libraries | cdnjs (html2pdf.js, Font Awesome), jsDelivr (EmailJS SDK), Google Fonts | The `<head>` of each page | An OpenSpec change |
+| E-mail | EmailJS: one service and one or two templates (the notification template and, when `EMAILJS_AUTOREPLY_TEMPLATE_ID` is set, an auto-reply template), called from the server | `EMAILJS_*` variables | The owner |
+| Source | GitHub, `jlgarcia1989/Door-Technologies-Portafolio` (public): squash merges only, branch deleted after merge (set on 2026-12-22) | Repository settings | The owner |
+| Browser libraries | cdnjs (html2pdf.js, Font Awesome), jsDelivr (EmailJS SDK), Google Fonts | The pages' `<head>` (styles and fonts) and the end of their `<body>` (scripts) | An OpenSpec change |
 | Domain | `juliangarcia-portfolio.com`, used by the canonical URLs, Open Graph tags and `sitemap.xml` | DNS, outside the repository | The owner |
 
 ## Environment variables
@@ -28,13 +28,15 @@ What DoorPortafolio runs on, who controls each part, and where its configuration
 | `EMAILJS_PUBLIC_KEY` | Yes | EmailJS public key (`user_id`) |
 | `EMAILJS_PRIVATE_KEY` | No | EmailJS private key (`accessToken`) for sends from the server |
 
+Express itself also reads `NODE_ENV`: unless it is `production`, Express's default error pages include the stack trace. Whether Render sets it is an open question.
+
 ## Continuous integration
 
 None yet. The `ci-pipeline` change adds GitHub Actions with one aggregate check; until then the checks run locally ([development guide](../standards/development-guide.md)).
 
 ## Open questions
 
-Render's build command, Node.js version, time zone and auto-deploy setting, and whether the domain points at it, are recorded in the [development guide](../standards/development-guide.md#open-questions). Only the owner checks them.
+Render's build command, Node.js version, time zone, `NODE_ENV` and auto-deploy setting, and whether the domain points at it, are recorded in the [development guide](../standards/development-guide.md#open-questions). Only the owner checks them.
 
 ## Documents in this folder
 

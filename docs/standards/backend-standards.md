@@ -11,13 +11,13 @@ Rules for the Express server (`server.js`) and the maintenance scripts (`scripts
 | Outbound HTTP | axios 1.x |
 | Middleware | `cors`, `express.json()`, `express.static` |
 | Configuration | dotenv 17 loads `.env` on a development machine; Render injects the variables in production |
-| Scripts only | jsdom 22 and Puppeteer 24 |
+| Scripts only | jsdom 22 and Puppeteer 24, although `package.json` declares them as runtime dependencies (section 9) |
 
 `npm start` and `npm run dev` both run `node server.js`, which listens on `PORT` or 3000.
 
 ## 2. Structure
 
-Today the whole server is one file, in this order: middleware, the static files, the API routes, an HTML e-mail builder, a fallback that answers `index.html` for every other path, and `listen`.
+Today the whole server is one file, in this order: middleware, the static files, the two Airtable routes, `/api/emailjs-config`, an HTML e-mail builder, `/api/send-email`, a fallback that answers `index.html` for every other path, and `listen`.
 
 When a change grows the server, it splits it by responsibility:
 
@@ -60,10 +60,10 @@ When a change grows the server, it splits it by responsibility:
 
 ## 8. Scripts
 
-- `scripts/` holds tools that a person runs by hand; neither CI nor Render runs them.
-- `npm run sync-cv` runs `scripts/scrape-to-airtable.js`, which **deletes and rewrites** records in the real Airtable base, and then `scripts/generate-pdf.js`. Only the owner runs it, after a verified export (AGENTS.md, section 8); the project's deny rules block agents from it.
-- `npm run generate-cv` runs `scripts/generate-pdf.js` (Puppeteer), which prints `cv-print.html` to `assets/Julian_Garcia_CV_Premium.pdf`.
-- `scripts/git-hooks/pre-push` is the standard's hook, installed as the [development guide](development-guide.md) describes.
+- `scripts/` holds tools that a person runs by hand. No CI runs them; whether Render's build runs any of them is an open question in the [development guide](development-guide.md#open-questions).
+- `npm run sync-cv` runs `scripts/scrape-to-airtable.js`, written to **delete and rewrite** the CV records in the real Airtable base, and then `scripts/generate-pdf.js`. Run with real credentials, the scraper would replace the `Profile` record with one that lacks the location, the identity document and the signature ([data model](../reference/data-model.md)). Only the owner runs it, after a verified export (AGENTS.md, section 8); the project's deny rules block agents from it. Today neither script works (section 9).
+- `npm run generate-cv` runs `scripts/generate-pdf.js` (Puppeteer), written to print `cv-print.html` to `assets/Julian_Garcia_CV_Premium.pdf`; today it always times out (section 9).
+- `scripts/git-hooks/pre-push` is the standard's hook, installed as the [development guide](development-guide.md#after-every-clone) describes.
 
 ## 9. Known gaps in the current server
 
@@ -76,5 +76,9 @@ Besides the cross-layer gaps in [base standards](base-standards.md), section 13:
 | An unknown `/api/` path answers `index.html` with `200` | `secure-airtable-proxy` |
 | The Airtable proxy returns only the first page of a table | `secure-airtable-proxy` |
 | Outbound calls have no timeout | `secure-airtable-proxy`, `harden-contact-email` |
+| Missing configuration answers `500` without logging which variable is missing (section 6) | `secure-airtable-proxy`, `harden-contact-email` |
+| No error handler, and `express.json()` keeps its default limit: a malformed JSON body and a body over 100 kB get Express's HTML error page, with a stack trace unless `NODE_ENV` is `production`; a request without a JSON body, or with a `from_name` that is not a string, makes `/api/send-email` answer `500` with the JavaScript error message (sections 3 and 5) | `harden-contact-email` |
+| `/api/send-email` sends both e-mails in one `Promise.all`: when one fails, the caller gets an error although the other may already have been delivered, and a retry sends it again | `harden-contact-email` |
+| `jsdom` and `puppeteer` are runtime dependencies, so a production install that leaves out development dependencies still installs them, Puppeteer's browser included | `cleanup-unused-files` |
 | `generate-pdf.js` opens the page from `file://` (where the proxy does not exist) and waits for `window.cvDataLoaded`, which the page never sets (it sets `cvDataReady`), so it always times out | `fix-cv-generation` |
-| `scrape-to-airtable.js` uses placeholders for its credentials, and its Experience step reads `items` before the variable exists, so it throws | `fix-cv-generation` |
+| `scrape-to-airtable.js` uses placeholders for its credentials and reads no environment variable, and its Experience step reads `items` before the variable exists, so it throws. Run with real credentials, it would first replace the `Profile` record with six fields; its `clearTable` deletes only the first 100 records of a table, and each table is emptied before its new records are sent | `fix-cv-generation` |

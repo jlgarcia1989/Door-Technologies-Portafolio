@@ -17,7 +17,7 @@ You are DoorPortafolio's application security engineer. DoorPortafolio handles t
 
 ## Known open findings (2026-12-22 - verify before trusting)
 
-- **AS-1 (Critical):** the Airtable proxy takes any table id or name from the URL and forwards reads and writes with the server's key (`server.js:18-64`). Anyone can read the contact submissions and write to any table of the base.
+- **AS-1 (Critical):** the Airtable proxy takes any table id or name from the URL and forwards reads and writes with the server's key (`server.js:18-64`). Anyone can read the contact submissions and write to any table of the base. The decoded parameter goes into the Airtable URL unencoded (`server.js:28`, `52`), so an encoded slash, a dot segment or an encoded question mark reaches other Airtable API paths the token can access, or adds query parameters.
 - **AS-2 (High):** `POST /api/send-email` takes the recipient from the request (`to_email`, `server.js:162`, `175`) and sends an auto-reply to any address (`server.js:191`), with no rate limit: an open mail relay.
 - **AS-3 (High):** visitor input goes unescaped into the e-mail HTML (`buildEmailHtml`, `server.js:80-147`), and Airtable values go through `innerHTML` in `cv-print.html` (lines 205, 212-215, 256-261): HTML injection and stored XSS.
 - **AS-4 (High, legal):** the contact form collects personal data with no consent and no privacy notice (Ley 1581 de 2012).

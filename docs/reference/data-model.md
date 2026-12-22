@@ -1,12 +1,14 @@
 # Data model
 
-DoorPortafolio has no database of its own. Its data lives in one Airtable base, the production database set by `AIRTABLE_BASE_ID`, and the browser reaches it only through the server's proxy ([API specification](api-spec.yml)).
+DoorPortafolio has no database of its own. Its data lives in one Airtable base, the production database set by `AIRTABLE_BASE_ID` (when the variable is unset, `server.js` falls back to a base id written in the code), and the browser reaches it only through the server's proxy ([API specification](api-spec.yml)).
 
 This document lists the tables and fields **as the code uses them**. It was written from the code alone: nobody reads the base to document it ([AGENTS.md](../../AGENTS.md), section 8). Field types are therefore inferred from use, and the base may hold fields the code does not touch.
 
 ## Tables
 
 The code addresses the CV tables by id in `cv-print.html` and by name in `scripts/scrape-to-airtable.js`; Airtable accepts either. Whether each id and name refer to the same table cannot be confirmed from the code.
+
+"Written by: scraper" names the fields that `scripts/scrape-to-airtable.js` is written to fill. As committed it writes nothing: its credentials are placeholders, and its Experience step throws ([backend standards](../standards/backend-standards.md), section 9). Run with real credentials, it would delete the `Profile` record and create a new one with only the six fields it fills, losing `Location`, `DocType`, `DocNumber` and `SignatureAttachment`, and then stop at the Experience step.
 
 ### Profile
 
@@ -33,7 +35,7 @@ Id `tblhfy79NxXwYR2lx`, name `Experience`. One record per position.
 |---|---|---|---|
 | `Company` | Employer | `cv-print.html` | scraper |
 | `Role` | Position | `cv-print.html` | scraper |
-| `Period` | Text such as a date range; the CV sorts by its last word, as text, newest first | `cv-print.html` | scraper |
+| `Period` | Text such as a date range. The CV sorts the records by the last space-separated word of this field, as text, in descending order; the site's values end with a place in parentheses, so that order is not by date. A record without `Period` stops the CV's rendering | `cv-print.html` | scraper |
 | `Description` | Summary of the position | `cv-print.html` | scraper |
 | `Order` | Display order (number) | — | scraper |
 
@@ -62,9 +64,9 @@ Id `tbld0xgYdNt2h2MLw`, name `Projects`. One record per project.
 | Field | Use in the code | Read by | Written by |
 |---|---|---|---|
 | `Title` | Project name | `cv-print.html` | scraper |
-| `TechStack` | Technologies | `cv-print.html` | scraper |
+| `TechStack` | Technologies; the scraper writes the same constant for every project | `cv-print.html` | scraper |
 | `Description` | Summary | `cv-print.html` | scraper |
-| `Link` | URL | — | scraper |
+| `Link` | URL; the scraper writes the same constant for every project | — | scraper |
 
 ### Methodologies
 
@@ -97,16 +99,19 @@ Colombia's Ley 1581 de 2012 applies ([constitution](../constitution.md), project
 |---|---|---|
 | Visitors | Name, e-mail, phone, message | `Contact Form Submissions`; the notification e-mail to the owner; the confirmation e-mail to the visitor (both through EmailJS) |
 | The owner | E-mail, phone, identity document type and number, signature | `Profile`; the CV that any visitor can download |
+| The owner | E-mail, phone (as a WhatsApp link) and a street address | `components/footer.html`, shown on every page; the e-mail also in `contacto.html` |
+| The owner | E-mail, phone and LinkedIn URL | Written in `scripts/scrape-to-airtable.js`, which copies them to `Profile` |
+| The owner | Two addresses for the notification e-mail | `js/services/emailService.js` sends one with every request; `server.js` holds another as a fallback that the site never uses |
 
-Not defined yet: the consent text, the retention period and the deletion process for submissions (`contact-data-consent`). The proxy lets any visitor read any table today, contact submissions included (`secure-airtable-proxy`).
+Not defined yet: the consent text, the retention period and the deletion process for submissions (`contact-data-consent`). The proxy lets any visitor read and write any table today, contact submissions included (`secure-airtable-proxy`).
 
 ## Validation rules
 
-The contact form's contract, defined once in `js/config.js` (`CONFIG.VALIDATION`) and applied by `js/contact.js`. The server must apply the same rules (C4.3); today it checks only that name, e-mail and message are present.
+The contact form's contract, defined in `js/config.js` (`CONFIG.VALIDATION`) and applied by `js/contact.js`; `contacto.html` repeats the 500-character limit in the field's `maxlength` and the counter's initial text. The server must apply the same rules (C4.3); today it checks only that name, e-mail and message are present.
 
 | Field | Rule |
 |---|---|
-| Name | `^[A-Za-zÀ-ÿñÑ\s]{2,80}$`: letters, accented letters and spaces, 2 to 80 characters |
+| Name | `^[A-Za-zÀ-ÿñÑ\s]{2,80}$`: 2 to 80 characters among ASCII letters, the Latin-1 range À to ÿ (which also holds × and ÷) and whitespace (tabs and line breaks included) |
 | E-mail | `^[^\s@]+@[^\s@]+\.[^\s@]{2,}$` |
 | Phone | `^\d{7,15}$`: 7 to 15 digits, required in the browser |
 | Message | Required, at most 500 characters |

@@ -152,7 +152,7 @@ Limits: the rules match the text of a command, so they cannot see what a script 
 
 ## Open questions
 
-- **Render:** the build and start commands, the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render.
+- **Render:** the build and start commands (including whether the build runs any script of `scripts/`), the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), whether `NODE_ENV` is `production` (otherwise Express's error pages show stack traces), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render.
 - **QA data:** whether to create a QA Airtable base with anonymized data (constitution 5.2). Until one exists, tests replace Airtable at the HTTP boundary.
 - **Legacy documents:** whether `README.md`, `DOCUMENTACION.md` and `CHANGELOG.md`, written in Spanish before the standard, are kept, translated or replaced by `docs/`.
 - **Package name:** `package.json` is still named `julian-garcia-portfolio`.

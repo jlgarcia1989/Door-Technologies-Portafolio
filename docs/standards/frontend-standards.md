@@ -5,21 +5,21 @@ Rules for the static pages, the shared fragments, the CSS layers and the browser
 ## 1. Stack
 
 - Static HTML5 pages at the repository root, CSS in five layers, and Vanilla JavaScript ES modules that the browser loads natively (`<script type="module">`). No framework, bundler or transpiler.
-- Third-party browser code, loaded from CDNs at an exact version: html2pdf.js 0.10.1 (cdnjs), Font Awesome 6.5.1 (cdnjs; `cv-print.html` loads 6.0.0), and the Inter and Montserrat fonts (Google Fonts). `contacto.html` also loads the EmailJS browser SDK (`@emailjs/browser@3`, jsDelivr), whose version floats within major 3.
+- Third-party browser code, loaded from CDNs at an exact version: html2pdf.js 0.10.1 (cdnjs), Font Awesome 6.5.1 (cdnjs; `cv-print.html` loads 6.0.0), and the Inter and Montserrat fonts (Google Fonts, linked only by `index.html`, `experiencia.html`, `cv-print.html` and `cv-template.html`, although `css/base.css` uses them on every page). `contacto.html` also loads the EmailJS browser SDK (`@emailjs/browser@3`, jsDelivr), whose version floats within major 3. html2pdf.js and the EmailJS SDK load at the end of `<body>`.
 
 ## 2. Pages
 
 - **Public pages:** `index.html`, `sobre-mi.html`, `experiencia.html`, `habilidades.html`, `proyectos.html`, `certificaciones.html`, `filosofia.html` and `contacto.html`. Their Spanish file names are public URLs; a rename needs redirects and an update of `sitemap.xml`.
 - **CV:** `cv-print.html` lays out the CV and fills it from Airtable through the server's proxy. `js/cv-generator.js` loads it into a hidden container and saves it as a PDF with html2pdf.js.
 - **Every public page** declares `lang="es"`, a description, a canonical URL, Open Graph tags and a schema.org `Person` in JSON-LD; links the five CSS layers in order; and loads `js/main.js` as a module. Its `.navbar` and `.footer` containers are filled at run time from `components/header.html` and `components/footer.html`.
-- `robots.txt` and `sitemap.xml` list the public pages; update them when a page is added or removed.
+- `sitemap.xml` lists the eight public pages, and `robots.txt` allows every path and points to the sitemap. Update the sitemap when a page is added or removed.
 
 ## 3. Modules
 
-- `js/main.js` is the only entry point. On `DOMContentLoaded` it loads the shared fragments (`ComponentLoader`) and then starts `Navigation`, `ScrollEffect`, `CVGenerator` and `ContactForm`; each one does nothing on a page that lacks its elements.
+- `js/main.js` is the entry point of every public page. On `DOMContentLoaded` it loads the shared fragments (`ComponentLoader`) and then starts `Navigation`, `ScrollEffect`, `CVGenerator` and `ContactForm`; each one does nothing on a page that lacks its elements. `cv-print.html` has its own inline module, which `js/cv-generator.js` runs again inside the current page to build the PDF.
 - One responsibility per module, exported by name. A class only when it holds state; otherwise functions.
 - API clients live in `js/services/`. The browser calls only the server's `/api` routes, never a provider.
-- `js/config.js` holds the validation rules, display defaults and placeholders. It never holds a real key, and the server uses the same validation rules.
+- `js/config.js` holds the validation rules, display defaults and placeholders. It never holds a real key. The server must apply the same validation rules; today it checks only that the fields are present ([base standards](base-standards.md), section 13).
 - No inline scripts and no inline event handlers in new code: behavior lives in modules, so a Content Security Policy can forbid inline code.
 
 ## 4. CSS
@@ -37,7 +37,7 @@ Rules for the static pages, the shared fragments, the CSS layers and the browser
 ## 6. Forms
 
 - The contact form (`contacto.html`) has a `<label>` for every field and an error element per field (`error-<field>`). `js/contact.js` validates with the rules in `js/config.js` before sending: name (letters and spaces, 2 to 80), e-mail, phone (7 to 15 digits) and message (required, at most 500 characters).
-- The server repeats every rule (C4.3). Messages to the user are short, cordial Spanish (C4.4).
+- The server must repeat every rule (C4.3); today it checks only that name, e-mail and message are present. Messages to the user are short, cordial Spanish (C4.4).
 
 ## 7. Accessibility
 
@@ -63,9 +63,12 @@ Besides the cross-layer gaps in [base standards](base-standards.md), section 13:
 
 | Gap | Planned change |
 |---|---|
-| html2pdf.js loads on every page, though only the CV button uses it | `fix-cv-generation` |
+| html2pdf.js loads on every page before anyone asks for the CV (the CV button sits in the shared header) | `fix-cv-generation` |
+| A CV failure is silent: a failed read, an empty `Profile` or a record without `Period` still marks the data ready, so the PDF is saved empty or partial with no message; `window.cvDataReady` is never reset, so a second download can print before its data loads | `fix-cv-generation` |
 | No Subresource Integrity on CDN resources; the EmailJS SDK floats within major 3 and is only an unused fallback (its keys in `js/config.js` are placeholders) | `harden-contact-email` |
-| `proyectos.html` has an inline script that defines globals for its slider | `content-and-accessibility-fixes` |
+| Six public pages do not load the Inter and Montserrat fonts that `css/base.css` uses, so they fall back to the browser's sans-serif | `content-and-accessibility-fixes` |
+| `og:image` and `twitter:image` point to `assets/og-image.png`, which does not exist (the server answers a missing file with `index.html`) | `content-and-accessibility-fixes` |
+| `proyectos.html` has an inline script that defines globals for its slider, inline `onclick` handlers, and an inline `<style>` with literal colors | `content-and-accessibility-fixes` |
 | No `prefers-reduced-motion` support | `content-and-accessibility-fixes` |
 | `assets/profile.png` weighs about 2.2 MB | `content-and-accessibility-fixes` |
 | `js/main.js` writes a console banner on every page | `cleanup-unused-files` |

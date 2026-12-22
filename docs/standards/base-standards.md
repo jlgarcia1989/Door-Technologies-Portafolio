@@ -4,7 +4,7 @@ Cross-layer conventions for DoorPortafolio's code: the rules that apply to the s
 
 ## 1. The system
 
-DoorPortafolio is a static site (HTML pages, CSS layers and Vanilla JavaScript ES modules) served by one Express 5 server, `server.js` (CommonJS), on Node.js. Render deploys it from `main`. The server also proxies Airtable, which stores the CV content and the contact-form submissions, and sends e-mail through EmailJS's REST API. There is no framework, bundler, transpiler or database of the project's own.
+DoorPortafolio is a static site (HTML pages, CSS layers and Vanilla JavaScript ES modules) served by one Express 5 server, `server.js` (CommonJS), on Node.js. Render serves it from `main`, and every merge is treated as a release (whether auto-deploy is on is an open question in the [development guide](development-guide.md#open-questions)). The server also proxies Airtable, which stores the CV content and the contact-form submissions, and sends e-mail through EmailJS's REST API. There is no front-end framework, no bundler or transpiler, and no database of the project's own.
 
 ## 2. Language
 
@@ -97,12 +97,12 @@ The code predates these standards. Each gap below is a defect to fix through its
 
 | Gap | Where | Planned change |
 |---|---|---|
-| The Airtable proxy reads and writes any table named in the URL | `server.js` | `secure-airtable-proxy` |
-| The client chooses the e-mail recipient (`to_email`), and the e-mail HTML interpolates unescaped input | `server.js`, `js/services/emailService.js` | `harden-contact-email` |
+| The Airtable proxy puts the decoded route parameter into the Airtable URL without encoding it: any visitor can read and write any table, reach other Airtable API paths that the server's token can access, and add query parameters; the POST body reaches Airtable without validation | `server.js` | `secure-airtable-proxy` |
+| The request chooses both e-mail addresses (`to_email` for the notification, `from_email` for the confirmation), so anyone can have an HTML e-mail sent to any address; the e-mail HTML interpolates unescaped input; nothing limits the rate | `server.js`, `js/services/emailService.js` | `harden-contact-email` |
 | The server checks only that the contact fields are present, not the browser's rules | `server.js` | `harden-contact-email` |
 | Logs include provider error bodies; errors forward the provider's status, and `/api/send-email` also forwards its body | `server.js` | `secure-airtable-proxy`, `harden-contact-email` |
 | The Airtable base id has a hard-coded fallback | `server.js` | `secure-airtable-proxy` |
-| Two e-mail templates and two Airtable clients | `server.js`, `js/services/`, `cv-print.html` | `harden-contact-email`, `fix-cv-generation` |
-| Unused code and files: `/api/emailjs-config`, `js/services/airtableService.js`, `EmailService._getHtmlTemplate`, `cv-template.html`, the `live-server` development dependency, and `skills-lock.json` (two Supabase skills from an earlier tool) | several | `cleanup-unused-files` |
+| Duplicated rules: the e-mail HTML is built in `server.js` and in the unused `EmailService._getHtmlTemplate`; the notification address is written in `server.js` and in `js/services/emailService.js`, with different values; Airtable is called from `cv-print.html`, `js/contact.js` and the unused `js/services/airtableService.js`, and the scraper calls it directly with its own credentials | `server.js`, `js/`, `cv-print.html`, `scripts/` | `harden-contact-email`, `fix-cv-generation` |
+| Unused code and files: `/api/emailjs-config`, `js/services/airtableService.js`, `EmailService._getHtmlTemplate`, `cv-template.html`, `CONFIG.CV_CONFIG` and `CONFIG.AIRTABLE.API_KEY` and `BASE_ID` in `js/config.js`, the unused `CONFIG` imports in `cv-print.html` and `js/cv-generator.js`, the unused `isLocal` in `cv-print.html`, three images that no code references (`assets/antigravity_platform_mockup.png`, `assets/securefin_system_mockup.png`, `assets/signature.png`), the `live-server` development dependency, and `skills-lock.json` (two Supabase skills from an earlier tool) | several | `cleanup-unused-files` |
 | CV data rendered with `innerHTML` | `cv-print.html` | `fix-cv-generation` |
 | No tests, linter or CI | repository | `ci-pipeline`, `lint-and-complexity-gates` |
