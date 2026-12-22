@@ -53,7 +53,8 @@ The harness and the scripts have tooling tests, which prove the gates and carry 
   - Progress: written one part at a time, each part's tests first and then its implementation (task 3.2). A mutation check on a scratch copy breaks one rule at a time and expects a failing test.
     - Canary values, preconditions and scan: red, three test files failing on the missing modules; green, 30 tests; mutations caught, 14 of 14.
     - Environment: red, one test file failing on the missing module; green, 17 tests, including a real child on Windows; mutations caught, 13 of 13. The probe found the variables libuv adds on Windows, and design D3 now lists them.
-    - Next: the test double, the positive control, the request helper, the process and the loads guard.
+    - Test double: red, one test file failing on the missing module; green, 15 tests; mutations caught, 22 of 22. A self-review added two tests after the implementation, for upgrade and malformed requests, and made the double build its address from the address it really bound; the mutation check shows that both tests fail without their code.
+    - Next: the positive control, the request helper, the process and the loads guard.
 - [ ] 3.2 Implement the harness in `tests/support/` until 3.1 passes. Set the startup limit from the measured starts (design D3). Verify: the run is green with the same counts; the measurement and the limit are in the verification report.
 - [ ] 3.3 Write the tests of the inventory first, then the collector (design D3, "Inventory"). The tests use a fixture repository built in a temporary folder, with:
   - a reference in each form: `href`, `src`, `url()`, `import`;
