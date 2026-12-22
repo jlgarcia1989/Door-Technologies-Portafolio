@@ -111,7 +111,9 @@
   - A server that exits first fails the test with its exit code.
 - **Clean stop:** V8 writes coverage only when a process exits normally, and on Windows `kill` ends a process at once.
   - The preload exits with code 0 on a stop message from the harness, and when the parent disconnects, so a test process that dies never leaves a server running.
-  - The harness waits for the server's `exit`, so the coverage is on disk before the runner reads it.
+  - The harness waits for the server's `exit`, so the coverage is on disk before the runner reads it. It also waits for the end of the error output, and never for `close`, which Node.js 26 does not fire after a disconnect (probe of 2026-12-22).
+  - The preload unrefs its IPC channel, so a server that ends on its own exits with its own code, which the harness reports.
+  - The test runner runs with `--test-force-exit`. A test that fails while its server runs cannot keep the run alive: the test process ends, the channel closes, and the preload stops the server.
   - The preload wraps `http.Server.prototype.listen` only to report the port. It adds no route and changes no response. When the server reports its own port and handles `SIGTERM`, which Render's deploys would also benefit from, the preload goes away.
   - The probe becomes a tooling test of the harness: the server writes its coverage on a clean stop.
 - **Requests:** one helper sends every request, with `node:http` and `agent: false`, from the test process. It follows no redirect, so a `Location` header is scanned like any other. It stops if `NODE_USE_ENV_PROXY` is set in the test process.
