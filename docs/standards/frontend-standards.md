@@ -1,0 +1,71 @@
+# Frontend standards
+
+Rules for the static pages, the shared fragments, the CSS layers and the browser modules. The cross-layer rules are in [base standards](base-standards.md); the routes the browser calls are in the [API specification](../reference/api-spec.yml).
+
+## 1. Stack
+
+- Static HTML5 pages at the repository root, CSS in five layers, and Vanilla JavaScript ES modules that the browser loads natively (`<script type="module">`). No framework, bundler or transpiler.
+- Third-party browser code, loaded from CDNs at an exact version: html2pdf.js 0.10.1 (cdnjs), Font Awesome 6.5.1 (cdnjs; `cv-print.html` loads 6.0.0), and the Inter and Montserrat fonts (Google Fonts). `contacto.html` also loads the EmailJS browser SDK (`@emailjs/browser@3`, jsDelivr), whose version floats within major 3.
+
+## 2. Pages
+
+- **Public pages:** `index.html`, `sobre-mi.html`, `experiencia.html`, `habilidades.html`, `proyectos.html`, `certificaciones.html`, `filosofia.html` and `contacto.html`. Their Spanish file names are public URLs; a rename needs redirects and an update of `sitemap.xml`.
+- **CV:** `cv-print.html` lays out the CV and fills it from Airtable through the server's proxy. `js/cv-generator.js` loads it into a hidden container and saves it as a PDF with html2pdf.js.
+- **Every public page** declares `lang="es"`, a description, a canonical URL, Open Graph tags and a schema.org `Person` in JSON-LD; links the five CSS layers in order; and loads `js/main.js` as a module. Its `.navbar` and `.footer` containers are filled at run time from `components/header.html` and `components/footer.html`.
+- `robots.txt` and `sitemap.xml` list the public pages; update them when a page is added or removed.
+
+## 3. Modules
+
+- `js/main.js` is the only entry point. On `DOMContentLoaded` it loads the shared fragments (`ComponentLoader`) and then starts `Navigation`, `ScrollEffect`, `CVGenerator` and `ContactForm`; each one does nothing on a page that lacks its elements.
+- One responsibility per module, exported by name. A class only when it holds state; otherwise functions.
+- API clients live in `js/services/`. The browser calls only the server's `/api` routes, never a provider.
+- `js/config.js` holds the validation rules, display defaults and placeholders. It never holds a real key, and the server uses the same validation rules.
+- No inline scripts and no inline event handlers in new code: behavior lives in modules, so a Content Security Policy can forbid inline code.
+
+## 4. CSS
+
+- Layers, linked in this order: `variables.css` (tokens), `base.css`, `layout.css`, `components.css`, `sections.css`. A rule goes in the first layer that fits its scope.
+- Colors, spacing, radii and transitions come from the tokens in `css/variables.css`; a new value is a new token, never a literal in a rule.
+- The layout is desktop-first today: media queries use `max-width` breakpoints at 1024, 968, 768, 600 and 480 px. New rules reuse those breakpoints.
+- Class names describe the component, in kebab-case (`.timeline-item`, `.cv-download-trigger`).
+
+## 5. Safe DOM
+
+- Data reaches the page through `textContent` or created elements, never through `innerHTML` built from data.
+- `innerHTML` is acceptable only for static markup that the code itself owns, such as the shared fragments from `components/` or a fixed spinner icon.
+
+## 6. Forms
+
+- The contact form (`contacto.html`) has a `<label>` for every field and an error element per field (`error-<field>`). `js/contact.js` validates with the rules in `js/config.js` before sending: name (letters and spaces, 2 to 80), e-mail, phone (7 to 15 digits) and message (required, at most 500 characters).
+- The server repeats every rule (C4.3). Messages to the user are short, cordial Spanish (C4.4).
+
+## 7. Accessibility
+
+- WCAG 2.2 AA: semantic HTML, a label for every control, visible focus, a keyboard path to everything, focus moved into a dialog and back out of it, 44 px targets, enough contrast, and no information carried by color alone.
+- Motion respects `prefers-reduced-motion`.
+- The axe scan reports zero violations on every touched page.
+
+## 8. Performance
+
+- Load a third-party script only on the pages that use it, and heavy ones only when they are needed.
+- Images are sized for their slot and compressed; decorative images have an empty `alt`.
+
+## 9. Testing
+
+- `node:test` for pure modules (validation, formatting).
+- Playwright with playwright-bdd and page objects for behavior in a real browser, at desktop and mobile widths, against the local server with Airtable and EmailJS replaced at the network boundary. One worker locally, one heavy suite at a time.
+- `@axe-core/playwright` on every touched page.
+- Each test carries its scenario key: `// spec: <key>` before a `node:test` test, `@spec:<key>` on a Gherkin scenario.
+
+## 10. Known gaps in the current front end
+
+Besides the cross-layer gaps in [base standards](base-standards.md), section 13:
+
+| Gap | Planned change |
+|---|---|
+| html2pdf.js loads on every page, though only the CV button uses it | `fix-cv-generation` |
+| No Subresource Integrity on CDN resources; the EmailJS SDK floats within major 3 and is only an unused fallback (its keys in `js/config.js` are placeholders) | `harden-contact-email` |
+| `proyectos.html` has an inline script that defines globals for its slider | `content-and-accessibility-fixes` |
+| No `prefers-reduced-motion` support | `content-and-accessibility-fixes` |
+| `assets/profile.png` weighs about 2.2 MB | `content-and-accessibility-fixes` |
+| `js/main.js` writes a console banner on every page | `cleanup-unused-files` |

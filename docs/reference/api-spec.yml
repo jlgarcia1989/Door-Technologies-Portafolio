@@ -1,0 +1,288 @@
+openapi: 3.1.0
+info:
+  title: DoorPortafolio server API
+  version: 1.0.0
+  description: |
+    The routes of `server.js` (Express 5) as they behave today.
+
+    Besides these routes, the server serves the files of the repository root
+    as static files (dotfiles excepted) and answers `index.html` with status
+    200 for any other path, including unknown `/api/` paths.
+
+    Behavior that breaks the project's standards is marked "Current behavior"
+    and listed in `docs/standards/base-standards.md` (section 13) and
+    `docs/standards/backend-standards.md` (section 9). The change that fixes
+    each gap updates this file in the same pull request.
+servers:
+  - url: http://localhost:3000
+    description: >-
+      Development machine (`npm start`). With real credentials in `.env`
+      this server reaches the production Airtable base and sends real
+      e-mail, so tests replace both providers at the HTTP boundary.
+tags:
+  - name: airtable
+    description: Proxy to the Airtable REST API, which keeps the API key on the server.
+  - name: email
+    description: E-mail through the EmailJS REST API.
+paths:
+  /api/airtable/{tableId}:
+    parameters:
+      - name: tableId
+        in: path
+        required: true
+        description: >-
+          An Airtable table id (`tbl...`) or table name. Current behavior:
+          any table of the base is accepted, so any visitor can read or
+          write any table, including the contact submissions.
+        schema:
+          type: string
+    get:
+      tags: [airtable]
+      operationId: listAirtableRecords
+      summary: Read the first page of records of an Airtable table.
+      description: >-
+        Used by `cv-print.html` to fill the CV. Passes Airtable's list
+        response through unchanged. Current behavior: only the first page
+        (at most 100 records) is returned, and the `offset` for the next
+        page is passed through without a way to request it.
+      responses:
+        '200':
+          description: Airtable's list response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AirtableListResponse'
+        '500':
+          description: >-
+            `AIRTABLE_API_KEY` is not set ("Airtable API Key not configured
+            on the server."), or the request to Airtable failed without a
+            response ("Failed to fetch data from Airtable").
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        default:
+          description: >-
+            Airtable answered with an error. Current behavior: the server
+            answers with Airtable's status code and the message "Failed to
+            fetch data from Airtable".
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags: [airtable]
+      operationId: createAirtableRecords
+      summary: Create records in an Airtable table.
+      description: >-
+        Used by `js/contact.js` to store a contact submission in the table
+        `Contact Form Submissions`. The body is passed to Airtable
+        unchanged. Current behavior: no validation on the server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AirtableCreateRequest'
+            example:
+              records:
+                - fields:
+                    Name: Ana Pérez
+                    Email: ana@example.com
+                    Phone: '3001234567'
+                    Message: Hola, me interesa conversar.
+      responses:
+        '200':
+          description: Airtable's create response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AirtableListResponse'
+        '500':
+          description: >-
+            `AIRTABLE_API_KEY` is not set, or the request to Airtable failed
+            without a response ("Failed to post data to Airtable").
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        default:
+          description: >-
+            Airtable answered with an error. Current behavior: the server
+            answers with Airtable's status code and the message "Failed to
+            post data to Airtable".
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/emailjs-config:
+    get:
+      tags: [email]
+      operationId: getEmailJsConfig
+      summary: Return the EmailJS service id, template id and public key.
+      description: >-
+        No code in the site calls this route; the browser's EmailJS
+        fallback reads placeholders from `js/config.js` instead.
+      responses:
+        '200':
+          description: The three EmailJS identifiers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailJsConfig'
+        '500':
+          description: One of the three variables is not set ("EmailJS not configured").
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/send-email:
+    post:
+      tags: [email]
+      operationId: sendContactEmails
+      summary: Send the contact notification and the visitor's confirmation.
+      description: >-
+        Used by `js/services/emailService.js` after the contact form passes
+        the browser's validation. Sends two e-mails through EmailJS in
+        parallel: a notification to `to_email` (or to an address hard-coded
+        in `server.js` when it is absent) with the notification template,
+        and a confirmation to `from_email` with the auto-reply template.
+        Both carry an HTML body built by the server. Current behavior: the
+        recipient comes from the request, the server checks only that the
+        three required fields are present, and the values go into the HTML
+        without escaping.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendEmailRequest'
+      responses:
+        '200':
+          description: Both e-mails were accepted by EmailJS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendEmailResponse'
+        '400':
+          description: '`from_name`, `from_email` or `message` is missing ("Missing required fields.").'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: >-
+            `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID` or
+            `EMAILJS_PUBLIC_KEY` is not set ("EmailJS keys not configured on
+            the server."), or a request to EmailJS failed without a response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        default:
+          description: >-
+            EmailJS answered with an error. Current behavior: the server
+            answers with EmailJS's status code and passes its error body
+            (text or JSON) in `error`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    description: EmailJS's error body, text or JSON.
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: A message for logs and developers; the browser shows its own Spanish text.
+    AirtableRecord:
+      type: object
+      required: [id, fields]
+      properties:
+        id:
+          type: string
+          description: Airtable record id (`rec...`).
+        createdTime:
+          type: string
+          format: date-time
+        fields:
+          type: object
+          description: Field names and values as stored in Airtable (see docs/reference/data-model.md).
+          additionalProperties: true
+    AirtableListResponse:
+      type: object
+      required: [records]
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/AirtableRecord'
+        offset:
+          type: string
+          description: Present when Airtable has another page.
+    AirtableCreateRequest:
+      type: object
+      required: [records]
+      properties:
+        records:
+          type: array
+          items:
+            type: object
+            required: [fields]
+            properties:
+              fields:
+                type: object
+                additionalProperties: true
+    EmailJsConfig:
+      type: object
+      required: [SERVICE_ID, TEMPLATE_ID, PUBLIC_KEY]
+      properties:
+        SERVICE_ID:
+          type: string
+        TEMPLATE_ID:
+          type: string
+        PUBLIC_KEY:
+          type: string
+    SendEmailRequest:
+      type: object
+      required: [from_name, from_email, message]
+      properties:
+        from_name:
+          type: string
+          description: >-
+            The visitor's name. The browser accepts letters and spaces, 2 to
+            80 characters; the server checks only that it is present.
+        from_email:
+          type: string
+          description: The visitor's e-mail address; the confirmation goes to it.
+        phone:
+          type: string
+          description: >-
+            The visitor's phone, 7 to 15 digits in the browser. Optional on
+            the server, which writes "N/A" when it is absent.
+        message:
+          type: string
+          description: The message, at most 500 characters in the browser.
+        to_email:
+          type: string
+          description: >-
+            Current behavior: the recipient of the notification, sent by the
+            browser. A request value must not choose a recipient (constitution
+            5.5).
+    SendEmailResponse:
+      type: object
+      required: [success, notification, confirmation]
+      properties:
+        success:
+          type: boolean
+          const: true
+        notification:
+          description: EmailJS's response body for the notification (usually the text "OK").
+        confirmation:
+          description: EmailJS's response body for the confirmation (usually the text "OK").

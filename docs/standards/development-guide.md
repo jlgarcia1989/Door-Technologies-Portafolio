@@ -14,6 +14,38 @@ Tools, pinned versions, commands and the origin of imported artifacts for this p
 
 When Git Bash does not find `node` or `openspec`, put both folders on the path: `export PATH="/c/Program Files/nodejs:$(cygpath -u "$APPDATA")/npm:$PATH"`.
 
+## Commands
+
+| Command | What it does | Notes |
+|---|---|---|
+| `npm ci` | Installs the exact versions in `package-lock.json` | The only way to set up dependencies |
+| `npm start`, `npm run dev` | Run `node server.js` on `PORT` or 3000 | With a real `.env`, the server reaches the production Airtable base and sends real e-mail; agents never start it that way |
+| `npm run generate-cv` | Prints `cv-print.html` to `assets/Julian_Garcia_CV_Premium.pdf` with Puppeteer | Broken today ([backend standards](backend-standards.md), section 9) |
+| `npm run sync-cv` | Rewrites the CV tables of the real Airtable base from the pages, then runs `generate-cv` | Only the owner, after a verified export; the deny rules block agents |
+| `openspec validate --specs --strict` | Validates the main specs | After every archive, until CI runs it |
+| `openspec list --json` | Lists the active changes | |
+
+## Stack profile
+
+The tool for each quality gate, from the standard's stack profiles (Node.js column and cross-stack tools). Each tool is pinned to an exact version and added to the table of tools above by the change that installs it; that change's proposal confirms the plan below.
+
+| Gate | Tool | Status |
+|---|---|---|
+| Unit and HTTP tests | `node:test` with `node:assert/strict` | Planned: `ci-pipeline` |
+| Coverage, ratchet and diff | Node.js's built-in V8 coverage or c8, with the registries of the standard | Planned: `ci-pipeline` |
+| Browser behavior (BDD) | Playwright with playwright-bdd and page objects | Planned: `ci-pipeline` |
+| Accessibility | `@axe-core/playwright` (WCAG 2.2 AA) | Planned: `ci-pipeline` |
+| Trace check | A project script with its own tests, reading the OpenSpec specs and the `// spec:` and `@spec:` tags | Planned: `ci-pipeline` |
+| Dependency audit | `npm audit` | Planned: `ci-pipeline` |
+| Secret scan | gitleaks | Planned: `ci-pipeline` |
+| Workflow lint | actionlint | Planned: `ci-pipeline` |
+| Lint at zero | ESLint with `--max-warnings 0` and eslint-plugin-sonarjs | Planned: `lint-and-complexity-gates` |
+| Cognitive complexity of 15 or less | `sonarjs/cognitive-complexity` | Planned: `lint-and-complexity-gates` |
+| Dead code | knip, as a pinned development dependency | Planned: `lint-and-complexity-gates` |
+| Static quality platform | SonarQube Cloud | Open question |
+| Mutation score on critical modules | StrykerJS | Later, with the list of critical modules |
+| Web performance budgets | Lighthouse CI | Later |
+
 ## OpenSpec
 
 - **Pin:** 2.0.0, the version of the standard's spec toolchain (section 2). An upgrade is a reviewed change: read the release notes, run `openspec update --dry-run` first, and update this guide in the same pull request.
@@ -102,7 +134,10 @@ Limits: the rules match the text of a command, so they cannot see what a script 
 
 ## Open questions
 
-- **Render:** the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states) and the auto-deploy settings. Only the owner checks or changes Render.
+- **Render:** the build and start commands, the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render.
+- **QA data:** whether to create a QA Airtable base with anonymized data (constitution 5.2). Until one exists, tests replace Airtable at the HTTP boundary.
+- **Legacy documents:** whether `README.md`, `DOCUMENTACION.md` and `CHANGELOG.md`, written in Spanish before the standard, are kept, translated or replaced by `docs/`.
+- **Package name:** `package.json` is still named `julian-garcia-portfolio`.
 - **SonarQube Cloud:** the account and token for this repository, before the analysis runs in CI.
 - **Developer Mode:** Windows Developer Mode is off, so creating links needs an elevated shell until the owner turns it on.
 - **`code-auditing`:** its original author and licence ([Third-party origin inside Specboot](#third-party-origin-inside-specboot)).
