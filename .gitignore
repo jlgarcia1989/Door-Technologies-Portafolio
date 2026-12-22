@@ -25,6 +25,11 @@ js/config.local.js
 .cursor/agents/
 .cursor/skills/
 
+# Temporary git worktrees: Claude Code's EnterWorktree and the using-git-worktrees skill.
+# No trailing slash, so `git check-ignore` also matches them before the folders exist.
+/.claude/worktrees
+/.worktrees
+
 # Local copy of the Door Technologies Engineering Standard.
 # The standard is private and this repository is public, so it is never versioned here.
 .door-standard/
