@@ -14,6 +14,23 @@ Tools, pinned versions, commands and the origin of imported artifacts for this p
 
 When Git Bash does not find `node` or `openspec`, put both folders on the path: `export PATH="/c/Program Files/nodejs:$(cygpath -u "$APPDATA")/npm:$PATH"`.
 
+## After every clone
+
+Agent links and git hooks are not versioned, so every clone needs this setup once. Run it in Git Bash from the repository root.
+
+1. `git config core.symlinks true`
+2. `bash scripts/link-agent-artifacts.sh` links the canonical agents and skills (`ai-specs/agents/`, `ai-specs/skills/` and `.agents/skills/`) into `.claude/agents/` and `.claude/skills/`, which are gitignored. Run it again in every new worktree, and whenever an agent or skill is added, renamed or removed, including by `openspec update`.
+3. Install the `pre-push` hook, which blocks any push to `main`. All the worktrees of a clone share its hooks folder. Reinstall the hook when `scripts/git-hooks/pre-push` changes:
+
+   ```sh
+   hooks_dir=$(git rev-parse --path-format=absolute --git-common-dir)/hooks
+   cp scripts/git-hooks/pre-push "$hooks_dir/pre-push" && chmod +x "$hooks_dir/pre-push"
+   ```
+
+4. `npm ci`, before running the server or any script.
+
+`bash scripts/link-agent-artifacts.sh --check` changes nothing. It exits 1 when an entry in the link folders is missing, broken, stale, orphaned, duplicated or not a link; the `sync-agent-symlinks` skill explains each case. On Windows the script creates native symbolic links (`MSYS=winsymlinks:nativestrict`). They need Developer Mode or an elevated shell, and without either the script fails instead of copying the files.
+
 ## Commands
 
 | Command | What it does | Notes |
@@ -24,6 +41,7 @@ When Git Bash does not find `node` or `openspec`, put both folders on the path: 
 | `npm run sync-cv` | Rewrites the CV tables of the real Airtable base from the pages, then runs `generate-cv` | Only the owner, after a verified export; the deny rules block agents |
 | `openspec validate --specs --strict` | Validates the main specs | After every archive, until CI runs it |
 | `openspec list --json` | Lists the active changes | |
+| `bash scripts/link-agent-artifacts.sh --check` | Checks the links in `.claude/agents/` and `.claude/skills/` | Part of the completion gate (`AGENTS.md`, section 6) |
 
 ## Stack profile
 
@@ -89,7 +107,7 @@ Each skill was vetted in isolation before the first commit (the standard's skill
 | `explain` | Teach a concept | New description |
 | `meta-prompt` | Rewrite a prompt | New description; `$ARGUMENTS` placeholder |
 | `show-spec-working` | Live local demo of a change | `localhost` only, with Airtable and EmailJS replaced by test doubles; the plan needs approval first |
-| `sync-agent-symlinks` | Maintain the links in `.claude/skills/` and `.claude/agents/` | Uses only `scripts/link-agent-artifacts.sh`; Cursor removed; covers subagents |
+| `sync-agent-symlinks` | Maintain the links in `.claude/skills/` and `.claude/agents/` | Uses only `scripts/link-agent-artifacts.sh` and its problem names; Cursor removed; covers subagents and OpenSpec's tool-managed skills |
 | `update-docs` | Update the documentation a change affects | Path to `docs/standards/documentation-standards.md` |
 | `using-git-worktrees` | Isolated worktrees for parallel work | `npm ci` or a `node_modules` junction; copies only `.claude/settings.json`; `ExitWorktree`; recreates the links in the worktree |
 | `writing-skills` | Write, edit or test a skill | `superpowers` dependencies removed; no deletion without approval; project paths; links to Anthropic's official guide instead of a copy |
@@ -139,5 +157,5 @@ Limits: the rules match the text of a command, so they cannot see what a script 
 - **Legacy documents:** whether `README.md`, `DOCUMENTACION.md` and `CHANGELOG.md`, written in Spanish before the standard, are kept, translated or replaced by `docs/`.
 - **Package name:** `package.json` is still named `julian-garcia-portfolio`.
 - **SonarQube Cloud:** the account and token for this repository, before the analysis runs in CI.
-- **Developer Mode:** Windows Developer Mode is off, so creating links needs an elevated shell until the owner turns it on.
+- **Developer Mode:** Windows Developer Mode is off (checked on 2026-12-22), so the link script needs an elevated shell until the owner turns it on ([After every clone](#after-every-clone)).
 - **`code-auditing`:** its original author and licence ([Third-party origin inside Specboot](#third-party-origin-inside-specboot)).
