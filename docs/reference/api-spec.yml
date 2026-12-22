@@ -133,7 +133,7 @@ paths:
       operationId: sendContactEmails
       summary: Send the contact notification and the visitor's confirmation.
       description: >-
-        Used by `js/services/emailService.js` after the contact form passes
+        Used by `js/services/email-service.js` after the contact form passes
         the browser's validation. Sends two e-mails through EmailJS in
         parallel, each with an HTML body built by the server. The
         notification uses `EMAILJS_TEMPLATE_ID`, with the template parameter

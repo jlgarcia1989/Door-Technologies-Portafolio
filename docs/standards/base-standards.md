@@ -24,7 +24,7 @@ DoorPortafolio is a static site (HTML pages, CSS layers and Vanilla JavaScript E
 | CSS custom properties | kebab-case, grouped by kind | `--color-primary`, `--radius-lg` |
 | Airtable tables and fields | as named in the base; changed only through a data-model change | `Contact Form Submissions`, `SkillList` |
 
-`scrollEffect.js`, `airtableService.js` and `emailService.js` keep their names until a change touches them. Page file names are Spanish because they are public URLs; renaming one breaks links and search results.
+`scrollEffect.js` keeps its name until a change touches it. Page file names are Spanish because they are public URLs; renaming one breaks links and search results.
 
 ## 4. Types without a compiler
 
@@ -98,11 +98,11 @@ The code predates these standards. Each gap below is a defect to fix through its
 | Gap | Where | Planned change |
 |---|---|---|
 | The Airtable proxy puts the decoded route parameter into the Airtable URL without encoding it: any visitor can read and write any table, reach other Airtable API paths that the server's token can access, and add query parameters; the POST body reaches Airtable without validation | `server.js` | `secure-airtable-proxy` |
-| The request chooses both e-mail addresses (`to_email` for the notification, `from_email` for the confirmation), so anyone can have an HTML e-mail sent to any address; the e-mail HTML interpolates unescaped input; nothing limits the rate | `server.js`, `js/services/emailService.js` | `harden-contact-email` |
+| The request chooses both e-mail addresses (`to_email` for the notification, `from_email` for the confirmation), so anyone can have an HTML e-mail sent to any address; the e-mail HTML interpolates unescaped input; nothing limits the rate | `server.js`, `js/services/email-service.js` | `harden-contact-email` |
 | The server checks only that the contact fields are present, not the browser's rules | `server.js` | `harden-contact-email` |
 | Logs include provider error bodies; errors forward the provider's status, and `/api/send-email` also forwards its body | `server.js` | `secure-airtable-proxy`, `harden-contact-email` |
 | The Airtable base id has a hard-coded fallback | `server.js` | `secure-airtable-proxy` |
-| Duplicated rules: the e-mail HTML is built in `server.js` and in the unused `EmailService._getHtmlTemplate`; the notification address is written in `server.js` and in `js/services/emailService.js`, with different values; Airtable is called from `cv-print.html`, `js/contact.js` and the unused `js/services/airtableService.js`, and the scraper calls it directly with its own credentials | `server.js`, `js/`, `cv-print.html`, `scripts/` | `harden-contact-email`, `fix-cv-generation` |
+| Duplicated rules: the e-mail HTML is built in `server.js` and in the unused `EmailService._getHtmlTemplate`; the notification address is written in `server.js` and in `js/services/email-service.js`, with different values; Airtable is called from `cv-print.html`, `js/contact.js` and the unused `js/services/airtableService.js`, and the scraper calls it directly with its own credentials | `server.js`, `js/`, `cv-print.html`, `scripts/` | `harden-contact-email`, `fix-cv-generation` |
 | Unused code and files: `/api/emailjs-config`, `js/services/airtableService.js`, `EmailService._getHtmlTemplate`, `cv-template.html`, `CONFIG.CV_CONFIG` and `CONFIG.AIRTABLE.API_KEY` and `BASE_ID` in `js/config.js`, the unused `CONFIG` imports in `cv-print.html` and `js/cv-generator.js`, the unused `isLocal` in `cv-print.html`, three images that no code references (`assets/antigravity_platform_mockup.png`, `assets/securefin_system_mockup.png`, `assets/signature.png`), the `live-server` development dependency, and `skills-lock.json` (two Supabase skills from an earlier tool) | several | `cleanup-unused-files` |
 | CV data rendered with `innerHTML` | `cv-print.html` | `fix-cv-generation` |
 | No tests, linter or CI | repository | `ci-pipeline`, `lint-and-complexity-gates` |
