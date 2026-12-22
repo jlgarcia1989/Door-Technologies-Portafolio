@@ -7,7 +7,7 @@ Steps from [openspec-tasks-mandatory-steps.md](../../../docs/standards/openspec-
 - [x] 0.1 Branch `fix/cleanup-unused-files` exists and was created before the artifacts. It starts from `feat/bootstrap-spec-toolchain`, not from `main`, because pull request #1 waits for the owner (Migration Plan; task 7.3). Verify: `git branch --show-current`, and `git merge-base --is-ancestor feat/bootstrap-spec-toolchain HEAD` exits 0.
 - [x] 0.2 The owner's approval of the plan is recorded: a go-ahead on the Phase 2 queue that names this change (constitution 2.5), given on 2026-12-22 when the owner approved the adoption plan, after asking for unused files to be removed. The owner reviews this plan in its pull request before the merge. Verify: this task and the pull request state the date and how the approval was given.
 - [x] 0.3 `openspec/release-scope.json` classifies `cleanup-unused-files` as `in`. Verify: the file parses as JSON, and the entry names the change.
-- [ ] 0.4 The owner is asked, in the pull request, for Render's build command and start command, whether `NODE_ENV` or another setting leaves out development dependencies, and whether the build installs from the lockfile. Verify: the question is in the pull request; the answer is task 7.1.
+- [x] 0.4 The owner is asked, in the pull request, for Render's build command and start command, whether `NODE_ENV` or another setting leaves out development dependencies, and whether the build installs from the lockfile. Verify: the question is in the pull request; the answer is task 7.1.
 
 ## 1. Design review before code (Step 0b)
 
@@ -17,11 +17,11 @@ Steps from [openspec-tasks-mandatory-steps.md](../../../docs/standards/openspec-
 
 Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm command here that installs passes `--ignore-scripts`.
 
-- [ ] 2.1 Run `npm audit` and `npm audit --omit=dev` on the current lockfile, before any package change. Verify: the counts by severity are recorded.
-- [ ] 2.2 In `package.json`, remove `live-server` and move `jsdom` and `puppeteer` to `devDependencies` with the same ranges; then run `npm install --package-lock-only --ignore-scripts`. Verify, as a gate for 2.3 (design D2): the lockfile comparison script passes, and `npm ls --package-lock-only` and `npm ls --package-lock-only --omit=dev` exit 0.
-- [ ] 2.3 `npm ci --omit=dev --ignore-scripts` installs only the runtime packages. Verify: `npm ls --omit=dev` lists express, cors, dotenv and axios with no error, and neither jsdom nor puppeteer.
-- [ ] 2.4 Run both audits again. Verify: the counts are recorded next to those of 2.1; no advisory is new; each remaining advisory is recorded with the change that owns it.
-- [ ] 2.5 Update the backend standards (stack table and known gaps) and the `devops-infrastructure` agent for the moved packages. Verify: the known-gap row for the runtime dependencies is gone, and the stack table and the agent match `package.json`.
+- [x] 2.1 Run `npm audit` and `npm audit --omit=dev` on the current lockfile, before any package change. Verify: the counts by severity are recorded.
+- [x] 2.2 In `package.json`, remove `live-server` and move `jsdom` and `puppeteer` to `devDependencies` with the same ranges; then run `npm install --package-lock-only --ignore-scripts`. Verify, as a gate for 2.3 (design D2): the lockfile comparison script passes, and `npm ls --package-lock-only` and `npm ls --package-lock-only --omit=dev` exit 0.
+- [x] 2.3 `npm ci --omit=dev --ignore-scripts` installs only the runtime packages. Verify: `npm ls --omit=dev` lists express, cors, dotenv and axios with no error, and neither jsdom nor puppeteer.
+- [x] 2.4 Run both audits again. Verify: the counts are recorded next to those of 2.1; no advisory is new; each remaining advisory is recorded with the change that owns it.
+- [x] 2.5 Update the backend standards (stack table and known gaps), the `devops-infrastructure` agent and the Render open question of the development guide for the moved packages, and record the advisories that remain after 2.4 as known gaps with the changes that own them. Verify: the known-gap row for the runtime dependencies is gone; the stack table and the agent match `package.json`; the new known-gap rows match the audits of 2.4.
 
 ## 3. Baseline endpoint check
 

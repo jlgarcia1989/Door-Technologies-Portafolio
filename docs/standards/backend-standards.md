@@ -11,7 +11,7 @@ Rules for the Express server (`server.js`) and the maintenance scripts (`scripts
 | Outbound HTTP | axios 1.x |
 | Middleware | `cors`, `express.json()`, `express.static` |
 | Configuration | dotenv 17 loads `.env` on a development machine; Render injects the variables in production |
-| Scripts only | jsdom 22 and Puppeteer 24, although `package.json` declares them as runtime dependencies (section 9) |
+| Scripts only | jsdom 22 and Puppeteer 24, as development dependencies |
 
 `npm start` and `npm run dev` both run `node server.js`, which listens on `PORT` or 3000.
 
@@ -79,6 +79,7 @@ Besides the cross-layer gaps in [base standards](base-standards.md), section 13:
 | Missing configuration answers `500` without logging which variable is missing (section 6) | `secure-airtable-proxy`, `harden-contact-email` |
 | No error handler, and `express.json()` keeps its default limit: a malformed JSON body and a body over 100 kB get Express's HTML error page, with a stack trace unless `NODE_ENV` is `production`; a request without a JSON body, or with a `from_name` that is not a string, makes `/api/send-email` answer `500` with the JavaScript error message (sections 3 and 5) | `harden-contact-email` |
 | `/api/send-email` sends both e-mails in one `Promise.all`: when one fails, the caller gets an error although the other may already have been delivered, and a retry sends it again | `harden-contact-email` |
-| `jsdom` and `puppeteer` are runtime dependencies, so a production install that leaves out development dependencies still installs them, Puppeteer's browser included | `cleanup-unused-files` |
+| `npm audit --omit=dev` (2026-12-22) reports advisories in six runtime packages: `proxy-addr` (critical, about a trusted proxy subnet, which `server.js` does not configure), `axios`, `body-parser`, `follow-redirects` and `form-data` (high), and `qs` (moderate). Each has a fix within the current version ranges, but an upgrade lands as a reviewed change with green suites (constitution 5.8), and no suite exists yet | `ci-pipeline` |
+| `npm audit` (2026-12-22) also reports advisories in 14 packages that only `scripts/` loads. Six have a fix within the current version ranges; the other eight need Puppeteer 26 or jsdom 31, new major versions. No suite covers the scripts | `fix-cv-generation`, which decides whether the scripts stay; a major upgrade is its own planned change (constitution 5.8) |
 | `generate-pdf.js` opens the page from `file://` (where the proxy does not exist) and waits for `window.cvDataLoaded`, which the page never sets (it sets `cvDataReady`), so it always times out | `fix-cv-generation` |
 | `scrape-to-airtable.js` uses placeholders for its credentials and reads no environment variable, and its Experience step reads `items` before the variable exists, so it throws. Run with real credentials, it would first replace the `Profile` record with six fields; its `clearTable` deletes only the first 100 records of a table, and each table is emptied before its new records are sent | `fix-cv-generation` |
