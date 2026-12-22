@@ -1,0 +1,91 @@
+# Verification report: ci-pipeline
+
+The evidence for each task of [tasks.md](../tasks.md) done so far, in task order. The commands ran on 2026-12-22 in Git Bash on Windows 11, with Node.js 26.15.1, npm 11.21.3, Git 2.56.1 and OpenSpec 2.0.0. The mutation check of section 3 sits next to this file, as `mutation-check.cjs`.
+
+## 0. Setup
+
+- **0.1** `git branch --show-current` prints `feat/ci-pipeline`, and `git merge-base --is-ancestor 353496d HEAD` exits 0.
+- **0.2** The owner approved the Phase 2 queue, which names this change second, on 2026-12-22, in the session that planned the adoption. Pull request #3 states the date and how the approval was given, and lists gitleaks, actionlint and the split of the browser suite for the owner's approval.
+- **0.3** `openspec/release-scope.json` parses as JSON and holds `{ "change": "ci-pipeline", "scope": "in" }`.
+
+## 1. Design review before code
+
+- **1.1** The reviews read `design.md` at `66da634` and changed nothing. Commit `10300df` folded their findings into the artifacts, before the first test (commit `0cf3d55`). [design.md](../design.md), section "Review before code (Step 0b)", lists each finding and what changed.
+
+## 2. Test command
+
+- **2.1** Before any test existed, `npm test` reported `tests 0` and exited 0, and `npm ls --omit=dev --depth=0` listed `axios@1.15.2`, `cors@2.8.6`, `dotenv@17.4.2` and `express@5.2.1`, as before. Task 3.2 added two flags to the script, `--test-force-exit` and `--require ./tests/support/loads-guard.cjs` (design D3). No package was added.
+
+## 3. Server harness
+
+### 3.1 and 3.2: one part at a time, test-first
+
+Each part's test file was written and run first, then its module. Each red run failed only on the missing module. The first three parts were written together.
+
+| Part | Test file in `tests/support/` | Red | Green | Mutations caught |
+|---|---|---|---|---|
+| Canary values | `canaries.test.cjs` | missing module | 9 tests | 3 of 3 |
+| Preconditions | `preconditions.test.cjs` | missing module | 12 tests | 8 of 8 |
+| Scan | `scan.test.cjs` | missing module | 9 tests | 3 of 3 |
+| Environment | `server-environment.test.cjs` | missing module | 17 tests | 13 of 13 |
+| Test double | `provider-double.test.cjs` | missing module | 15 tests | 22 of 22 |
+| Positive control | `positive-control.test.cjs` | missing module | 10 tests | 12 of 12 |
+| Request helper | `request-helper.test.cjs` | missing module | 15 tests | 20 of 20 |
+| Server process and preload | `server-process.test.cjs` | missing module | 15 tests | 21 of 21 |
+| Loads guard | `loads-guard.test.cjs`, `loads-guard-active.test.cjs` | missing module | 8 tests | 9 of 9 |
+
+`npm test` ran the whole suite after each part. Its last run: 110 tests, 110 passed, 0 failed, 0 cancelled, in about 6 s. `npm ls --omit=dev --depth=0` still lists `axios@1.15.2`, `cors@2.8.6`, `dotenv@17.4.2` and `express@5.2.1`.
+
+### Mutation check
+
+`node mutation-check.cjs <repository root> <work folder> [module prefix]`:
+
+- copies every file git tracks into the work folder, so never `.env` and no link, and refreshes `tests/support/` from the working copy before each run;
+- reaches the repository's packages through a junction, which it unlinks on its own, even when a run fails, before it removes the folder;
+- runs each test file once without a mutation, and stops if that baseline does not pass;
+- applies one literal mutation at a time to one module, and runs that module's test file with the flags of `npm test`;
+- counts a mutant as caught when its run does not pass. The exit code decides: it covers failed tests, a test stopped by its own timeout, which `node:test` counts as cancelled and not as failed, and a run still going at 120 s;
+- removes the harness's temporary folders that a mutant left behind.
+
+The final full run, at 06:12: the 10 baselines passed, and 111 of 111 mutations were caught, 3 of them by a test stopped at its own timeout or by a run with no end. It took about 6 minutes, and removed the 19 temporary folders that mutants had left.
+
+These mutants are left out, because no test can tell them from the code:
+
+- `stopping ??=` written as `=`: a second stop sends one more request and waits for the same end;
+- the `child.connected` guard before a stop request: on a closed channel, `send` only emits an error event;
+- the preload's `reported` flag: `server.js` listens once;
+- `closeAllConnections` in the double: since Node.js 19, `close` also closes idle connections;
+- `report.port > 0`: the preload reports only ports the system bound.
+
+### Probes
+
+Each probe ran from the session's scratch folder, and none of them is kept.
+
+- **Environment names:** a child started with an environment built from scratch and an IPC channel saw, on Windows, nine more names that libuv copies from the parent (`HOMEDRIVE`, `HOMEPATH`, `LOGONSERVER`, `SYSTEMDRIVE`, `TEMP`, `USERDOMAIN`, `USERNAME`, `USERPROFILE`, `WINDIR`), and not the two IPC names, which Node.js removes. Design D3 now allows exactly those names.
+- **Disconnect:** after `child.disconnect()`, `exit` fired after 73 ms, and `close` had not fired at 4,000 ms. The error output closed with its data complete. The harness waits for the exit and the end of the error output.
+- **Unref'd channel:** a child whose IPC channel is unref'd still saw the disconnect, and exited 7 ms after it (9 ms without the unref).
+- **Force exit:** a test file that leaves an interval open ended in 1 s with `--test-force-exit`, and was still running at an 8 s cut without it.
+- **Junction:** unlinking a junction, and removing the folder that holds one with `fs.rmSync`, both kept the files of its target.
+
+### Startup limit
+
+Ten starts of `server.js` through the harness on the development machine (Windows 11, Node.js 26.15.1), from the spawn to the port report: 370, 362, 341, 337, 327, 328, 328, 386, 328 and 333 ms. Ten times the slowest, 386 ms, rounded up to a second: `STARTUP_LIMIT_MS` is 4,000 ms. The first CI run measures again (task 11.6).
+
+### Found by self-review, and fixed
+
+- The double built its address from a constant, so the test of its address could not fail. It now builds it from the address it bound, and refuses to start on any other.
+- The work folder of the mutation check had no packages, so the test of the repository's axios would have failed for every mutant. The junction fixed it; each mutant of the positive control now fails 1 to 3 tests.
+- Tests added where a mutant survived or a case had no test: upgrade and malformed requests to the double; a positive-control client that ends with an error after both requests, and one that also makes a provider call; a double that already holds a provider call; a first message that is not the port report; the time a failed start takes; the working folder, with a fake repository whose own `.env` dotenv must not find; a port over 65535; relative paths that exist.
+- The guard's tests passed without `--require`, because their file loads the guard to test it. Two tests moved to `loads-guard-active.test.cjs`, which never loads it, and which fails 2 of 2 without the flag.
+- The first full run of the mutation check reported one survivor: the request helper without a time limit. Its run did fail, with exit code 1, but `node:test` counts a test stopped by its own timeout as cancelled, and the check read only the count of failed tests. The check now decides by the exit code, after a baseline run of each test file. Run alone, that mutant shows exit 1, fail 0, cancelled 1.
+- The new baseline run then showed that `server-process.test.cjs` failed in the work folder with no mutation: the folder held no pages, and one test requests `/index.html` and reads it. So in the earlier runs, every mutant of the process module and the preload had one test failing for the wrong reason. The work folder now holds every tracked file, and the counts above come from the final run, where every baseline passes.
+
+### Leftovers
+
+The mutation runs, and one test stopped at its limit before the fix of the disconnect, left 20 temporary folders, made between 05:34 and 05:44. They were removed. No process of the harness was left running: no `node` process had the preload, the work folder or a fake repository in its command line. The green suite leaves no folder.
+
+### Checks before the commit
+
+- `node --check` passes on each new script, and every new or changed file has LF line endings only.
+- The link check of `cleanup-unused-files`, run from its frozen copy against `353496d`: 6 changed documents, 4 relative links, 0 problems. It ran with an empty known-gap file. That change's file lists one gap, in `README.md`, which this change does not touch, so the check would report it as stale.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 2 of 2.

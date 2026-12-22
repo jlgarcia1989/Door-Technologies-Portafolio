@@ -134,6 +134,9 @@
     - references built at run time.
   - A served file passes only when its body equals the file on disk. That proves the request reached the real file, because the fallback answers every unknown path with `index.html` and status 200. The tagged THEN is the canary scan.
 - **What the test processes may load:** a tooling test fails when any test file, harness module or gate script loads `dotenv`, `server.js` or either CV script. `scripts/scrape-to-airtable.js` starts its sync as soon as it loads.
+  - The rule holds at load time. The `npm test` script loads `tests/support/loads-guard.cjs` into every test process with `--require`. Its resolve hook (`module.registerHooks`) throws before any of those modules loads, for `require` and `import` alike. A gate script is covered when its tests load it.
+  - A scan of the source text would fail on the tests themselves, which hold `require('dotenv')` as text: the sources of fake servers, and the inputs of the precondition tests.
+  - A test file that never loads the guard itself proves that `--require` reached its process. The server and its fakes run in child processes, which do not inherit the guard.
 - **Alternatives:**
   - Import an app factory from `server.js`. Rejected for now: it needs a change to the server, which is C3's work. In-process tests would also need a guarantee that the real `.env` is never loaded into the test process.
   - Keep the endpoint check's driver as the regression test. Rejected: it is a scratch script outside the suites, and the development guide promised to retire it.
