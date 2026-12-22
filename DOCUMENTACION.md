@@ -1,5 +1,7 @@
 # 🚀 Guía Técnica del Portafolio Profesional - Julian Garcia
 
+> **Outdated (2026-12-22).** This guide predates the project's engineering standard and no longer matches the code: it names files and configuration keys that no longer exist. Never put an API key or any other credential in `js/config.js`: every visitor downloads that file, and it holds validation rules and placeholders only. The current documentation is in [docs/](docs/), starting with the [development guide](docs/standards/development-guide.md).
+
 Esta documentación está diseñada para que cualquier desarrollador pueda entender, mantener y escalar el portafolio de manera eficiente, siguiendo principios de **Clean Code**, **SOLID** y **Arquitectura Modular**.
 
 ---

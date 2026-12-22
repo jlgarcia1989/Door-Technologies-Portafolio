@@ -61,6 +61,9 @@ The [development guide](docs/standards/development-guide.md) is the reference: t
 ```
 
 ## 🔒 Postura de Seguridad (SecOps)
+
+> **Outdated (2026-12-22).** The claims below do not match the code. `cors()` allows every origin, and the CV page renders Airtable values with `innerHTML`. The known gaps of the [backend standards](docs/standards/backend-standards.md#9-known-gaps-in-the-current-server) and the [frontend standards](docs/standards/frontend-standards.md#10-known-gaps-in-the-current-front-end) list the current defects and the changes that fix them.
+
 - Ausencia de llaves hardcodeadas en el código versionado.
 - Prevención de inyección de código mediante mapeo seguro de datos en el renderizado del DOM (`textContent` vs `innerHTML` estratégico).
 - Configuración de CORS adecuada en las llamadas a la API de Airtable.
