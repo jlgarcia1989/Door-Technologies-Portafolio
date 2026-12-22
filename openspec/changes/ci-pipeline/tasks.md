@@ -55,7 +55,8 @@ The harness and the scripts have tooling tests, which prove the gates and carry 
     - Environment: red, one test file failing on the missing module; green, 17 tests, including a real child on Windows; mutations caught, 13 of 13. The probe found the variables libuv adds on Windows, and design D3 now lists them.
     - Test double: red, one test file failing on the missing module; green, 15 tests; mutations caught, 22 of 22. A self-review added two tests after the implementation, for upgrade and malformed requests, and made the double build its address from the address it really bound; the mutation check shows that both tests fail without their code.
     - Positive control: red, one test file failing on the missing module; green, 10 tests, which run the repository's axios and stubs of it in fake repositories; mutations caught, 12 of 12. A self-review found that the scratch copy of the mutation check had no packages, so the real-axios test would have failed for every mutant: the copy now reaches the repository's packages through a junction, removed on its own before the copy.
-    - Next: the request helper, the process and the loads guard.
+    - Request helper: red, one test file failing on the missing module; green, 15 tests; mutations caught, 20 of 20. The mutant without a time limit was caught by the test's own timeout, but its open socket kept the test process alive: the workflow's jobs need a time limit (task 11.1).
+    - Next: the process and the loads guard.
 - [ ] 3.2 Implement the harness in `tests/support/` until 3.1 passes. Set the startup limit from the measured starts (design D3). Verify: the run is green with the same counts; the measurement and the limit are in the verification report.
 - [ ] 3.3 Write the tests of the inventory first, then the collector (design D3, "Inventory"). The tests use a fixture repository built in a temporary folder, with:
   - a reference in each form: `href`, `src`, `url()`, `import`;
