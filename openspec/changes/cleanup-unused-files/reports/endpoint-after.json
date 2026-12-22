@@ -1,0 +1,367 @@
+{
+  "mode": "after",
+  "ranAt": "2026-12-22T08:34:27.924Z",
+  "node": "v26.15.1",
+  "control": {
+    "connections": 2,
+    "outcomes": [
+      "ECONNRESET",
+      "ECONNRESET"
+    ]
+  },
+  "sink": {
+    "connectionsWhileServerRan": 0
+  },
+  "canary": {
+    "responsesScanned": 40,
+    "carriers": []
+  },
+  "checks": [
+    "positive control: the sink counted 2 connections, one per request (ECONNRESET, ECONNRESET)",
+    "pages: 9/9 return 200 with their own bytes; / returns index.html",
+    "referenced local files on disk: 26/26 return 200 with their own bytes; known missing: 1",
+    "file names in scripts on disk: 4/4 served with their own bytes; not URLs: 1",
+    "run-time references served from disk: /components/header.html, /components/footer.html, /cv-print.html, /index.html",
+    "GET /api/emailjs-config: PASS, the index.html fallback, no canary value; HEAD answers the same status, type and length with no body",
+    "/js/services/emailService.js: PASS, gone; answers the index.html fallback",
+    "/js/services/airtableService.js: PASS, gone; answers the index.html fallback",
+    "/cv-template.html: PASS, gone; answers the index.html fallback",
+    "/skills-lock.json: PASS, gone; answers the index.html fallback",
+    "/assets/antigravity_platform_mockup.png: PASS, gone; answers the index.html fallback",
+    "/assets/securefin_system_mockup.png: PASS, gone; answers the index.html fallback",
+    "/assets/signature.png: PASS, gone; answers the index.html fallback",
+    "responses scanned for canary values: 40; holders anywhere: 0",
+    "/js/contact.js headers: Cache-Control \"public, max-age=0\", ETag present, Last-Modified present",
+    "sink connections while the server ran: 0"
+  ],
+  "failures": [],
+  "knownMissing": [
+    "/assets/og-image.png <- certificaciones.html (content); contacto.html (content); experiencia.html (content); filosofia.html (content); habilidades.html (content); index.html (content); proyectos.html (content); sobre-mi.html (content); owned by content-and-accessibility-fixes; status 200, the fallback"
+  ],
+  "notUrls": [
+    "/Julian_Garcia_CV_Premium.pdf <- js/cv-generator.js: a download file name for html2pdf, not a URL"
+  ],
+  "dynamicReferences": [],
+  "evidence": [
+    {
+      "method": "GET",
+      "path": "/certificaciones.html",
+      "status": 200,
+      "bodyLength": 6082,
+      "contentLength": 6082,
+      "sha256": "67d5648146b0235ce31e98657f7752004007ca4cff7320fc6a837eebc0f502ad"
+    },
+    {
+      "method": "GET",
+      "path": "/contacto.html",
+      "status": 200,
+      "bodyLength": 8435,
+      "contentLength": 8435,
+      "sha256": "329207b674aa43e75449126a9a331cb118d64dd0ede8b46e1b8605ab982b4184"
+    },
+    {
+      "method": "GET",
+      "path": "/cv-print.html",
+      "status": 200,
+      "bodyLength": 14352,
+      "contentLength": 14352,
+      "sha256": "32e54e0fd860baae0b5c0f0043124525521602ffcecd97b075575be97711d7fb"
+    },
+    {
+      "method": "GET",
+      "path": "/experiencia.html",
+      "status": 200,
+      "bodyLength": 21754,
+      "contentLength": 21754,
+      "sha256": "33a8e3f2d4217a3078d9df73978888b55146b8d27ba244844436046ffd5b1e6b"
+    },
+    {
+      "method": "GET",
+      "path": "/filosofia.html",
+      "status": 200,
+      "bodyLength": 4059,
+      "contentLength": 4059,
+      "sha256": "77c8a5885908bfbceef7a8df2830f1308939b3b2e2a364181572e5c0c1137776"
+    },
+    {
+      "method": "GET",
+      "path": "/habilidades.html",
+      "status": 200,
+      "bodyLength": 6611,
+      "contentLength": 6611,
+      "sha256": "80d28af829e3b212bdb04a843ea448443ceab98b36952c8f3205a565dbccd6db"
+    },
+    {
+      "method": "GET",
+      "path": "/index.html",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    },
+    {
+      "method": "GET",
+      "path": "/proyectos.html",
+      "status": 200,
+      "bodyLength": 24011,
+      "contentLength": 24011,
+      "sha256": "7dd9a23aa292e6a59629a43ec2f2edd75861a32ea80ec2284dba290a69552e6e"
+    },
+    {
+      "method": "GET",
+      "path": "/sobre-mi.html",
+      "status": 200,
+      "bodyLength": 6284,
+      "contentLength": 6284,
+      "sha256": "036efd6cd71d545ff64216934170b7996dd0a382ce9f98728fa51acc43ef03c0"
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/apple-touch-icon.png",
+      "status": 200,
+      "bodyLength": 85708,
+      "contentLength": 85708,
+      "sha256": "001f7b37641d265fe5444c361d70a92eae4af5f2f5f47755e955c036cafe4560"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/favicon.png",
+      "status": 200,
+      "bodyLength": 85708,
+      "contentLength": 85708,
+      "sha256": "001f7b37641d265fe5444c361d70a92eae4af5f2f5f47755e955c036cafe4560"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/og-image.png",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/profile.png",
+      "status": 200,
+      "bodyLength": 2217961,
+      "contentLength": 2217961,
+      "sha256": "57f03b8266130a1b305f9a812a6ca5ec915476927dc5c5b40ea8d87e04bf15f3"
+    },
+    {
+      "method": "GET",
+      "path": "/css/base.css",
+      "status": 200,
+      "bodyLength": 1477,
+      "contentLength": 1477,
+      "sha256": "5baa9d935b2096cebef991ce663f1f7120821b82983d90f6c5479a7602a7d458"
+    },
+    {
+      "method": "GET",
+      "path": "/css/components.css",
+      "status": 200,
+      "bodyLength": 6312,
+      "contentLength": 6312,
+      "sha256": "f64204bdaee7792cf95dbb677c2fb2a2e28a542c325e387bacf9d54771074ee4"
+    },
+    {
+      "method": "GET",
+      "path": "/css/layout.css",
+      "status": 200,
+      "bodyLength": 3888,
+      "contentLength": 3888,
+      "sha256": "a070fffce84b8fd1f957673cb9959ee134c6e8e2b3b5289a146c839247485225"
+    },
+    {
+      "method": "GET",
+      "path": "/css/sections.css",
+      "status": 200,
+      "bodyLength": 8171,
+      "contentLength": 8171,
+      "sha256": "ce3c5e4f266ee9fa63d87d7b14ba623648bb91feb8ed617fa6c0665fb4a109fa"
+    },
+    {
+      "method": "GET",
+      "path": "/css/variables.css",
+      "status": 200,
+      "bodyLength": 819,
+      "contentLength": 819,
+      "sha256": "601433f5785d236cffa500194503eb9361a80ec1518697c62201b1c755a46b67"
+    },
+    {
+      "method": "GET",
+      "path": "/js/component-loader.js",
+      "status": 200,
+      "bodyLength": 2196,
+      "contentLength": 2196,
+      "sha256": "2b83e4461104bba07518f2a888641877623550fa1d9b8fd48d2638845699365a"
+    },
+    {
+      "method": "GET",
+      "path": "/js/config.js",
+      "status": 200,
+      "bodyLength": 597,
+      "contentLength": 597,
+      "sha256": "a819cadac8c0ca6b4f881b20fbd3c10af7dc02045bfeceaa949eb2d88282af2f"
+    },
+    {
+      "method": "GET",
+      "path": "/js/contact.js",
+      "status": 200,
+      "bodyLength": 6166,
+      "contentLength": 6166,
+      "sha256": "34e5931e361727235925dc9a35341e342b180b01ad7fd06dd4ef5d3c8685e188"
+    },
+    {
+      "method": "GET",
+      "path": "/js/cv-generator.js",
+      "status": 200,
+      "bodyLength": 4261,
+      "contentLength": 4261,
+      "sha256": "cba0875ee04aa99d57caabbafbcc69687ee8748df1cafb703655a2ad6b342a11"
+    },
+    {
+      "method": "GET",
+      "path": "/js/main.js",
+      "status": 200,
+      "bodyLength": 893,
+      "contentLength": 893,
+      "sha256": "566d9381b3f337496263f1f917cbf1a87c4766df12c20c058b0a8ad67e42a150"
+    },
+    {
+      "method": "GET",
+      "path": "/js/navigation.js",
+      "status": 200,
+      "bodyLength": 2475,
+      "contentLength": 2475,
+      "sha256": "f762cad879c8ea2d4ccc4f885232fc595132d2d178c6867fb952f8168ea27d8a"
+    },
+    {
+      "method": "GET",
+      "path": "/js/scrollEffect.js",
+      "status": 200,
+      "bodyLength": 2454,
+      "contentLength": 2454,
+      "sha256": "d1e694cbb9fa7d70bc1a6f1b96fc8479594ee952b714026f1bf8142ebf565eb7"
+    },
+    {
+      "method": "GET",
+      "path": "/js/services/email-service.js",
+      "status": 200,
+      "bodyLength": 2613,
+      "contentLength": 2613,
+      "sha256": "1904af64c306e5b2cecb52e56de762e4cb17e7d19b8500e1e1a85bd22ea5e9c0"
+    },
+    {
+      "method": "GET",
+      "path": "/robots.txt",
+      "status": 200,
+      "bodyLength": 146,
+      "contentLength": 146,
+      "sha256": "2636df23997923a2d5f3d4ba5842fcf8228982e1dc2deb2163b0520704163c5d"
+    },
+    {
+      "method": "GET",
+      "path": "/sitemap.xml",
+      "status": 200,
+      "bodyLength": 1317,
+      "contentLength": 1317,
+      "sha256": "018c05eb81aa7025d608498835e8fbc2480c0819eeb531728906a0db4ae373b5"
+    },
+    {
+      "method": "GET",
+      "path": "/components/footer.html",
+      "status": 200,
+      "bodyLength": 2401,
+      "contentLength": 2401,
+      "sha256": "ceeafe22afe1d1d46279f6dfe83c74f303620ea212d475c62f484b6f3a99d983"
+    },
+    {
+      "method": "GET",
+      "path": "/components/header.html",
+      "status": 200,
+      "bodyLength": 1083,
+      "contentLength": 1083,
+      "sha256": "b5459484bfd4f9b9d5ee0e202044258cd7f0f9ca58a08867f8c0051fc828acc4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/emailjs-config",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    },
+    {
+      "method": "HEAD",
+      "path": "/api/emailjs-config",
+      "status": 200,
+      "bodyLength": 0,
+      "contentLength": 5291,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/js/services/emailService.js",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    },
+    {
+      "method": "GET",
+      "path": "/js/services/airtableService.js",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    },
+    {
+      "method": "GET",
+      "path": "/cv-template.html",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    },
+    {
+      "method": "GET",
+      "path": "/skills-lock.json",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/antigravity_platform_mockup.png",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/securefin_system_mockup.png",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/signature.png",
+      "status": 200,
+      "bodyLength": 5291,
+      "contentLength": 5291,
+      "sha256": "fc038fae1a0d2ef859f3e63e46c83410bf8d35e5b60f8dc113e4c8a5109b7a3d"
+    }
+  ]
+}

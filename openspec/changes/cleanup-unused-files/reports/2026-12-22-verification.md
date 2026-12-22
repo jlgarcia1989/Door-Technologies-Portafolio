@@ -82,7 +82,8 @@ No command ran `npm audit fix`, and every install passed `--ignore-scripts`.
   - `node --check server.js` exits 0.
   - `node openapi-check.cjs <yaml> docs/reference/api-spec.yml`, with the `yaml` package (2.9.1) of the pinned OpenSpec install, exits 0: OpenAPI 3.1.0, `info.version` 2.0.0, 2 paths, 3 operations (`GET` and `POST /api/airtable/{tableId}`, `POST /api/send-email`), 6 schemas, 12 `$ref`s, every one resolved, every `operationId` present and unique, every schema referenced. On the document before the change it also passes, with 4 operations and 7 schemas.
   - Controls of the script: the old document with the path removed but the schema left fails on "schema never referenced: EmailJsConfig"; a copy with a duplicated `operationId` fails on it.
-  - The reference search and the endpoint check that end this task's verification are recorded under 5.5 and 6.4.
+  - Reference search, after 5.5: `git grep -n "emailjs-config|EmailJsConfig"` outside this change finds three lines that record the route's history: finding AS-9 of the `application-security` agent and two known-gap rows of the backend standards.
+  - The endpoint check of 6.4 passes. With it, the task is complete.
 
 ## 5. Remove unused browser code and files
 
@@ -122,3 +123,22 @@ No command ran `npm audit fix`, and every install passed `--ignore-scripts`.
   | SA-4 | `cv-print.html:242-245`; `js/cv-generator.js:82-90` | `cv-print.html:239-242`; `js/cv-generator.js:81-89` |
 
   Control: a mapping with an unmoved range, and one with the old text in the new document, both fail, and the script exits 1.
+
+## 6. Verification
+
+- **6.1** `git ls-files` holds no test file: no `*.test.*` or `*.spec.*` file, and no `test`, `tests` or `__tests__` folder. The project has no suite yet; `ci-pipeline` (C2) adds the runner and the first tests. So there is no count to report, and no test to update.
+- **6.2** Static gates.
+  - **Not installed yet:** ESLint with SonarJS, cognitive complexity, coverage and the trace check (`ci-pipeline` and `lint-and-complexity-gates`).
+  - **Checks run instead, on the final state:**
+    - `node --check` exits 0 for the 13 JavaScript files that the change adds or modifies: the five browser modules, `server.js` and the seven check scripts. It also exits 0 for the inline module of `cv-print.html`, extracted to a file (149 lines). Its control: an ES module `.js` file with a syntax error fails with `SyntaxError`.
+    - The module-graph check exits 0: 9 modules (1 inline), 1 classic inline script, 8 import edges, every module linked, no problem.
+    - The OpenAPI check exits 0, as in 4.1.
+    - The configuration-reads check exits 0, as in 5.1.
+- **6.4** `node endpoint-check.cjs <repo> <work folder outside the repository> after` ran on commit `47dc212`, with the same runtime packages (`npm ls --omit=dev`: axios, cors, dotenv, express). It exited 0. [endpoint-after.md](endpoint-after.md) lists the 40 requests; [endpoint-after.json](endpoint-after.json) holds the same data and the checks.
+  - **Positive control:** 2 connections at the sink, `ECONNRESET` for both requests.
+  - **The route:** `GET /api/emailjs-config` answers 200 with the bytes of `index.html` (5,291 bytes, the same SHA-256 as `/`), and holds no canary value. `HEAD` answers the same status, type and length, with no body.
+  - **No outbound call:** the sink counted no connection while the server ran, and none of the 40 responses holds a canary value.
+  - **Pages and files:** the 9 pages, the 26 referenced local files, the 4 file names in scripts that are on disk, and the run-time references (`components/header.html`, `components/footer.html`, `cv-print.html`, `index.html`) return 200 with their own bytes. The renamed module, `/js/services/email-service.js`, is one of them.
+  - **Removed files:** all 7, the old path of the renamed module included, return the fallback.
+  - **Pre-existing gaps:** the same as in 3.1. `assets/og-image.png` is still missing (`content-and-accessibility-fixes`). Only `js/cv-generator.js` still names the html2pdf download file name, because `CONFIG.CV_CONFIG` is gone.
+  - **Compared with 3.1:** one page fewer (`cv-template.html`) and one script file name fewer (`cv-template.html` in `CONFIG.CV_CONFIG`). The route moved from the canary values to the fallback.
