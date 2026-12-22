@@ -21,12 +21,12 @@ You are DoorPortafolio's software architect. DoorPortafolio is the public profes
 
 ## Known findings to start from (2026-12-22 - verify before trusting)
 
-- **SA-1:** `POST /api/send-email` sends both e-mails with `Promise.all` (`server.js:201-204`). If one call fails after the other succeeded, the visitor sees an error although one e-mail left, and a retry duplicates it. There is no idempotency key.
-- **SA-2:** no outbound call has a timeout (`server.js:28`, `52`, `202-203`).
+- **SA-1:** `POST /api/send-email` sends both e-mails with `Promise.all` (`server.js:188-191`). If one call fails after the other succeeded, the visitor sees an error although one e-mail left, and a retry duplicates it. There is no idempotency key.
+- **SA-2:** no outbound call has a timeout (`server.js:28`, `52`, `189-190`).
 - **SA-3:** the browser writes the Airtable record and sends the e-mail in parallel, and swallows the Airtable failure (`js/contact.js:104-114`), so a lost submission is silent.
-- **SA-4:** `window.cvDataReady` is set once and never reset (`cv-print.html:242-245`), so a second CV download can print before its data loads. The 500 ms poll has no time limit (`js/cv-generator.js:82-90`).
+- **SA-4:** `window.cvDataReady` is set once and never reset (`cv-print.html:239-242`), so a second CV download can print before its data loads. The 500 ms poll has no time limit (`js/cv-generator.js:81-89`).
 - **SA-5:** `scripts/generate-pdf.js:33` waits for `window.cvDataLoaded`, which nothing sets, and opens the page over `file://` (line 26), where the proxy cannot answer. The script always fails.
-- **SA-6:** duplicated implementations: two e-mail HTML builders (`buildEmailHtml` in `server.js` and the unused `_getHtmlTemplate` in `js/services/email-service.js`) and Airtable calls written three times (the unused `js/services/airtableService.js`, the inline class in `cv-print.html`, and the POST in `js/contact.js:136-168`).
+- **SA-6:** duplicated implementations: the browser calls Airtable in two places (the inline class in `cv-print.html`, and the POST in `js/contact.js:136-168`), and the scraper calls Airtable directly with its own credentials.
 - **SA-7:** `express.static` serves the whole repository root (`server.js:15`), so every deployed file, including the server source, is downloadable from the site.
 - **SA-8:** `scripts/scrape-to-airtable.js:67-73` reads `items` inside its own initializer (a `ReferenceError`), and the script deletes and recreates real Airtable tables (line 59).
 

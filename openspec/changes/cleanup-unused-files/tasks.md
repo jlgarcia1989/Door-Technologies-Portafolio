@@ -37,16 +37,16 @@ Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm 
 - [x] 5.2 Rename `js/services/emailService.js` to `js/services/email-service.js` with `git mv` (design D5). Update the import in `js/contact.js`, translate that file's header, and update every document that names the old path: `docs/reference/api-spec.yml`, `docs/reference/data-model.md`, the base standards and the `software-architect` agent. Verify: `git grep -n "emailService\.js"` finds only this change's artifacts; `git log --follow` on the new name reaches the file's first commit; the module-graph check (6.2) passes.
 - [x] 5.3 Delete `cv-template.html`, `skills-lock.json`, `assets/antigravity_platform_mockup.png`, `assets/securefin_system_mockup.png` and `assets/signature.png`. Verify: `git grep` finds no reference to any of them in pages, modules, stylesheets, scripts, `sitemap.xml` or `robots.txt`.
 - [x] 5.4 Remove the console banner from `js/main.js`, with its comment, and translate the comments of the block it sat in. Verify: `git grep -n "console" js/main.js` finds nothing; the syntax check (6.2) passes.
-- [ ] 5.5 Update the documents that name what 5.1–5.4 removed or changed:
+- [x] 5.5 Update the documents that name what 5.1–5.4 removed or changed:
   - the base standards: the naming note, the browser configuration rule and the known gaps;
-  - the frontend standards: section 1 (the pages that load the fonts) and the known gaps;
-  - finding SA-6 of the `software-architect` agent;
+  - the frontend standards: section 1 (the pages that load the fonts), the browser configuration rule and the known gaps;
+  - finding SA-6 of the `software-architect` agent, and a new finding AS-9 of the `application-security` agent for the EmailJS identifiers already disclosed;
   - `README.md`: the local-setup section, rewritten in English and pointing to the development guide, and the project tree, which stops naming `AirtableService`;
-  - the development guide: the endpoint-check mode of design D3;
+  - the development guide: the endpoint-check mode of design D3, to which Step N+2 of the mandatory steps now points;
   - the backend standards' known gaps, three new rows: the generated CV PDF (`fix-cv-generation`), the EmailJS identifiers already disclosed (the owner and `harden-contact-email`), and the missing regression test for "no route returns provider configuration" (`harden-contact-email`).
 
   Verify: a search for every removed name finds no stale mention outside `openspec/changes/`, the known-gap rows that record history, and the legacy documents out of scope (`DOCUMENTACION.md`, `CHANGELOG.md` and the Spanish sections of `README.md`), whose remaining mentions the pull request lists with their lines; every relative link in the edited documents resolves.
-- [ ] 5.6 Every line reference into `server.js`, `cv-print.html` or `js/cv-generator.js` in the documents and the agents still points at the same code (findings AS-2, AS-3, AS-6, SA-1, SA-2 and SA-4). Verify: a script compares, for each reference, the old lines in the base commit with the new lines in the edited file; all match, and the list is recorded.
+- [x] 5.6 Every line reference into `server.js`, `cv-print.html` or `js/cv-generator.js` in the documents and the agents still points at the same code (findings AS-2, AS-3, AS-6, SA-1, SA-2 and SA-4). Verify: a script compares, for each reference, the old lines in the base commit with the new lines in the edited file; all match, and the list is recorded.
 
 ## 6. Verification
 

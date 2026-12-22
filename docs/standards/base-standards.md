@@ -49,7 +49,7 @@ The code is JavaScript with no type checker, so types are guarded by hand ([AGEN
 ## 7. Configuration and secrets
 
 - The server reads its configuration from environment variables only: `.env` on a development machine (gitignored) and Render's settings in production. [.env.example](../../.env.example) lists the names, never the values.
-- The browser holds no secret. It calls only the server's `/api` routes; `js/config.js` holds validation rules, display defaults and placeholders.
+- The browser holds no secret. It calls only the server's `/api` routes; `js/config.js` holds validation rules and placeholders.
 - No real identifier or address is a fallback in code: missing configuration is an error.
 
 ## 8. External services
@@ -102,7 +102,6 @@ The code predates these standards. Each gap below is a defect to fix through its
 | The server checks only that the contact fields are present, not the browser's rules | `server.js` | `harden-contact-email` |
 | Logs include provider error bodies; errors forward the provider's status, and `/api/send-email` also forwards its body | `server.js` | `secure-airtable-proxy`, `harden-contact-email` |
 | The Airtable base id has a hard-coded fallback | `server.js` | `secure-airtable-proxy` |
-| Duplicated rules: the e-mail HTML is built in `server.js` and in the unused `EmailService._getHtmlTemplate`; the notification address is written in `server.js` and in `js/services/email-service.js`, with different values; Airtable is called from `cv-print.html`, `js/contact.js` and the unused `js/services/airtableService.js`, and the scraper calls it directly with its own credentials | `server.js`, `js/`, `cv-print.html`, `scripts/` | `harden-contact-email`, `fix-cv-generation` |
-| Unused code and files: `/api/emailjs-config`, `js/services/airtableService.js`, `EmailService._getHtmlTemplate`, `cv-template.html`, `CONFIG.CV_CONFIG` and `CONFIG.AIRTABLE.API_KEY` and `BASE_ID` in `js/config.js`, the unused `CONFIG` imports in `cv-print.html` and `js/cv-generator.js`, the unused `isLocal` in `cv-print.html`, three images that no code references (`assets/antigravity_platform_mockup.png`, `assets/securefin_system_mockup.png`, `assets/signature.png`), the `live-server` development dependency, and `skills-lock.json` (two Supabase skills from an earlier tool) | several | `cleanup-unused-files` |
+| Duplicated rules: the notification address is written in `server.js` and in `js/services/email-service.js`, with different values; Airtable is called from `cv-print.html` and `js/contact.js`, and the scraper calls it directly with its own credentials | `server.js`, `js/`, `cv-print.html`, `scripts/` | `harden-contact-email`, `fix-cv-generation` |
 | CV data rendered with `innerHTML` | `cv-print.html` | `fix-cv-generation` |
 | No tests, linter or CI | repository | `ci-pipeline`, `lint-and-complexity-gates` |

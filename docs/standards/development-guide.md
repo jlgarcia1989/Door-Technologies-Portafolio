@@ -43,6 +43,21 @@ Agent links and git hooks are not versioned, so every clone needs this setup onc
 | `openspec list --json` | Lists the active changes | |
 | `bash scripts/link-agent-artifacts.sh --check` | Checks the links in `.claude/agents/` and `.claude/skills/` | Part of the completion gate (`AGENTS.md`, section 6) |
 
+## Local endpoint check
+
+The mandatory steps (Step N+2) allow an endpoint check on a local server only with Airtable and EmailJS replaced by test doubles, never with the real credentials of `.env`. Until the automated tests of `ci-pipeline` replace it, the check runs in this mode. `cleanup-unused-files` built it: its driver is `endpoint-check.cjs`, in that change's `reports/` folder (under `openspec/changes/archive/` once the change is archived). A later change copies the driver into its own `reports/` folder and adapts its lists of paths.
+
+- **Packages:** `npm ci --omit=dev --ignore-scripts` installs the runtime packages and runs no install script.
+- **Process:** the driver starts `node server.js`, never `npm start`, with its working directory outside the repository, so dotenv finds no `.env`. npm would add `npm_config_*` variables, which axios reads first when it looks up a proxy.
+- **Environment:** built from scratch, never inherited, because dotenv never overrides a variable that is already set. It holds `SystemRoot`, `PATH`, `PORT`, `HTTPS_PROXY` and `HTTP_PROXY`, plus canary values for the variables the check needs to see. `AIRTABLE_API_KEY` and `EMAILJS_PRIVATE_KEY` stay unset, so the Airtable routes answer 500 before any outbound call.
+- **Sink:** both proxy variables point at a port that the driver holds. It closes every connection, and any connection while the server runs fails the run.
+- **Positive control:** before the server starts, a child process with the same environment sends one `https://` and one `http://` request to `positive-control.invalid` through the repository's axios. The sink must count exactly two connections, or the run stops.
+- **Requests:** only paths that call no provider. The driver refuses a plan that holds any other `/api/` path.
+- **Bodies, not only status codes:** the fallback answers every unknown path with `index.html` and 200, so a file passes only when its body equals the file on disk.
+- **Evidence:** per request, the method, path, status, length and SHA-256 of the body, and the control, sink and canary counts. Never environment values or server logs.
+
+Run it as `node endpoint-check.cjs <repository> <work folder outside the repository> <baseline|after>`.
+
 ## Stack profile
 
 The tool for each quality gate, from the standard's stack profiles (Node.js column and cross-stack tools). Each tool is pinned to an exact version and added to the table of tools above by the change that installs it; that change's proposal confirms the plan below.

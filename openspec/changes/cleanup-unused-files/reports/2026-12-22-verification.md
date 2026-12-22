@@ -97,3 +97,28 @@ No command ran `npm audit fix`, and every install passed `--ignore-scripts`.
   - The module-graph check exits 0: 9 modules, 8 import edges, among them `js/contact.js -> js/services/email-service.js`, no problem.
 - **5.3** `git rm` deletes the five files. Their sizes in git: `cv-template.html` 15,677 bytes, `skills-lock.json` 431, `assets/antigravity_platform_mockup.png` 609,101, `assets/securefin_system_mockup.png` 640,846 and `assets/signature.png` 36. Before the deletion, `git grep -n "cv-template|skills-lock|antigravity_platform_mockup|securefin_system_mockup|signature.png" -- '*.html' js css components scripts sitemap.xml robots.txt` found nothing. `assets/` keeps `Julian_Garcia_CV_Premium.pdf`, `apple-touch-icon.png`, `favicon.png` and `profile.png`.
 - **5.4** Lines 25 to 31 of `js/main.js` are removed: a line of spaces, the comment "Log de estado del sistema (Depuración creativa)", `console.group`, three `console.log` calls and `console.groupEnd`. The block's three Spanish comments are translated. `git grep -n "console" js/main.js` finds nothing, and `node --check js/main.js` exits 0.
+- **5.5** The documents follow the removals:
+  - **Base standards:** the naming note (5.2); the browser configuration rule, where `js/config.js` no longer holds display defaults; the duplicated-rules row, which drops the unused e-mail template and Airtable client; and the unused-code row, which goes.
+  - **Frontend standards:** the font line, which drops `cv-template.html`; the browser configuration rule; and the console-banner row, which goes.
+  - **Agents:** finding SA-6 of `software-architect` keeps only the two places where the browser calls Airtable, and the scraper. `application-security` gets finding AS-9, the EmailJS identifiers already disclosed, with the owner's actions. The task's text was widened to name AS-9 before it was ticked.
+  - **`README.md`:** the local-setup section is rewritten in English and points to the development guide: clone, `npm ci`, `.env` from `.env.example`, `npm start`. The project tree no longer names `AirtableService`.
+  - **Development guide:** a new section, "Local endpoint check", describes the mode of design D3. Step N+2 of the mandatory steps now links to it instead of saying that no such mode exists.
+  - **Backend standards, three new known-gap rows:** the EmailJS identifiers already disclosed (the owner, then `harden-contact-email`); the missing regression test for "no route returns provider configuration" (`harden-contact-email`); and `assets/Julian_Garcia_CV_Premium.pdf` (`fix-cv-generation`).
+  - **Reference search.** A case-insensitive `git grep` for every removed name, outside `openspec/changes/`, finds only these:
+    - the history rows: AS-9 and the two new backend rows;
+    - `class AirtableService`, the inline class of `cv-print.html`, which this change keeps;
+    - the scraper's own `BASE_ID` placeholder;
+    - the legacy documents out of scope: `CHANGELOG.md` lines 45 and 321, and `DOCUMENTACION.md` lines 32, 42 and 78. The pull request lists them.
+  - **Links:** a script resolved the 56 relative links of the edited documents, with their heading anchors. All resolve except `assets/og-image.png` in the Spanish header of `README.md`, a file missing before this change (`content-and-accessibility-fixes`).
+- **5.6** The line references into the edited files moved by the removed lines: 13 in `server.js` after line 65, 1 in `cv-generator.js` after line 4, and 1 or 3 in `cv-print.html`. `node line-map.cjs . 33ab28c line-map.json` checks all 25 references in the agents: `application-security` (AS-1, AS-2, AS-3, AS-5, AS-6, AS-8), `database-administrator`, and `software-architect` (SA-1 to SA-4, SA-6, SA-7). For each one, the lines named in the base commit `33ab28c` equal the lines named now, and the old and new texts are in the old and new documents. It exits 0. The moved references:
+
+  | Finding | Before | After |
+  |---|---|---|
+  | AS-2 | `server.js:162`, `175`, `191` | `server.js:149`, `162`, `178` |
+  | AS-3 | `server.js:80-147`; `cv-print.html` lines 205, 212-215, 256-261 | `server.js:67-134`; lines 202, 209-212, 253-258 |
+  | AS-6 | `server.js:213-215` | `server.js:200-202` |
+  | SA-1 | `server.js:201-204` | `server.js:188-191` |
+  | SA-2 | `server.js` `202-203` | `server.js` `189-190` |
+  | SA-4 | `cv-print.html:242-245`; `js/cv-generator.js:82-90` | `cv-print.html:239-242`; `js/cv-generator.js:81-89` |
+
+  Control: a mapping with an unmoved range, and one with the old text in the new document, both fail, and the script exits 1.

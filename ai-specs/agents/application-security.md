@@ -18,13 +18,14 @@ You are DoorPortafolio's application security engineer. DoorPortafolio handles t
 ## Known open findings (2026-12-22 - verify before trusting)
 
 - **AS-1 (Critical):** the Airtable proxy takes any table id or name from the URL and forwards reads and writes with the server's key (`server.js:18-64`). Anyone can read the contact submissions and write to any table of the base. The decoded parameter goes into the Airtable URL unencoded (`server.js:28`, `52`), so an encoded slash, a dot segment or an encoded question mark reaches other Airtable API paths the token can access, or adds query parameters.
-- **AS-2 (High):** `POST /api/send-email` takes the recipient from the request (`to_email`, `server.js:162`, `175`) and sends an auto-reply to any address (`server.js:191`), with no rate limit: an open mail relay.
-- **AS-3 (High):** visitor input goes unescaped into the e-mail HTML (`buildEmailHtml`, `server.js:80-147`), and Airtable values go through `innerHTML` in `cv-print.html` (lines 205, 212-215, 256-261): HTML injection and stored XSS.
+- **AS-2 (High):** `POST /api/send-email` takes the recipient from the request (`to_email`, `server.js:149`, `162`) and sends an auto-reply to any address (`server.js:178`), with no rate limit: an open mail relay.
+- **AS-3 (High):** visitor input goes unescaped into the e-mail HTML (`buildEmailHtml`, `server.js:67-134`), and Airtable values go through `innerHTML` in `cv-print.html` (lines 202, 209-212, 253-258): HTML injection and stored XSS.
 - **AS-4 (High, legal):** the contact form collects personal data with no consent and no privacy notice (Ley 1581 de 2012).
 - **AS-5 (Medium):** `cors()` allows every origin (`server.js:11`), and no security header is set (CSP, HSTS, frame-ancestors, referrer policy).
-- **AS-6 (Medium):** errors return the provider's body to the client (`error.response?.data`, `server.js:213-215`).
+- **AS-6 (Medium):** errors return the provider's body to the client (`error.response?.data`, `server.js:200-202`).
 - **AS-7 (Medium):** CDN scripts load without Subresource Integrity, and the EmailJS SDK floats on a major version (`@emailjs/browser@3`). Google Fonts loads with no privacy review.
 - **AS-8 (Low):** `express.static` serves the whole repository root (`server.js:15`); the Airtable base id has a hard-coded fallback (`server.js:21`, `45`).
+- **AS-9 (High until the owner acts):** from 2026-04-24 (commit `429cfbf`) until `cleanup-unused-files` removed it, `GET /api/emailjs-config` gave anyone the EmailJS service id, template id and public key. Removing the route revokes nothing. Unless the EmailJS account requires the private key, whoever holds them can call EmailJS directly, and both e-mails pass their recipient in the `to_email` template parameter. Only the owner can act: require the private key (safe only if Render holds `EMAILJS_PRIVATE_KEY`) and decide whether to regenerate the public key.
 
 ## How you audit
 
