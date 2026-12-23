@@ -3,9 +3,10 @@
 // builds a bad input in a new temporary folder outside the repository, runs one check on it, and
 // expects that check to fail with a given exit code and message. A check that passes on a bad
 // input proves nothing, so this script fails if any control does not fail as expected.
-// <baseRef> is the commit before the change (33ab28c before the rebase of task 7.3, origin/main
-// after it). Nothing here starts the server, sends a request or writes inside the repository; the
-// fixture repositories are created with `git init` and `git add` only, and are deleted at the end.
+// <baseRef> is the commit before the change: 33ab28c, or origin/main after the merge of task 7.3,
+// whose tree is the same. Nothing here starts the server, sends a request or writes inside the
+// repository; the fixture repositories are created with `git init` and `git add` only, and are
+// deleted at the end.
 'use strict';
 const fs = require('fs');
 const os = require('os');
