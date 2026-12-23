@@ -20,12 +20,17 @@ Agent links and git hooks are not versioned, so every clone needs this setup onc
 
 1. `git config core.symlinks true`
 2. `bash scripts/link-agent-artifacts.sh` links the canonical agents and skills (`ai-specs/agents/`, `ai-specs/skills/` and `.agents/skills/`) into `.claude/agents/` and `.claude/skills/`, which are gitignored. Run it again in every new worktree, and whenever an agent or skill is added, renamed or removed, including by `openspec update`.
-3. Install the `pre-push` hook, which blocks any push to `main`. All the worktrees of a clone share its hooks folder. Reinstall the hook when `scripts/git-hooks/pre-push` changes:
+3. Install the `pre-push` hook, the standard's `templates/pre-push` at the pinned version, word for word. It blocks any push to `main`, including its deletion, and runs the structure check on the commit of each pushed ref. Until the change `structure-check` adds the check, it prints a warning for each pushed ref instead ([Project structure](#project-structure)). All the worktrees of a clone share its hooks folder. Reinstall the hook when `scripts/git-hooks/pre-push` changes:
 
    ```sh
    hooks_dir=$(git rev-parse --path-format=absolute --git-common-dir)/hooks
    cp scripts/git-hooks/pre-push "$hooks_dir/pre-push" && chmod +x "$hooks_dir/pre-push"
+   [ "$(git rev-parse --path-format=absolute --git-path hooks)" = "$hooks_dir" ] && cmp scripts/git-hooks/pre-push "$hooks_dir/pre-push"
    ```
+
+   The last line must exit 0. It fails when git runs hooks from another folder, because a hooks path is set in git's configuration: the copy would never run, and nothing on that machine would block a push to `main`. Stop and report then; agents never change that setting.
+
+   To test it without pushing anything, feed it sample ref lines on standard input, as the standard's `configuration.md`, section 6, shows. `hook-cases.cjs`, in the `reports/` folder of the change `adopt-standard-1-2-0` (under `openspec/changes/archive/` once the change is archived), runs six such pushes: to `main`, to a branch, a branch deletion, a deletion of `main`, and two refs in either order. Run it on the installed hook after each install: `node hook-cases.cjs "$hooks_dir/pre-push"`.
 
 4. `npm ci`, before running the server or any script.
 
@@ -36,12 +41,40 @@ Agent links and git hooks are not versioned, so every clone needs this setup onc
 | Command | What it does | Notes |
 |---|---|---|
 | `npm ci` | Installs the exact versions in `package-lock.json` | The only way to set up dependencies |
-| `npm start`, `npm run dev` | Run `node server.js` on `PORT` or 3000 | With a real `.env`, the server reaches the production Airtable base and sends real e-mail; agents never start it that way |
+| `npm start`, `npm run dev` | Run `node server.js` on `PORT` or 3000 | With a real `.env`, the server reaches the production Airtable base and sends real e-mail. Only the owner runs them; the deny rules block agents |
 | `npm run generate-cv` | Prints `cv-print.html` to `assets/Julian_Garcia_CV_Premium.pdf` with Puppeteer | Broken today ([backend standards](backend-standards.md), section 9) |
 | `npm run sync-cv` | Rewrites the CV tables of the real Airtable base from the pages, then runs `generate-cv` | Only the owner, after a verified export; the deny rules block agents |
 | `openspec validate --specs --strict` | Validates the main specs | After every archive, until CI runs it |
 | `openspec list --json` | Lists the active changes | |
 | `bash scripts/link-agent-artifacts.sh --check` | Checks the links in `.claude/agents/` and `.claude/skills/` | Part of the completion gate (`AGENTS.md`, section 6) |
+
+## The guarded merge
+
+A pull request can be stacked on another one: its branch starts from the parent's branch, because the parent waits for the owner. No branch is ever rebased or force-pushed (`AGENTS.md`, section 8). While the parent is open, the child takes each new commit of the parent with a plain merge, and a grandchild then merges the child. After the parent is squash-merged, the child takes `main` through this guarded merge, in Git Bash.
+
+**The owner's part.** Before the owner merges a parent, its head holds `main`'s tip: `git merge-base --is-ancestor origin/main <head>` exits 0. If not, the parent first takes `main` with a plain merge, which is safe for a branch that starts from `main`. From the moment a child targets `main` until its guarded merge is pushed, the owner does not use GitHub's "Update branch", "Resolve conflicts" or "Squash and merge" on it. Each of them merges `main` against the old base, like the plain merge that the last paragraph forbids, and no step below can detect that afterwards.
+
+The merge names two commits, both read through the REST API from the parent's pull request once it is merged (`merged` is true and `base.ref` is `main`; until then, `merge_commit_sha` names a test merge commit): P, its head when it merged (`head.sha`), and S, the squash commit on `main` (`merge_commit_sha`). One commit, P, serves both guard A and guard B. With two different commits, a late commit of the parent that the child never merged would pass both guards and be lost.
+
+1. `git fetch origin`, then record `main` and the child's tip once: `main=$(git rev-parse origin/main)` and `tip=$(git rev-parse HEAD)`. Every later step uses them. Two preconditions:
+   - S is on `main`: `git merge-base --is-ancestor "$S" "$main"` exits 0;
+   - S is not yet in the child: `git merge-base --is-ancestor "$S" HEAD` exits 1. If S is there, `main` was merged into the child before this recipe, for example with "Update branch", and no check can prove that tip. Stop and report.
+2. Guard A: `git merge-base --is-ancestor "$P" HEAD` exits 0, so the child holds every commit that was merged. If it fails, merge P first with a plain `git merge "$P"`, and start again. If the clone lacks P, `git fetch origin pull/<number>/head` fetches it.
+3. Guard B: `git rev-parse "$S^{tree}"` equals `git rev-parse "$P^{tree}"`, so the squash holds exactly the parent's content. If it fails:
+   - When `main` gained a commit between the parent's last update and its squash, S's first parent is not in P: `git merge-base --is-ancestor "$S^1" "$P"` exits 1. Merge that first parent with a plain `git merge "$S^1"`. It holds none of the parent's content, so nothing that the child removed comes back. Then start again; this time guard B compares `git rev-parse "$S^{tree}"` with `git merge-tree --write-tree "$P" "$S^1"`.
+   - In any other case, stop and report.
+4. `git merge -s ours "$S"`: S becomes a parent of the child, and the child's tree stays as it is. Guards A and B make this safe: a three-way merge of the child and S, with base P, gives the child's own tree.
+5. Guard C: `git rev-parse 'HEAD^{tree}'` equals `git rev-parse "$tip^{tree}"`.
+6. `git merge "$main"`, a plain merge whose base is now S, so it brings only what `main` gained after the squash. Then two checks compare patch ids. `git patch-id --verbatim` ignores line numbers and the order of the files; unlike `--stable`, it counts whitespace, which carries meaning in YAML and in nested Markdown lists:
+   - `git diff -U0 "$tip" HEAD | git patch-id --verbatim` equals `git diff -U0 "$S" "$main" | git patch-id --verbatim`: the merge brought exactly `main`'s later changes;
+   - `git diff -U0 "$main" HEAD | git patch-id --verbatim` equals `git diff -U0 "$S" "$tip" | git patch-id --verbatim`: against `main`, the child differs by its own work only. This check starts from S, whose tree guard B proved: P's tree, or after the recovery the merge of P and S's first parent.
+
+   When `main` gained nothing after the squash, the merge is already up to date, and both sides of the first check are empty.
+7. Push, with a normal push, only when guard C and both checks hold. The report records P, S, `main`, the tip, the preconditions, the guards and the checks.
+   - A check that differs without a conflict ends the attempt. `git reset --keep "$tip"` removes the local merges, which were never pushed, and the attempt is reported. A rename on `main` of a file that the child changed is one such case.
+   - A conflict is resolved by hand, and each hunk is reviewed. Both checks must then hold with the conflicted paths left out (`-- . ':!<path>'` on each side of each check). For each conflicted path, the report shows `git diff "$S" "$main" -- <path>` and `git diff "$tip" HEAD -- <path>`. A conflict that cannot be resolved ends the attempt: `git merge --abort`, then `git reset --keep "$tip"`.
+
+Never run a plain `git merge origin/main` before step 4, and never let GitHub's buttons do it. Its base would be the commit the parent started from, so it conflicts wherever the child edited the parent's lines again. Worse, it brings back, with no conflict, any line or file that the parent added and the child removed. A rebase is never used: it needs a force push, which the settings deny in every form, and it changes the commit ids that each change's evidence records.
 
 ## Local endpoint check
 
@@ -63,6 +96,33 @@ The mandatory steps (Step N+2) allow an endpoint check on a local server only wi
 
 Run it as `node endpoint-check.cjs <repository> <work folder outside the repository> <plan.json> <baseline|after> <output folder>`. `controls.cjs`, in the same folder, proves that its guards fail on bad input.
 
+## Project structure
+
+- **The manifest:** [project-structure.json](../../project-structure.json) declares the repository's real layout, as the standard's `project-structure.md`, section 9, prescribes for an inherited product:
+  - one app, `landing`: role `landing`, stack `node`, path `.` (the repository root), legacy layout;
+  - no packages and no mappings;
+  - 23 exceptions. Each names the rule it departs from, why the path is still there, and the change that removes it. The site's files, its two CV scripts included, go with `move-site-to-apps-landing`, the link script with `move-link-script-to-scripts-dev`, and `DOCUMENTACION.md` with `legacy-documents`.
+  - The rules that no path can meet yet, such as a missing mandatory entry, are not exceptions: they are rows of the gap table below.
+- **Its approval:** the owner has not approved the manifest yet. Its `approval` fields, and each exception's `source`, `approvedBy` and `approvedOn`, stay empty until the owner approves it in the pull request of `adopt-standard-1-2-0`. Every later change to apps, packages, mappings or exceptions renews that approval (section 9.1).
+- **The structure check** (`scripts/quality/structure/check-structure.mjs`) does not exist yet. The change `structure-check` writes it with its tests, wires it into the `pre-push` hook and CI, and deletes their warning blocks. It starts after `ci-pipeline` and `.nvmrc`, and after the owner answers on the stack-row amendment and on the gap table below.
+- **The gap table:** the 1.2.0 rules that this repository cannot apply yet, each closed by the change it names. Sections are those of the standard's `project-structure.md`. When the owner approves the table, `AGENTS.md`, section 8, records it as a dated exception. That exception covers only the rows that the manifest's exceptions do not carry: the manifest records the three rows marked so, with their own approval. Each change deletes its row.
+
+| Rule of 1.2.0 | Check item | Change that closes it | Owner's decision |
+|---|---|---|---|
+| The structure check exists and passes (C3.11, item 4; section 10) | All | `structure-check` | Its place in the queue |
+| `.nvmrc` at the root (section 2.1) | 2 | `ci-pipeline` | Production's Node.js version (pull request #3, question 1) |
+| `qa/`, the QA workspace, because the app's role is `landing` (section 2; the QA standard, section 1) | 2 | The browser suite ([Web gates](#web-gates)) | Where the browser suite goes (pull request #3, question 2) |
+| `.github/` with the CI workflow, Dependabot and the pull-request template (sections 2 and 8) | 2, 9 | `ci-pipeline` | None |
+| The registries `trace-floors.json`, `coverage-floors.json` and `critical-modules.json` under `scripts/quality/` (sections 7 and 8) | 9 | `ci-pipeline` | None |
+| The app's `coverage-exclusions.json` (sections 3.3 and 8) | 4, 9 | `ci-pipeline` | None |
+| A stack row that fits the app (sections 5.2, 5.3 and 12) | 1, 4 | An amendment to the standard | Whether to propose it |
+| The app in `apps/landing/`, named by its folder (sections 2, 2.3, 3.2 and 9.2) | 2, carried by the manifest's exceptions | `move-site-to-apps-landing` | The move, and Render's root directory |
+| No file directly in `scripts/` (section 7) | 8, carried by the manifest's exceptions | `move-site-to-apps-landing`, `move-link-script-to-scripts-dev` | The moves |
+| `DOCUMENTACION.md` at the root (section 2) | 2, carried by the manifest's exceptions | `legacy-documents` | The open question on the legacy documents |
+| The manifest's approval (sections 9.1 and 9.3) | 1, 12 | `adopt-standard-1-2-0` | The manifest |
+| The web gates W1 to W5 (stack profiles) | None | The changes in [Web gates](#web-gates) | None |
+| Cognitive complexity without a Sonar analyzer (gap 26) | None | `lint-and-complexity-gates`, with SonarQube Cloud | Connecting SonarQube Cloud |
+
 ## Stack profile
 
 The tool for each quality gate, from the standard's stack profiles (Node.js column and cross-stack tools). Each tool is pinned to an exact version and added to the table of tools above by the change that installs it; that change's proposal confirms the plan below.
@@ -71,18 +131,41 @@ The tool for each quality gate, from the standard's stack profiles (Node.js colu
 |---|---|---|
 | Unit and HTTP tests | `node:test` with `node:assert/strict` | Planned: `ci-pipeline` |
 | Coverage, ratchet and diff | Node.js's built-in V8 coverage or c8, with the registries of the standard | Planned: `ci-pipeline` |
-| Browser behavior (BDD) | Playwright with playwright-bdd and page objects | Planned: `ci-pipeline` |
-| Accessibility | `@axe-core/playwright` (WCAG 2.2 AA) | Planned: `ci-pipeline` |
+| Browser behavior (BDD) | Playwright with playwright-bdd and page objects | Planned: the browser suite ([Web gates](#web-gates)) |
+| Accessibility | `@axe-core/playwright` (WCAG 2.2 AA) | Planned: the browser suite ([Web gates](#web-gates)) |
 | Trace check | A project script with its own tests, reading the OpenSpec specs and the `// spec:` and `@spec:` tags | Planned: `ci-pipeline` |
 | Dependency audit | `npm audit` | Planned: `ci-pipeline` |
 | Secret scan | gitleaks | Planned: `ci-pipeline` |
 | Workflow lint | actionlint | Planned: `ci-pipeline` |
-| Lint at zero | ESLint with `--max-warnings 0` and eslint-plugin-sonarjs | Planned: `lint-and-complexity-gates` |
-| Cognitive complexity of 15 or less | `sonarjs/cognitive-complexity` | Planned: `lint-and-complexity-gates` |
+| Lint at zero | ESLint with `--max-warnings 0` | Planned: `lint-and-complexity-gates` |
+| Cognitive complexity of 15 or less | SonarQube Cloud's rule S3776, in CI | Gap 26 below: a declared gap until the owner connects SonarQube Cloud |
 | Dead code | knip, as a pinned development dependency | Planned: `lint-and-complexity-gates` |
 | Static quality platform | SonarQube Cloud | Open question |
 | Mutation score on critical modules | StrykerJS | Later, with the list of critical modules |
-| Web performance budgets | Lighthouse CI | Later |
+| Web performance budgets | Lighthouse CI | Planned: the browser suite ([Web gates](#web-gates)) |
+
+### Sonar's analyzers (gap 26)
+
+Gap 26 of the standard's stack profiles: Sonar's downloadable analyzers (eslint-plugin-sonarjs, and the analyzers inside SonarQube for IDE and Community Build) ship under the SONAR Source-Available License v1.0. Its clause (c) leaves out of the licensed purposes the use of AI technology that is not part of the program to analyze or interact with its output. Until the owner decides the gap:
+
+- this project adds no Sonar analyzer. eslint-plugin-sonarjs is out of the plan of `lint-and-complexity-gates`, and ESLint (MIT) stays;
+- cognitive complexity comes from SonarQube Cloud's rule S3776 in CI, once the owner connects the repository. Until then it is a declared gap that the specialist review checks;
+- the repository configures no Sonar analyzer. The licence risk recorded here is the editor's: Claude Code reads the diagnostics of the VS Code window it connects to, and that window runs SonarQube for IDE. Its findings reach the agent, which is the use that gap 26 holds back.
+  - This was seen on 2026-12-23: after the agent edited a report script, diagnostics with Sonar rule keys (`javascript:S4036`, `javascript:S4624`, `javascript:S7772`) reached it.
+  - Until the owner decides, the agent does not act on those findings.
+
+### Web gates
+
+The stack profiles' web gates, each with the change that owns it or the reason it does not apply. The browser suite is `browser-test-suite` if the owner approves that split (pull request #3, question 2), and `ci-pipeline` otherwise.
+
+| Gate | Owner | Notes |
+|---|---|---|
+| W1, end-to-end on three browsers | The browser suite | |
+| W2, accessibility | The browser suite, with axe | The signed manual screen-reader case is made by the owner, in the joint session of the mandatory steps |
+| W3, Lighthouse CI | The browser suite | |
+| W4, ZAP baseline, MDN HTTP Observatory grade and CSP | `secure-airtable-proxy` and `harden-contact-email`, for the security headers and CSP | The Observatory grades a deployed URL, so the owner decides when it scans production. The ZAP baseline needs a QA environment, which does not exist: a declared gap |
+| W5, technical SEO | `secure-airtable-proxy`, for the soft 404 of the fallback ([backend standards](backend-standards.md), known gaps) | The missing `og:image` stays with `content-and-accessibility-fixes` |
+| W6, PWA | Does not apply | The site is not a PWA |
 
 ## OpenSpec
 
@@ -96,8 +179,8 @@ The tool for each quality gate, from the standard's stack profiles (Node.js colu
 
 ## Registries
 
-- `openspec/release-scope.json` classifies every active change as in or out of the next release; `openspec/manual-uat.json` marks the requirements that only a person can verify. Both start empty. The rules are in the standard's `templates/registries/README.md` and inside each file.
-- `trace-floors.json`, `coverage-floors.json`, `critical-modules.json` and `coverage-exclusions.json` do not exist yet. Their paths depend on the QA scripts folder and the coverage tool, and only the trace check and the coverage gates read them, so the change that adds those checks creates them: floors start at 0, and the list of critical modules needs the owner's approval.
+- `openspec/release-scope.json` classifies every active change as in or out of the next release; `openspec/manual-uat.json` marks the requirements that only a person can verify. The rules are in the standard's `templates/registries/README.md` and inside each file.
+- The standard's `project-structure.md` (sections 3.3 and 7) fixes the paths of the other registries: `scripts/quality/trace/trace-floors.json`, `scripts/quality/coverage/coverage-floors.json`, `scripts/quality/coverage/critical-modules.json`, and the app's `coverage-exclusions.json` at the app's root, which is the repository root, with a manifest exception, while the app is there. None exists yet. Only the trace check and the coverage gates read them, so `ci-pipeline`, which adds those checks, creates them: floors start at 0, and the list of critical modules needs the owner's approval.
 - The manual checklist index (`docs/qa/manual-checklist-index.json`) is created with the first manual case.
 
 ## Imported skills
@@ -122,11 +205,11 @@ Each skill was vetted in isolation before the first commit (the standard's skill
 |---|---|---|
 | `adversarial-review` | Independent review of an OpenSpec change before it is archived | The ticket-id example names an OpenSpec change |
 | `code-auditing` | Audit of existing code: quality, security, debt, dead code, dependencies | New description. knip runs only as a pinned development dependency (`npx --no-install`). Python and plugin-only steps removed; the TypeScript checks became the project's JSDoc and boundary-validation rules. Network lookups and fixes need approval; the report stays in chat |
-| `commit` | Commits, pushes and pull requests | Follows `AGENTS.md` section 8 and constitution article 6: staging by explicit path, Conventional Commits, never merge, never push to `main`, REST API when `gh` is missing |
+| `commit` | Commits, pushes and pull requests | Follows `AGENTS.md` section 8 and constitution article 6: staging by explicit path, Conventional Commits, never merge, never push to `main`, never force-push (change `adopt-standard-1-2-0`), REST API when `gh` is missing |
 | `enrich-us` | Refine a user story before an OpenSpec proposal | Jira mode removed; the result stays in chat |
 | `explain` | Teach a concept | New description |
 | `meta-prompt` | Rewrite a prompt | New description; `$ARGUMENTS` placeholder |
-| `show-spec-working` | Live local demo of a change | `localhost` only, with Airtable and EmailJS replaced by test doubles; the plan needs approval first |
+| `show-spec-working` | Live local demo of a change | `localhost` only, with Airtable and EmailJS replaced by test doubles; the server starts as in the local endpoint check, never with `npm start` (change `adopt-standard-1-2-0`); the plan needs approval first |
 | `sync-agent-symlinks` | Maintain the links in `.claude/skills/` and `.claude/agents/` | Uses only `scripts/link-agent-artifacts.sh` and its problem names; Cursor removed; covers subagents and OpenSpec's tool-managed skills |
 | `update-docs` | Update the documentation a change affects | Path to `docs/standards/documentation-standards.md` |
 | `using-git-worktrees` | Isolated worktrees for parallel work | `npm ci` or a `node_modules` junction; copies only `.claude/settings.json`; `ExitWorktree`; recreates the links in the worktree |
@@ -154,28 +237,72 @@ A newer Specboot commit is a reviewed change: read the changed files, compare th
 
 ## The standard's local copy
 
-- `.door-standard/` holds the Door Technologies Engineering Standard at the pinned commit `5c9a29c` (53 files). It is gitignored and never committed: the standard's repository is private and this one is public.
-- **Refresh:** read the files of the new pinned commit through the GitHub REST API (never clone the repository or download its archive), check each file's git blob hash against the commit's tree, replace the folder, and update the pin in [AGENTS.md](../../AGENTS.md) and here in one pull request.
+- **Version:** 1.2.0, the `standard` field of [project-structure.json](../../project-structure.json), which records the version (constitution, Article 9). Three files state the number too: the header of the constitution copy, `openspec/config.yaml`, whose template asks for it, and this guide. Every other reference to the version names the field, except dated records, which keep the version they name. Step 4 of the refresh finds each of them. It is tag `v1.2.0`, an annotated tag on commit `f5a986be5d81edbcd44c5a6c18cd79129577394e`, whose tree holds 58 files.
+- **Where:** `.door-standard/` at the repository root holds the whole standard at that tag. It is gitignored and never committed: the standard's repository is private, and this one is public.
+- **How it is read:** the standard's README ("For AI agents: start here") reads the tag with the GitHub CLI into `$HOME/.door-standard/<tag>`. This project departs from it by the owner's exception, recorded in [AGENTS.md](../../AGENTS.md), section 8:
+  - each file is read at the tag through the GitHub REST API, with the credential git already uses, because this machine has no GitHub CLI. The repository is never cloned, and its archive is never downloaded;
+  - the token comes from `git credential fill` and goes only into curl's `Authorization: Bearer` header, through a shell variable that is unset right after the requests. It is never printed, written to a file or put in a URL. A read-only token limited to the standard's repository would narrow its reach ([Open questions](#open-questions));
+  - each file's git blob hash is checked at each refresh against its entry in the tag's tree, and the copy holds no other file. A copy that fails the check is never read.
+- **Refresh:** a new version is a reviewed change (constitution, Article 9).
+  1. Read the new tag's tree and files the same way, and check every blob hash.
+  2. Replace the folder.
+  3. In one pull request with this guide, update the `standard` field and every file taken from the standard:
+     - byte for byte: the hook `scripts/git-hooks/pre-push` (`templates/pre-push`) and the skill `ai-specs/skills/bootstrap-spec-toolchain/SKILL.md`;
+     - adapted: `docs/constitution.md`; `AGENTS.md` (`templates/project-instructions.md`); `docs/standards/openspec-tasks-mandatory-steps.md` (`templates/tasks-mandatory-steps.md`); `openspec/config.yaml` (`templates/openspec-config.yaml`); the registries (`templates/registries/`); the rules of `templates/claude-settings.json` in `.claude/settings.json`; and the eight specialists of `ai-specs/agents/` that adapt the standard's `agents/`.
+  4. Search for the old version: `git grep -n -F "<old version>" -- . ':!openspec/changes/archive'` prints only dated records that name it on purpose.
 
-## Claude Code deny rules
+  The last refresh was on 2026-12-23: 58 files, no mismatch.
+- **Protection:** the deny rule `Edit(.door-standard/**)` keeps Claude Code's file tools from editing the copy between refreshes. Claude Code applies `Edit` rules to all of its file-writing tools and matches no `Write` rule. Shell commands are not covered, so a doubt about the copy is settled by checking its hashes again.
 
-[.claude/settings.json](../../.claude/settings.json) is versioned and holds only deny rules. The Bash and PowerShell rules mirror each other and block:
+## Claude Code deny and ask rules
 
-- any push to `main`, and force pushes without `--force-with-lease=<branch>:<sha>`;
-- hook bypass (`--no-verify`, `git commit -n`, changing `core.hooksPath`);
+[.claude/settings.json](../../.claude/settings.json) is versioned. It holds every deny and ask rule of the standard's `templates/claude-settings.json` at the pinned version, plus this project's own: 223 deny rules and 3 ask rules. Each Bash rule has a PowerShell twin. The deny rules block:
+
+- any push to `main`, and every force push, in any form: `--force`, `-f` and its grouped forms `-fu` and `-uf`, a `+` refspec, `--force-with-lease` with or without a value, and `--mirror`;
+- hook bypass: `--no-verify` on any git command, `git commit -n`, and changing `core.hooksPath`;
 - `git reset --hard` and `git clean`;
 - merging a pull request, from the command line or through the API;
-- any command whose text names the Airtable, EmailJS or Render API hosts, `npm run sync-cv`, and the Airtable scraper script;
-- reading `.env` files, and fetching the Airtable, EmailJS or Render API hosts from the agent.
+- the clients of the real database (the standard's `configuration.md`, section 4): any command whose text names the Airtable, EmailJS or Render API hosts, `npm run sync-cv`, the Airtable scraper script, and the usual starts of the server, because it loads `.env` and reaches the base. These are `npm start`, `npm restart`, `npm run start`, `npm run dev`, `npm run-script`, npm options before `start` or `dev`, and `node` with any path or options before `server.js`, or `node server`, each bare or with arguments;
+- the deployed site, whose `/api` routes reach the real base: fetching `juliangarcia-portfolio.com` or Render's hosts (`*.onrender.com`) from the agent, and any command that names an `/api` path on them;
+- reading environment files: `.env`, and every `.env.*` except `.env.example`;
+- reading signing keys and keystores anywhere on the machine: `*.jks`, `*.keystore`, `*.p12`, `*.pfx`, `*.p8` and `*.mobileprovision`;
+- editing OpenSpec's tool-managed skills (`.agents/skills/`, in the repository or in any worktree inside it), Spec Kit's skills, and the standard's local copy (`.door-standard/`);
+- fetching the Airtable, EmailJS or Render API hosts from the agent.
 
-Limits: the rules match the text of a command, so they cannot see what a script file does, and some forms (for example `env` before the command) are not unwrapped. The `pre-push` hook and the owner's approval of every merge stay the controls that hold. A protected word inside a commit message also trips a rule: write the message to a file and commit with `git commit -F <file>`.
+The ask rules are the template's two, `gh pr merge` and Spec Kit's constitution, plus the PowerShell twin of the first. A deny rule takes precedence over an ask rule, so a merge from the command line stays denied.
+
+Limits:
+- The rules match the text of a command, so they cannot see what a script file does, and some forms (for example `env` before the command) are not unwrapped. Bash rules are not a security boundary (the standard's `configuration.md`, section 4): the `pre-push` hook, CI and the owner's approval of every merge stay the controls that hold.
+- `Read` and `Edit` rules cover Claude Code's file tools and the file commands it recognizes in Bash, not PowerShell. So the environment files and the signing keys also have `Get-Content` and `Select-String` rules; other cmdlets that read a file are not covered. A PowerShell rule cannot carry an exception, so `.env.*` has no PowerShell twin, which would also deny `.env.example`.
+- A path rule without a leading `/` or `**/` is anchored at the folder where the session started. That is why the tool-managed skills have a `**/` rule as well as the template's.
+- `node *server.js` also denies `node --check server.js`; the tests and the linter cover the file's syntax. The only starts allowed are those of the test harness and the [local endpoint check](#local-endpoint-check), which launch the server from Node, outside the repository.
+- Claude Code reads the project's settings only when a session starts at the repository root.
+- A protected word inside a commit message also trips a rule: write the message to a file and commit with `git commit -F <file>`.
+
+### MCP servers, plugins and connectors
+
+The standard's `configuration.md`, section 4, allow-lists MCP servers and plugins per project and reviews them like dependencies, which the owner approves (constitution C5.8). None is allow-listed for this project, so agents use none for its work. A session can still load servers from the owner's own settings, and the rules above do not reach them: only a rule on the tool's own name (`mcp__<server>__<tool>`) does. The owner decides each server: allow-list it here, with its review, or deny it with such a rule ([Open questions](#open-questions)).
 
 ## Open questions
 
 - **Render:** the build and start commands (including whether the build runs any script of `scripts/`, whether it installs from the lockfile, and whether it leaves out development dependencies), the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), whether `NODE_ENV` is `production` (otherwise Express's error pages show stack traces), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render.
 - **QA data:** whether to create a QA Airtable base with anonymized data (constitution 5.2). Until one exists, tests replace Airtable at the HTTP boundary.
-- **Legacy documents:** whether `README.md`, `DOCUMENTACION.md` and `CHANGELOG.md`, written in Spanish before the standard, are kept, translated or replaced by `docs/`.
+- **Legacy documents:** whether `README.md`, `DOCUMENTACION.md` and `CHANGELOG.md`, written in Spanish before the standard, are kept, translated or replaced by `docs/`. The change `legacy-documents` carries out the answer.
 - **Package name:** `package.json` is still named `julian-garcia-portfolio`.
-- **SonarQube Cloud:** the account and token for this repository, before the analysis runs in CI.
+- **SonarQube Cloud:** the account and token for this repository, before the analysis runs in CI. The cognitive-complexity gate waits for it ([gap 26](#sonars-analyzers-gap-26)).
+- **Gap 26:** the owner's decision on Sonar's downloadable analyzers, and on SonarQube for IDE in the VS Code window that Claude Code connects to: turn it off there, or accept the licence risk.
+- **The manifest and the gap table** ([Project structure](#project-structure)): the owner's approval, with its date, in the pull request of `adopt-standard-1-2-0`.
+- **The exception for the standard's local copy:** the owner confirms its wording in `AGENTS.md`, section 8.
+- **MCP servers, plugins and connectors** ([MCP servers, plugins and connectors](#mcp-servers-plugins-and-connectors)): for each server the sessions load, allow-list it for the project or deny it.
+- **GitHub:** a ruleset that blocks force pushes and deletions on every branch, which no command rule can do fully, and secret scanning with push protection for the repository. Only the owner changes the repository's settings.
+- **Backups:** the folder, outside the repository, that holds the exports of the real database, which `AGENTS.md` asks for before any write to the base. The owner authorizes it by name (constitution 5.7); until then, none exists.
+- **Token for the standard:** optionally, a read-only fine-grained token limited to the standard's repository, instead of the credential git uses ([The standard's local copy](#the-standards-local-copy)).
+- **Amendments proposed to the standard:**
+  - the `path` of an app at the repository root (`.` is proposed), and the root `scripts/`, which is also the app's optional `scripts/`;
+  - a stack row for a JavaScript server with a static front end;
+  - the force-push wording of the constitution (Article 6) and of the project-instructions template, which allow a lease, while the settings template denies every form;
+  - a check in the hook's install step, in `configuration.md`, section 6, and in the template's comment, that git runs hooks from the folder they copy to ([After every clone](#after-every-clone)).
+- **The owner's part of the guarded merge** ([The guarded merge](#the-guarded-merge)): a parent's head holds `main`'s tip before its merge, and GitHub's "Update branch", "Resolve conflicts" and "Squash and merge" stay unused on a child until its guarded merge is pushed.
+- **New changes:** where `structure-check`, `move-site-to-apps-landing`, `move-link-script-to-scripts-dev` and `legacy-documents` go in the queue.
 - **Developer Mode:** Windows Developer Mode is off (checked on 2026-12-22), so the link script needs an elevated shell until the owner turns it on ([After every clone](#after-every-clone)).
 - **`code-auditing`:** its original author and licence ([Third-party origin inside Specboot](#third-party-origin-inside-specboot)).

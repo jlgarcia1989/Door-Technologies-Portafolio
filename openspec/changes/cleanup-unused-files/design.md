@@ -97,8 +97,20 @@ See [proposal.md](proposal.md) for the motivation. This design rests on the foll
 
 ## Migration Plan
 
-- **Stacked branch:** this branch starts from `feat/bootstrap-spec-toolchain` (pull request #1). Before #1 merges, this pull request is retargeted to `main` (constitution 6.5). The repository squash-merges, so after #1 merges the branch drops #1's commits with `git rebase --onto origin/main 33ab28c` and is pushed with `--force-with-lease=fix/cleanup-unused-files:<sha>`; `git log origin/main..HEAD` then lists only this change's commits.
-- **Evidence after the rebase:** the rebase gives this change's commits new ids, and the squash merge brings none of them to `main`. The verification report then gets a map from each old commit id to its new id and subject, and the line-map check runs again with `origin/main` as its base, so the archived evidence names commits that a clone can show.
+- **Stacked branch:** this branch starts from `feat/bootstrap-spec-toolchain` (pull request #1). Before #1 merges, this pull request is retargeted to `main` (constitution 6.5), and #1's head must hold `main`'s tip (`git merge-base --is-ancestor origin/main <#1's head>` exits 0).
+  - The repository squash-merges. After #1 merges, this branch takes `main` through a guarded merge, never a rebase or a force push ("Plan update after apply", below). The merge names two commits, both read from #1's pull request once it is merged into `main` (`merged` is true): P, its head when it merged (`head.sha`, `33ab28c` today), and S, its squash commit on `main` (`merge_commit_sha`, which names a test merge commit until then):
+    1. `git fetch origin`, then `main=$(git rev-parse origin/main)` and `tip=$(git rev-parse HEAD)`; every later step uses them. S is on `main` (`git merge-base --is-ancestor "$S" "$main"` exits 0), and S is not yet in this branch (`git merge-base --is-ancestor "$S" HEAD` exits 1). If S is already here, `main` was merged in before the recipe, and the branch stops and reports.
+    2. Guard A: `git merge-base --is-ancestor "$P" HEAD` exits 0. If #1 gained a commit before it merged, this branch merges P first and starts again.
+    3. Guard B: `git rev-parse "$S^{tree}"` equals `git rev-parse "$P^{tree}"`, so the squash holds exactly #1's content. If `main` gained a commit before the squash (`git merge-base --is-ancestor "$S^1" "$P"` exits 1), this branch merges `"$S^1"`, which holds none of #1's content, and starts again; guard B then compares S's tree with `git merge-tree --write-tree "$P" "$S^1"`. In any other case, the branch stops and reports.
+    4. `git merge -s ours "$S"`. S becomes a parent, and this branch's tree stays as it is.
+    5. Guard C: `git rev-parse 'HEAD^{tree}'` equals `git rev-parse "$tip^{tree}"`.
+    6. `git merge "$main"`, whose base is now S, so it brings only what `main` gained after the squash. Two checks compare patch ids through `git patch-id --verbatim`, which counts whitespace: `git diff -U0 "$tip" HEAD` against `git diff -U0 "$S" "$main"`, and `git diff -U0 "$main" HEAD` against `git diff -U0 "$S" "$tip"`.
+    7. A normal push, only when guard C and both checks hold. A check that differs without a conflict ends the attempt: `git reset --keep "$tip"` removes the local merges, and the branch reports. After a conflict resolved by hand, both checks must hold with the conflicted paths left out, and the report shows each conflicted path's two diffs. A conflict that cannot be resolved ends the attempt with `git merge --abort` and `git reset --keep "$tip"`.
+  - A plain `git merge origin/main` never runs before step 4. Against the old base, it conflicts wherever this branch re-edited #1's lines, and it brings back, with no conflict, any line or file that #1 added and this branch removed. GitHub's "Update branch", "Resolve conflicts" and "Squash and merge" do the same merge, so the owner does not use them on this pull request until the guarded merge is pushed.
+  - This is the recipe of design D1 of `adopt-standard-1-2-0`, which that change also writes into the development guide. If the two ever differ, D1 wins, and this copy is updated before the merge.
+- **Evidence:** the merge leaves every commit id as it is, so the verification report needs no map of ids.
+  - Guard B proves that S's tree equals P's, or, after the merge of S's first parent, the merge of P and that parent. When `main` gained nothing before or after the squash, steps 3 and 6 change nothing, and every check that used `33ab28c` as its base gives the same result against `origin/main`. Otherwise the checks of section 6 run again on the merged tree.
+  - After this pull request is squash-merged, its commits stay reachable through the pull request's ref, `refs/pull/2/head`.
 - **Deploy:** the merge to `main` is the release on Render. No data and no configuration change.
 - **Rollback:** revert the squash commit. Nothing outside the repository changes.
 
@@ -141,7 +153,35 @@ Reviewed on 2026-12-22, on the range `33ab28c..b300297`, in two sessions: `appli
 | **Architecture 3.** D3 overclaimed what the canary scan proves | Minor | Reworded, as in Security 3 |
 | **Architecture 4.** Two deferred defects had no known-gap row: the unused locals of `js/main.js` and the browser debugging output | Minor | Two rows in the frontend standards (section 10) |
 | **Architecture 5.** Task 0.2 was ticked, but the pull request had lost the approval line its Verify clause needs | Minor | The line is back in pull request #2 |
-| **Architecture 6.** After the rebase, the evidence would cite commits that a clone of `main` cannot show | Minor | Migration Plan and task 7.3: a map of old to new commit ids, and the line-map check re-run on the new base |
+| **Architecture 6.** After the rebase, the evidence would cite commits that a clone of `main` cannot show | Minor | Migration Plan and task 7.3: a map of old to new commit ids, and the line-map check re-run on the new base. Superseded by the plan update of 2026-12-23: the branch takes `main` through a merge, so the ids do not change |
 | **Architecture 7.** The merge rule asks for the CI aggregate green, and no CI exists before `ci-pipeline` | Minor | Task 7.5: the owner decides on a dated exception; pull requests #1 and #2 ask |
 | **Architecture 8.** The credential instruction this change corrected survives in `DOCUMENTACION.md`, and `README.md` still calls the open CORS setting adequate | Minor | A banner on each; the decision on the legacy documents stays open |
 | **Architecture, notes.** The driver's lists were hard-coded and its evidence was written next to it; the evidence hashes came from CRLF working copies; the audit reports lived outside the repository; the proposal listed the infrastructure notes among the changed files; `ci-pipeline` must include the upgrades | Note | Plan file and output folder; the 34 CRLF working copies were rewritten from git with LF, and the driver now checks that every served file equals its git blob; reports committed; proposal corrected; known-gap row |
+
+## Plan update after apply (2026-12-23)
+
+`AGENTS.md`, section 7, says that a change requested after apply is a specification update first. This update changes only the delivery plan. No code, script behavior or product document changes.
+
+- **Why:** on 2026-12-23 the owner asked for version 1.2.0 of the standard to be applied before the queue continues (change `adopt-standard-1-2-0`). Its settings template denies force pushes in every form, a push with a lease included, so the rebase of task 7.3 could no longer be pushed.
+- **Why the merge is guarded:** the design review of `adopt-standard-1-2-0` found that a plain `git merge origin/main` after #1's squash merge conflicts wherever this branch re-edited #1's lines. A read-only simulation (`git merge-tree`) showed 24 conflict hunks. Guards A and B make `git merge -s ours` safe, and guard C proves that the tree did not change.
+- **What changed:**
+  - the Migration Plan's "Stacked branch" and "Evidence" bullets;
+  - task 7.3;
+  - the row "Architecture 6" of the review after code, now marked as superseded;
+  - in a separate commit, the preamble line of the verification report and the comment of `controls.cjs`, which named the rebase.
+- **Verification:**
+  - `openspec validate cleanup-unused-files --strict` exits 0;
+  - `node --check` passes on `controls.cjs`, and its diff changes comment lines only;
+  - the update touches only this change's folder.
+- **Second update, the same day:** the review after code of `adopt-standard-1-2-0` (its task 6.4) found two flaws in the recipe above. That change fixes them in the recipe it writes into the development guide, and this update fixes them here.
+  - Guards A and B named two different commits, so a late commit of #1 that this branch never merged would pass both and be lost. Both guards now use P, #1's head when it merged.
+  - The fallback for a failed guard B was a plain `git merge origin/main`. Against the old base, it can bring back, with no conflict, a line or a file that #1 added and this branch removed. A scratch repository showed it. Guard B now compares the squash commit S with P, and a failure stops the merge. The plain merge runs only after `git merge -s ours S`, when its base is S, and two patch-id checks prove what it brought.
+  - What changed: the Migration Plan's "Stacked branch" and "Evidence" bullets, and task 7.3.
+  - Verification: `openspec validate cleanup-unused-files --strict` exits 0, and the update touches only this change's folder.
+- **Third update, the same day:** `devops-infrastructure`, the last review of that task, found more gaps in the recipe, and a scratch repository confirmed each one.
+  - Once this pull request targets `main`, GitHub's "Update branch", "Resolve conflicts" and "Squash and merge" do the plain merge, and the recipe could not detect it afterwards. The recipe now stops when S is already in this branch, and the owner leaves those buttons alone here until the guarded merge is pushed.
+  - Guard B stopped with no way forward when `main` gained a commit before the squash. This branch now merges S's first parent and starts again, and the owner merges #1 only when its head holds `main`'s tip.
+  - Nothing said what to do when a check failed, and the checks became advisory after a conflict. The push now waits for every check, a failed check ends the attempt with `git reset --keep`, and after a conflict both checks hold outside the conflicted paths.
+  - `git patch-id --stable` ignores whitespace, so the checks use `--verbatim`. The recipe also reads S only once #1's pull request is merged, records `main` once, and compares tree ids in guard C.
+  - What changed: the Migration Plan's "Stacked branch" and "Evidence" bullets, and task 7.3.
+  - Verification: `openspec validate cleanup-unused-files --strict` exits 0, and the update touches only this change's folder.

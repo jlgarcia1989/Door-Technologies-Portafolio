@@ -2,7 +2,7 @@
 
 The evidence for each task of [tasks.md](../tasks.md), in task order. The commands ran on 2026-12-22 in Git Bash on Windows 11, with Node 26.15.1, npm 11.21.3, Git 2.56.1 and OpenSpec 2.0.0. The check scripts sit next to this file, with their inputs: the four raw `npm audit` reports, the endpoint plan, the line map and the list of known link gaps. `controls.cjs` rebuilds the negative control of every script (section 6.2).
 
-Commit ids below are those of the branch before the rebase of task 7.3, which records the map to the new ids.
+Commit ids below are this branch's own. Task 7.3 takes `main` through a merge, so they do not change (design, "Plan update after apply").
 
 ## 0. Setup
 
