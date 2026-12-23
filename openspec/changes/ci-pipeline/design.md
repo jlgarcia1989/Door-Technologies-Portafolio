@@ -78,7 +78,7 @@
 
 ### D3. One harness runs the real server, with a test double for both providers
 
-`tests/support/` holds the harness, which every HTTP test uses. It ports every safeguard of the endpoint check of `cleanup-unused-files`, and those the review found missing. It takes the repository root as one parameter, which defaults to its own repository. The same root serves the server, the inventory and the axios of the positive control, so the red run of D2 can point at a worktree.
+`test/support/` holds the harness, which every HTTP test uses. It ports every safeguard of the endpoint check of `cleanup-unused-files`, and those the review found missing. It takes the repository root as one parameter, which defaults to its own repository. The same root serves the server, the inventory and the axios of the positive control, so the red run of D2 can point at a worktree.
 
 - **Preconditions,** checked before the first start, on `server.js` and every local module it loads:
   - dotenv is loaded with no path;
@@ -98,7 +98,7 @@
     - `NODE_CHANNEL_FD` and `NODE_CHANNEL_SERIALIZATION_MODE`, which Node.js adds for the IPC channel. Node.js removes them before the server's code runs, so they are allowed, not required.
     - On Windows, the variables that libuv copies from the parent when the given environment lacks them: `HOMEDRIVE`, `HOMEPATH`, `LOGONSERVER`, `SYSTEMDRIVE`, `TEMP`, `USERDOMAIN`, `USERNAME`, `USERPROFILE` and `WINDIR` (its required variables, seen by the probe of 2026-12-22). None of them names a proxy or a provider. On Windows the names are compared in any letter case, as Windows does.
   - A test may set only the seven provider variables that `server.js` reads: `AIRTABLE_BASE_ID`, `AIRTABLE_API_KEY`, `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_AUTOREPLY_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY`. No canary can name a proxy variable or `PORT`, in any letter case, and redirect the calls.
-  - Each value is generated for the run and matches `^canary_[a-z0-9_]+$`. No file holds it, because `express.static` also serves `tests/`.
+  - Each value is generated for the run and matches `^canary_[a-z0-9_]+$`. No file holds it, because `express.static` also serves `test/`.
 - **Test double:** both proxy variables point at a port the harness holds.
   - It reads each request. It answers only a request whose absolute URL is on `https://api.airtable.com/v0/` or is `https://api.emailjs.com/api/v1.0/email/send`, with the status and JSON body the test sets. It records the method, the URL, the headers and the body.
   - It refuses and records everything else: another host or path, a `CONNECT` tunnel, or a request with no absolute URL. Any such record fails the test.
@@ -134,7 +134,7 @@
     - references built at run time.
   - A served file passes only when its body equals the file on disk. That proves the request reached the real file, because the fallback answers every unknown path with `index.html` and status 200. The tagged THEN is the canary scan.
 - **What the test processes may load:** a tooling test fails when any test file, harness module or gate script loads `dotenv`, `server.js` or either CV script. `scripts/scrape-to-airtable.js` starts its sync as soon as it loads.
-  - The rule holds at load time. The `npm test` script loads `tests/support/loads-guard.cjs` into every test process with `--require`. Its resolve hook (`module.registerHooks`) throws before any of those modules loads, for `require` and `import` alike. A gate script is covered when its tests load it.
+  - The rule holds at load time. The `npm test` script loads `test/support/loads-guard.cjs` into every test process with `--require`. Its resolve hook (`module.registerHooks`) throws before any of those modules loads, for `require` and `import` alike. A gate script is covered when its tests load it.
   - A scan of the source text would fail on the tests themselves, which hold `require('dotenv')` as text: the sources of fake servers, and the inputs of the precondition tests.
   - A test file that never loads the guard itself proves that `--require` reached its process. The server and its fakes run in child processes, which do not inherit the guard.
 - **Alternatives:**
@@ -146,27 +146,32 @@
 
 - **Tool:** Node.js's built-in V8 coverage (`--experimental-test-coverage`, `--test-coverage-include-all`, the `lcov` reporter). The harness passes `NODE_V8_COVERAGE` to the server, and the probes of 2026-12-22 showed that the child's coverage is collected. No package is added (base standards, section 11: prefer the platform).
   - The flag is still experimental, so a Node.js upgrade repeats the probes before it lands.
-- **Scope:** `scripts/qa/coverage/coverage-scope.json` records each application's include globs, and the globs of the test files and fixtures, which are not source code. The scope says what is measured; it is not an exclusion, so the exclusion registries stay the only way to leave source out.
-  - `server`: `server.js`, with its exclusion registry at the repository root, `coverage-exclusions.json`.
-  - `tooling`: the scripts under `scripts/` and the harness under `tests/support/`, whose double, preconditions and collector are real logic. Its registry is `scripts/coverage-exclusions.json`. This includes the CV scripts, which measure 0 % until `fix-cv-generation` decides their future.
-  - `browser`: the modules under `js/` and the inline scripts of the pages, with no measurement yet (D1).
+- **Scope:** `scripts/quality/coverage/coverage-scope.json` records what each measured unit covers: its include globs, and the globs of its test files and fixtures, which are not source code. The scope says what is measured; it is not an exclusion, so the exclusion registries stay the only way to leave source out. An app's key is its name in `project-structure.json` (`project-structure.md`, section 3.2, and the registries' README).
+  - `landing`, the app:
+    - `server.js`, and the two CV scripts in `scripts/`, which the manifest gives to the app. The CV scripts measure 0 % until `fix-cv-generation` decides their future.
+    - Its browser code, the modules under `js/` and the inline scripts of the pages, has no measurement yet (D1).
+    - Its exclusion registry is `coverage-exclusions.json`, with `project` set to `landing`, at the app's root, which is the repository root (D13).
+  - `tooling`: the scripts that CI and the hooks run, under `scripts/ci/` and `scripts/quality/`, and the harness under `test/support/`, whose double, preconditions and collector are real logic.
+    - It is no app, so it has no floor: diff coverage and the unmeasured-code rule hold it.
+    - Its registry is `scripts/quality/coverage/tooling-coverage-exclusions.json`, with `project` set to `tooling`.
   - Tools live under `scripts/`, each with its tests. A change's `reports/` folder holds evidence only.
-- **Gates:** `scripts/qa/coverage/`, with its own tests. The tests of every gate run in `ci-required` before the gates judge anything.
-  - **Ratchet:** each measured application's line and branch percentages stay at or above `coverage-floors.json`.
+- **Gates:** `scripts/quality/coverage/`, with its own tests. The tests of every gate run in `ci-required` before the gates judge anything.
+  - **Ratchet:** the app's line and branch percentages stay at or above its floor in `coverage-floors.json`, under `projects.landing`.
     - The floors come from the first full run in CI, on Linux, after the upgrades, rounded down. `basis` records the measurement and the platform.
     - A measurement that beats its floor by a whole point fails until the floor is raised (the standard's registry rules, section 3).
   - **Diff coverage:** on a pull request, the changed lines of measured files reach 90 % line and 80 % branch coverage.
-  - **Unmeasured code:** a changed line of browser code, or of JavaScript in no application, fails the gate. Browser code means a module under `js/`, or a line inside an inline `<script>` of a page. The message names the change that will measure the code.
-  - **No report:** when `server` did not run (nothing it measures changed) or the push was verified, the ratchet and the diff coverage report "not run" with that reason. The unmeasured-code rule needs only the diff, so it always runs.
+    - The changed lines come from the merge base of the pull request's base commit and `HEAD`, so a commit of the base branch that this branch has not merged never counts as a change.
+  - **Unmeasured code:** a changed line of browser code, or of JavaScript that no scope entry measures, fails the gate. Browser code means a module under `js/`, or a line inside an inline `<script>` of a page. The message names the change that will measure the code.
+  - **No report:** when the `landing` job did not run (nothing it measures changed) or the push was verified, the ratchet and the diff coverage report "not run" with that reason. The unmeasured-code rule needs only the diff, so it always runs.
   - **Exclusion check:** the checks of the standard's registry rules, section 5. The tools read no other exclusion list: the gate applies each `file` entry when it reads the `lcov` report. Built-in ignore comments (`node:coverage ignore`) need a matching `inline` entry.
-- **Critical modules:** `scripts/qa/coverage/critical-modules.json` starts empty.
+- **Critical modules:** `scripts/quality/coverage/critical-modules.json` starts empty, under `projects.landing`.
   - A listed module must reach 100 % line and branch coverage, and a negative control proves that rule. Its mutation score of 80 % is measured before a release build.
   - The pull request asks the owner to approve the future list. The recommendation is `server.js`, which handles personal data and sends e-mail; the outbound tests of D2 bring it close.
   - The first change that brings a listed module to 100 % adds it.
 
 ### D5. The trace check is a project script
 
-- **Choice:** `scripts/qa/trace/trace-check.mjs` and its tests. It implements the ratchet mode of the standard's registry rules, section 4.
+- **Choice:** `scripts/quality/trace/trace-check.mjs` and its tests. It implements the ratchet mode of the standard's registry rules, section 4.
 - **Specs:** the main specs, with the deltas of the changes in scope applied in order. ADDED adds, MODIFIED replaces, REMOVED removes, and RENAMED renames and moves the key. Requirements of out-of-scope changes are listed in the report and never counted.
 - **Keys:** built from the titles with the slug rule.
 - **Tags:** `// spec: <key>` on the line before a `node:test` `test`, `it`, `describe` or `suite` call, or at the top of a test file.
@@ -178,8 +183,8 @@
   - an invalid `release-scope.json`, including an active change left unclassified;
   - an invalid `manual-uat.json`. No mark is needed while the checklist index does not exist, but a mark needs it;
   - requirement text over 500 characters;
-  - percentages below `scripts/qa/trace/trace-floors.json`.
-- **Reports:** `qa-artifacts/trace/<date>.md` and `.json` (gitignored) and the job summary.
+  - percentages below `scripts/quality/trace/trace-floors.json`.
+- **Reports:** `artifacts/trace/<date>.md` and `.json` (ignored, D13) and the job summary.
 - **Floors:** the first run measures two requirements and six scenarios, so both floors start at 100 %.
 - **Tooling tests:** the tests of the harness and of the scripts prove the gates, not product behavior. They carry no tag and do not count toward traceability. Constitution 3.3 binds scenarios to tests, and the standard's QA rules, section 7.9, ask the tools to have tests of their own.
 - **Not now:**
@@ -195,37 +200,42 @@
 - **Jobs:**
   - `changes`:
     - It runs the tests of its selection script first.
-    - It selects `server` when any of these change:
+    - It selects `landing`, the app's job, when any of these change. The job and its output carry the app's name (`project-structure.md`, section 3.2):
       - the server;
       - the site's files: pages, fragments, modules, stylesheets, assets, `sitemap.xml`, `robots.txt`;
       - the scripts and the tests;
       - the package files;
-      - the workflow and the tool lockfile;
-      - the files the server's gates read: the coverage scope and registries, both `coverage-exclusions.json`, the audit baseline.
+      - the workflow, and `.nvmrc` once it exists (D10);
+      - the files the server's gates read: the coverage scope and registries, both exclusion registries, the audit baseline.
     - It skips the suites on a verified push. Two conditions must hold:
       - the pushed tree equals the tree of the merged pull request's head commit;
       - a `ci-required` check run by GitHub Actions passed on that exact commit.
       - Both are read through the API, because the branch is deleted after the merge. The token is read-only and is used only on pushes. Any API error runs the suites.
     - Guards run as steps with their own ids: the secret scan and the workflow lint (D11).
-  - `server`:
+    - The skeleton's structure step (id `structure`) runs on every event. Until `scripts/quality/structure/check-structure.mjs` exists, it prints the skeleton's warning and passes. The change `structure-check` adds the check and removes the warning (D13).
+  - `landing`:
     - `npm ci --omit=dev --ignore-scripts`. The suites need no development package, so they run against the packages production installs.
     - The suites with coverage. Only the `lcov` file is uploaded, kept for seven days.
     - The audit gate (D8).
   - `ci-required`:
-    - It always runs. It fails when `changes` did not succeed, when a guard failed, or when a job failed or was cancelled.
-    - Then the tests of `scripts/qa/`, so the gates are proven before they judge.
+    - It always runs. It fails when `changes` did not succeed, when a guard or the structure step did not succeed, or when a job failed or was cancelled.
+    - Then the tests of `scripts/quality/`, so the gates are proven before they judge.
     - Then the coverage gates (D4).
     - Then, on every run:
       - the trace check;
       - the registry checks;
       - the link check of the changed documents;
-      - `openspec validate --all --strict`, with the CLI installed from a committed tool lockfile (`.github/tools/openspec/`) by `npm ci --ignore-scripts`, with telemetry off.
+      - `openspec validate --all --strict`, with telemetry off. The CLI is installed as the skeleton installs it, `npm install --global @fission-ai/openspec@2.0.0`, after one check and with two flags:
+        - first, `npm view @fission-ai/openspec@2.0.0 dist.integrity` must equal the integrity that the development guide records, which the workflow holds too. If it differs, the step fails: the registry is not serving the package that was vetted (the standard's `spec-toolchain.md`, section 4.1);
+        - `--ignore-scripts`: the package has no install script today, and none may run later;
+        - `--before=<date>`: npm resolves every package of the tree from the versions published by that date, so the tree is fixed without a lockfile. The date is five days before the day the step is written, the cooldown of D7, and never earlier than the publication of 2.0.0 (2026-11-11), or npm finds no version. It moves with the CLI's pin, or alone, in a reviewed change, to take a fix for an advisory.
+      - Nothing reports advisories in the CLI's tree: Dependabot does not see a global install, and `npm audit` reads a lockfile. So the monthly review audits it: a lockfile written in a scratch folder outside the repository, with the same version and date, then `npm audit` there (`docs/infra/README.md`).
 - **Hygiene:**
   - `permissions: {}` at the top. Each job asks for `contents: read`. `changes` also asks for read access to pull requests, checks and actions, for the verified push.
   - `persist-credentials: false` on every checkout.
   - No `${{ }}` expression of event data inside a `run:` script.
     - Values reach scripts only through `env:`, and only SHAs and the event name.
-    - The selection script reads paths from `git diff -z` and never passes them to a shell.
+    - The selection script reads paths from `git diff -z`, from the merge base of the event's base commit and `HEAD`, and never passes them to a shell. A commit of the base branch that this branch has not merged is never a change of this branch.
     - It writes only booleans and fixed reason codes to `GITHUB_OUTPUT`.
   - Concurrency groups as in the skeleton.
   - Runner `ubuntu-24.04`, and a timeout on every job.
@@ -233,11 +243,12 @@
   - Every action is pinned by commit SHA with its version comment, and no third-party action is used (D11).
   - No secret, and no write permission.
   - A pull request can change its own workflow and gates:
-    - The pull-request template asks the author to flag changes to `.github/`, `scripts/ci/`, `scripts/qa/`, the registries, the audit baseline and `.gitleaksignore`.
+    - The pull-request template asks the author to flag changes to `.github/`, `scripts/ci/`, `scripts/quality/` (the gates, their registries, the audit baseline and the gitleaks files), the app's `coverage-exclusions.json`, `.nvmrc`, and a `.gitleaks.toml` or `.gitleaksignore` anywhere in the tree.
     - The owner is asked to require approval for workflows from every outside contributor.
 - **Alternatives:**
   - One job for everything. Rejected: the standard asks for path selection and an aggregate that tolerates skipped jobs.
-  - A global install of the OpenSpec CLI. Rejected: only the top package would be pinned, its dependency tree would float, and its install scripts would run.
+  - A committed tool lockfile for the OpenSpec CLI, in `.github/tools/openspec/`. Rejected: `.github/` holds only the entries that the standard lists (`project-structure.md`, sections 2 and 8), and `--before` fixes the tree without a file. Another place for a lockfile needs the owner's approval (`adopt-standard-1-2-0`, design D11).
+  - The global install with no flags, as the skeleton writes it. Rejected: its dependency tree would float, which the review before code found (Security 12).
 
 ### D7. Runtime upgrades inside the current ranges, after the suite is green
 
@@ -245,7 +256,7 @@
   - The five-day window matches Dependabot's cooldown. npm 11.21.3 accepts it for `update`. If it blocks a fix, the gate stays red and the owner decides.
   - Raise the lower bound of `axios` in `package.json` to its fixed version, so the declared range admits no vulnerable release. `axios` is the only one of the six that `package.json` declares.
 - **Verify:**
-  - `scripts/qa/lockfile/`, a new lockfile check that judges upgrades, with its tests and negative controls. The comparison of `cleanup-unused-files` checks a removal and fails on any changed version, so it cannot judge an upgrade. The rules:
+  - `scripts/quality/lockfile/`, a new lockfile check that judges upgrades, with its tests and negative controls. The comparison of `cleanup-unused-files` checks a removal and fails on any changed version, so it cannot judge an upgrade. The rules:
     - only the named packages change;
     - a new entry is allowed only when it is reachable only from them;
     - the development flags match reachability.
@@ -260,10 +271,10 @@
 
 ### D8. The audit gate: zero runtime advisories, no unapproved development advisory
 
-- **Choice:** `scripts/qa/audit/audit-gate.mjs` and its tests, which feed it recorded `npm audit` output and never call the network. In CI it reads `npm audit --json` and `npm audit --omit=dev --json`. It fails when:
+- **Choice:** `scripts/quality/audit/audit-gate.mjs` and its tests, which feed it recorded `npm audit` output and never call the network. In CI it reads `npm audit --json` and `npm audit --omit=dev --json`. It fails when:
   - `npm audit` itself fails or returns output it cannot read;
   - a runtime advisory exists that has no current waiver;
-  - a development advisory is missing from `scripts/qa/audit/audit-baseline.json`;
+  - a development advisory is missing from `scripts/quality/audit/audit-baseline.json`;
   - a baseline entry is no longer reported, so the list only shrinks;
   - a baseline entry or a waiver has expired.
 - **Entries:** keyed by package and GHSA id. Each holds the owning change, the owner's approval (reference and date) and an expiry.
@@ -278,24 +289,29 @@
 - **Choice:**
   - The development guide replaces its "Local endpoint check" section with a section on the HTTP suite and its harness.
   - Step N+2 of the mandatory steps points to that suite: each branch of a changed endpoint becomes a test.
-  - The link check of `cleanup-unused-files` moves to `scripts/qa/docs/`, with its tests and its known-gap file, and runs in CI. Its upgrade comparison is replaced by D7's check.
+  - The link check of `cleanup-unused-files` moves to `scripts/quality/docs/`, with its tests and its known-gap file, and runs in CI. Its upgrade comparison is replaced by D7's check.
   - The scripts in that change's `reports/` folder stay there as frozen evidence, and no later change runs them.
 - **Why:** constitution 2.3, one canonical implementation. Every check has tests of its own (the standard's registry rules), and a change's folder moves to the archive.
 
-### D10. The Node.js version is pinned in the workflow, not in a file Render reads
+### D10. The Node.js version is production's, in `.nvmrc` once the owner states it
 
 - **Facts:**
   - Render takes the Node.js version from, in descending precedence: the `NODE_VERSION` environment variable, a `.node-version` file, a `.nvmrc` file, and `engines` in `package.json`.
   - Without them, the default depends on when the service was created, and 26.15.1 applies only to services created from 2026-12-21.
   - Source: Render's documentation, "Setting your Node.js version" (https://render.com/docs/node-version), read on 2026-12-22.
 - **Choice:**
-  - The workflow sets the version in one place, `node-version: 26.15.1`, the version of the development machine.
-  - The pull request asks the owner which version Render runs (the deploy log shows it), and to confirm that Render's build does not run `npm test`.
-  - The merge waits for that answer. If production runs another version, the CI pin follows it, and the suites and the coverage probes run on it before the merge.
-  - Pinning production itself, in Render or with a `.node-version` file, is the owner's decision and its own change.
-- **Why:** a `.nvmrc` added for CI would change production's runtime on the next deploy. No reviewer of a CI change expects that outcome.
+  - The pull request asks the owner which version Render runs and where it comes from: the deploy log shows the version, and Render's settings show whether a `NODE_VERSION` variable sets it. It also asks the owner to confirm that Render's build does not run `npm test`. The merge waits for that answer, and `docs/infra/README.md` records the version and its source.
+  - Until then, the workflow sets the version in one place, `node-version: 26.15.1`, the version of the development machine, so the first runs can happen.
+  - With the answer, `.nvmrc` at the root holds that exact version, and every job reads it with `node-version-file: .nvmrc`, as the standard's skeleton does (design D6 and D11 of `adopt-standard-1-2-0`). The inline pin goes.
+    - Render reads `.nvmrc` only when no `NODE_VERSION` variable and no `.node-version` file is set. The file holds the version production already runs, so the next deploy keeps it.
+    - The pull request asks the owner to approve the file with that version (task 0.4, question 1).
+    - A `NODE_VERSION` that names only a major version, or `lts`, moves production with no change in the repository, and CI would stop testing what production runs. The pull request tells the owner, who decides whether to set an exact version.
+  - If production runs a version other than 26.15.1, the suites and the coverage probes run on it in CI, through the workflow's pin, before the merge. No other Node.js is installed on the development machine.
+  - Changing production's version is the owner's decision and its own change.
+- **Why:** a `.nvmrc` with any version but production's would change production's runtime on the next deploy, and no reviewer of a CI change expects that. With production's version it changes nothing there, and CI tests the version that serves the site. The standard lists `.nvmrc` at the root (`project-structure.md`, section 2.1), and the development guide's gap table gives it to this change.
 - **Alternatives:**
-  - `.nvmrc`, as the skeleton suggests. Rejected for the reason above.
+  - `.nvmrc` now, with the development machine's version. Rejected for the reason above.
+  - The version only inside the workflow, for good. Rejected: the standard's skeleton reads `.nvmrc`, and the `pre-push` hook will run the structure check with the version of `.nvmrc` (`adopt-standard-1-2-0`, design D8).
   - A matrix of the likely versions. Rejected: it guesses, and it multiplies the runs for an answer the owner can give.
 
 ### D11. The secret scan and the workflow lint run pinned binaries
@@ -305,14 +321,18 @@
   - the SHA-256 is taken from the release's checksum file and recorded in the workflow;
   - the signature or attestation is verified where the release publishes one;
   - only the binary is extracted from the archive.
+  - One POSIX `sh` script in `scripts/ci/`, with its tests, downloads and checks both binaries, as `project-structure.md`, section 7, asks of the scripts that CI runs. A negative control proves that a wrong checksum stops it.
   - Licences, versions and hashes are confirmed at implementation.
 - **gitleaks:**
   - It scans the whole history with `--redact`, because the CI logs of a public repository are public. Its report is never uploaded.
+  - Its files sit in `scripts/quality/secrets/`: `.gitleaks.toml`, and `.gitleaksignore` once a finding needs it. The step passes both by path, with the flags of the pinned version (`--config` and `--gitleaks-ignore-path`, confirmed in task 11.3). A repository-wide tool keeps its configuration in `scripts/quality/` (`project-structure.md`, section 2.3), so no gitleaks file sits at the root.
+  - gitleaks also reads a `.gitleaksignore` at the root of the folder it scans, whatever the flag says (its `cmd/root.go` on the main branch, read in the review of 2026-12-23; task 11.3 confirms it for the pinned version). So the step fails when a `.gitleaks.toml` or a `.gitleaksignore` sits at the root, and the pull-request template flags both (D6). Once it exists, the structure check fails on such a root entry too.
   - `.gitleaks.toml` allows the test canaries (`^canary_[a-z0-9_]+$`), and nothing else.
   - A finding is either a real secret or a false positive:
     - The owner rotates a real secret. It still needs a `.gitleaksignore` entry with its fingerprint, because the history keeps it.
     - A false positive goes to `.gitleaksignore` with its fingerprint and the reason in the pull request.
   - It finds a secret only after the secret is public. Prevention is GitHub's secret scanning with push protection, which is free on public repositories. The pull request asks the owner to turn that setting on.
+  - Its README says that it is feature complete, that future releases are security patches only, and points to a successor project (read on 2026-12-23). The standard names gitleaks for CI (`project-structure.md`, section 10), so it stays. Another scanner is a question for the standard, and the pull request tells the owner.
 - **actionlint:**
   - It lints `.github/workflows/`.
   - It calls the `shellcheck` of the runner image, which is not pinned. Its version is printed in the log.
@@ -327,10 +347,11 @@
 ### D12. Dependabot, the pull-request template and the repository settings
 
 - `.github/dependabot.yml` follows the standard's template:
-  - ecosystems: npm at the root and in `.github/tools/openspec/`, and GitHub Actions at the root. No composite action exists, so there is no `/.github/actions/*` entry;
+  - ecosystems: npm at `/`, the app's folder, and GitHub Actions at `/` and `/.github/actions/*`, as the template lists them (`adopt-standard-1-2-0`, design D11). npm gains `/qa` when the browser suite creates `qa/`;
+  - no composite action exists yet, so `/.github/actions/*` matches nothing, and Dependabot's documentation does not say how it treats such a glob: it documents `/`, which covers the workflows and a root `action.yml` (read on 2026-12-23). The monthly review checks the log of the first run, and an error for that entry is fixed in a reviewed change, with its reason in a comment (`docs/infra/README.md`);
   - a monthly run at 06:00 America/Bogota, minor and patch updates grouped, majors ignored, a five-day cooldown;
   - commit prefixes `build` and `ci`.
-- `.github/pull_request_template.md` follows the standard's template, with this project's verification lines and the flag of D6.
+- `.github/pull_request_template.md` follows the standard's template, with this project's verification lines and the flag of D6. Its static-gates line names the structure check's recorded gap until `structure-check` lands (D13).
 - `docs/infra/README.md` records the monthly review of open Dependabot alerts (the standard's configuration, section 7).
 - After the merge, once `ci-required` has run on `main`, the agent makes it a required status check on `main` through the API (decision 6 of 2026-12-22). It reads the current branch protection first, because a write replaces all of it, and it ties the check to the GitHub Actions app.
 - The owner approves the repository security settings:
@@ -339,25 +360,62 @@
   - secret scanning with push protection;
   - approval for workflows from outside contributors.
 
+### D13. The paths of standard 1.2.0
+
+- **Origin:** on 2026-12-23 this branch took standard 1.2.0 from `feat/adopt-standard-1-2-0`, with plain merges (`5acf68a`, `31fc645`). That change's design D11 lists what this plan inherits, and constitution 2.5 puts the plan update before the next task. The rules are those of the standard's `project-structure.md` at tag `v1.2.0`.
+- **Paths:**
+
+| Plan of 2026-12-22 | Now | Rule (`project-structure.md`) |
+|---|---|---|
+| The gates in `scripts/qa/coverage/`, `trace/`, `audit/`, `lockfile/` and `docs/` | The same folders under `scripts/quality/` | Section 7: the checks that judge the tree, with their registries |
+| `scripts/coverage-exclusions.json`, the tooling's registry | `scripts/quality/coverage/tooling-coverage-exclusions.json` | Section 7: no file directly in `scripts/` |
+| `tests/`, with the harness in `tests/support/` | `test/`, with the harness in `test/support/` | Section 5.2, the `node` row: tests that span modules go in `test/` |
+| The CI job `server`, and the coverage keys `server`, `tooling` and `browser` | The app's job, its `changes` output and its coverage keys are `landing`. The scripts and the harness keep `tooling`, which is no app and has no floor (D4) | Section 3.2, and the registries' README |
+| Reports in `qa-artifacts/` | Reports in `artifacts/`, which `.gitignore` already ignores | Section 11 |
+| `.gitleaks.toml` and `.gitleaksignore` at the root | `scripts/quality/secrets/`, passed to gitleaks by path (D11) | Sections 2 and 2.3 |
+| `.github/tools/openspec/`, the OpenSpec CLI's tool lockfile, and its Dependabot entry | No file: the skeleton's global install, with its tree bound to a date (D6) | Sections 2 and 8 |
+| The Node.js version only inside the workflow | `.nvmrc` with production's version, once the owner states it (D10) | Section 2.1 |
+| The merge plan of 2026-12-22 | The guarded merge of the development guide, with the owner's part (Migration Plan) | `AGENTS.md`, section 8: no force push, in any form |
+
+- **Kept:** `scripts/ci/` holds the job selection, as section 7 says. The app's `coverage-exclusions.json` stays at the app's root, which is the repository root while the app is there (sections 3.3 and 9.3).
+- **Scripts that CI runs** are POSIX `sh`, or `.mjs` files that use only Node.js's standard library, each with its tests next to it (`*.test.mjs`; section 7). The harness in `test/support/` is test code that `npm test` loads, not a CI script, so it stays CommonJS, like the server it starts.
+- **The manifest:** the app `landing` sits at the root, so its two new root entries are exceptions, like its other 23 (section 9.3): `test` and `coverage-exclusions.json`.
+  - Each has the rule `section 2`, its reason, and the change that removes it, `move-site-to-apps-landing`. `source`, `approvedBy` and `approvedOn` wait for the owner, as for the other 23.
+  - Every change to `exceptions` renews the owner's approval of the manifest (section 9.1), so the pull request asks for it (task 0.4, question 7).
+  - The manifest's `rule` says that its approval waits for the pull request of `adopt-standard-1-2-0`. Task 2.2 adds that it waits for this pull request too, and task 18.1 records the approval. When #4's approval reaches this branch, the two edits of `rule` meet in a plain merge, resolved by hand.
+  - `.nvmrc` is a root entry of the standard (section 2.1), so it needs no exception.
+- **The structure check** does not exist yet; `structure-check` adds it (development guide, gap table). Until then, the workflow carries the skeleton's structure step, which warns (D6), and the pull-request template's static-gates line names the gap (D12).
+- **Work already done:** tasks 2.1 to 3.2 wrote the test command and the harness under `tests/`. Task 2.2 moves them before the next task. The evidence in `reports/`, `mutation-check.cjs` included, keeps the old path, because it records what ran.
+- **The review before code** found that the CLI's dependency tree floated (Security 12). The tool lockfile answered it then, and `--before` answers it now (D6). The review's table stays as it was written.
+- **The check of this update:** `git grep -n -i -e 'reba[s]e' -e 'force-with-leas[e]' -- openspec/changes/ci-pipeline` prints only prohibitions. `git check-ignore --no-index` matches none of the versioned paths above, and matches the report paths in `artifacts/`. The brackets keep the command from matching its own text.
+- **Alternatives:**
+  - Keep the paths of 2026-12-22 until the app moves to `apps/landing/`. Rejected: agents apply the standard at the pinned version (`AGENTS.md`), and the structure check would fail on each of those paths once it exists.
+  - The tests in `apps/landing/test/` now. Rejected: the app still sits at the root, and moving it is `move-site-to-apps-landing`.
+  - The tooling's registry named `coverage-exclusions.json` inside `scripts/quality/coverage/`. Rejected: two registries with one name, for two applications, invite a mix-up. The scope names each registry (D4).
+
 ## Risks / Trade-offs
 
 | Risk | Mitigation |
 |---|---|
 | The preload wraps `http.Server.prototype.listen` | It only reports the port and stops the process; no route or response changes. It goes away when the server reports its own port (D3) |
 | A provider call escapes the double | The preconditions and the positive control keep it from escaping. The process holds only canary values, so an escaped call could not read or send anything real |
-| The experimental coverage flag changes in a later Node.js | Node.js is pinned in the workflow, and an upgrade repeats the probes (D4) |
+| The experimental coverage flag changes in a later Node.js | Node.js is pinned, in the workflow and then in `.nvmrc` (D10), and an upgrade repeats the probes (D4) |
 | A newly published advisory turns unrelated pull requests red | Expected behavior of the audit gate (D8). Runtime advisories need a fix or the owner's dated waiver |
 | gitleaks finds a secret in the public history | The output is redacted. The owner rotates the secret; rewriting public history is the owner's decision |
 | A pull request changes its own gates | The template flags those paths, and the owner reviews every merge (D6) |
-| `express.static` serves `tests/`, `scripts/` and `server.js` with the rest of the repository | Known gaps owned by C3. The canary values are generated for each run and live in no file |
+| `express.static` serves `test/`, `scripts/` and `server.js` with the rest of the repository | Known gaps owned by C3. The canary values are generated for each run and live in no file |
 | The upgrades change production's packages | Only inside the ranges, after the suite passes, with a five-day release age. The audit and the suite run again after the upgrade |
 | The browser suite's place blocks C3 | The owner answers before C3 is planned (D1) |
+| Production runs a Node.js older than the tools need: the loads guard uses `module.registerHooks`, added in Node.js 22.15 and 23.5, and the OpenSpec CLI declares Node.js 22.12 or later | The merge waits for the owner's answer (D10). An older version reopens this plan before the merge |
 
 ## Migration Plan
 
-- **Stacked branch:** `feat/ci-pipeline` starts from `fix/cleanup-unused-files` (pull request #2), which starts from pull request #1.
-  - Before #2 merges, this pull request targets `main`. In that window its diff also holds the browser code of #2, so the unmeasured-code rule turns `ci-required` red until the rebase. That is expected, and the pull request says so.
-  - After #2's squash merge, the branch is rebased onto `origin/main` and pushed with `--force-with-lease=feat/ci-pipeline:<sha>`. The verification report maps the old commit ids to the new ones.
+- **Stacked branch:** `feat/ci-pipeline` starts from `fix/cleanup-unused-files` (pull request #2), which starts from pull request #1. On 2026-12-23, pull request #4 (`adopt-standard-1-2-0`) came between them: this branch took it with plain merges (`5acf68a`, `31fc645`), and this pull request targets `feat/adopt-standard-1-2-0`.
+  - The merge order is #1, #2, #4, then this pull request. Its diff holds only this change's work, so no browser code of #2 trips the unmeasured-code rule. The gates read the same diff, from the merge base (D4, D6).
+  - While #4 is open, each new commit of its branch comes here with a plain merge.
+  - After #4's squash merge, this branch takes `main` through the guarded merge of the development guide, with P and S read from #4's pull request. GitHub retargets this pull request to `main` when #4's branch is deleted; otherwise the agent retargets it through the API. The verification report records P, S, `main`, the tip, the preconditions, the guards and the checks.
+  - **The owner's part:** before merging #4, its head holds `main`'s tip. From the moment this pull request targets `main` until its guarded merge is pushed, the owner does not use "Update branch", "Resolve conflicts" or "Squash and merge" on it (development guide, "The guarded merge").
+  - No commit of this branch is rewritten, never a rebase or a force push, so the commit ids that the evidence records stay valid.
 - **Rollout:** the merge adds the workflow. Its first run on `main` shows the verified-push path. Then `ci-required` becomes required on `main`.
 - **Rollback:** revert the squash commit. No data and no production setting changes. The upgraded packages go back with the lockfile.
 
@@ -392,3 +450,22 @@ Two reviews ran on commit `66da634`: `devops-infrastructure` with `application-s
 | **Architecture 13.** The trace check did not define coverage or handle MODIFIED, REMOVED and RENAMED deltas | Minor | D5 |
 | **Architecture, notes.** D2 reverses the earlier decision; the startup limit had no measurement; the retarget window | Note | D2, "Why now"; D3, "Port and readiness"; Migration Plan |
 | **Security, note.** Dependabot alerts, the monthly review, the unused composite-action entry, the binaries | Note | D11 and D12 |
+
+### Review of the plan update (2026-12-23)
+
+`devops-infrastructure` reviewed the update of D13 before any further task, against the standard's copy at tag `v1.2.0`. Each finding was checked in the files before it was folded in.
+
+| Finding | Severity | What changed |
+|---|---|---|
+| **F1.** The job `server` and the coverage keys `server`, `tooling` and `browser` broke the rule that the app's name is its identity in CI and in the registries | Major | D4: the keys `landing` and `tooling`, the CV scripts in `landing`, no floor for `tooling`; D6: the job `landing`; D13: a row; tasks 6.1, 6.3, 10.1, 11.1 and 11.6 |
+| **F2.** The install dropped the integrity check of the CLI that the standard's machine setup asks for | Major | D6: `dist.integrity` compared with the guide's value before the install; task 11.2 |
+| **F3.** Nothing reported advisories in the CLI's tree, the date could not move for a fix, and a date before the publication of 2.0.0 finds no version | Minor | D6: the monthly audit in a scratch folder, a reviewed date move, the lower limit; tasks 11.2 and 17.3 |
+| **F4.** Question 1 asked for the version but not its source, and a floating `NODE_VERSION` would let CI drift from production | Minor | D10; task 0.4, question 1; task 17.3 |
+| **F5.** The manifest's `rule` tied its approval to #4 only | Minor | D13; tasks 2.2 and 18.1 |
+| **F6.** gitleaks also reads a `.gitleaksignore` at the root of the folder it scans | Minor | D11: the step fails on a root gitleaks file; D6: the template flags them; task 11.3 |
+| **F7.** Leaving out the template's `/.github/actions/*` departed from the template and from design D11 of `adopt-standard-1-2-0` | Minor | D12: the entry stays, and the monthly review checks the first run; task 17.3 |
+| **F8.** Task 2.2 missed the `tests` and `scripts/qa` paths of the loads guard's test, and its search matched a tool-managed skill | Minor | Task 2.2 |
+| **F9.** Task 18.3 left out guard B's recovery and the conflict case, and `main` has taken direct commits | Minor | Task 18.3 |
+| **F10.** A two-dot diff from the base commit would count a commit of #4 that this branch has not merged | Minor | D4 and D6: the merge base; tasks 6.2 and 10.1; Migration Plan |
+| **F11.** The moved link check must be an `.mjs` file with `*.test.mjs` tests, or `npm test` misses them | Minor | Task 8.2 |
+| **F12.** The guide's "floors start at 0", the risk row on the pin, the base of task 16.1, and no home for the binaries' download | Note | Task 17.1; Risks; task 16.1; D11 and task 11.3 |

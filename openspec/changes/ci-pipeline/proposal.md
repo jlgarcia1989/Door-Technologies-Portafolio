@@ -18,7 +18,7 @@ This change gives the project what every later change needs:
 ## What Changes
 
 - **Test runner:** `node:test` with `node:assert/strict`, from the platform; no test package is added. `npm test` runs every suite.
-- **Server harness** (`tests/support/`, design D3):
+- **Server harness** (`test/support/`, design D3):
   - It starts the real `server.js` in a child process, with its working directory in a new temporary folder and an environment built from scratch.
   - A test may set only the seven provider variables, and only to canary values generated for the run.
   - Every outbound call goes to a test double. It answers only the Airtable API and EmailJS's send endpoint, never forwards anything, and records each call.
@@ -34,17 +34,18 @@ This change gives the project what every later change needs:
 - **Trace check:** a project script with its own tests. It reads the OpenSpec specs with their deltas, the release scope, the manual marks and the `// spec:` tags, and runs in ratchet mode. Its floors live in a new trace-floors registry (design D5).
 - **Dependency audit:** runtime advisories fail the gate. A development advisory fails unless the owner approved it, with an expiry, in a baseline (design D8).
 - **Runtime upgrades:** within the current version ranges, after the suite is green, with a five-day release age, for six packages: `axios`, `body-parser`, `follow-redirects`, `form-data`, `proxy-addr` and `qs`. A new lockfile check judges the upgrade, and `npm audit --omit=dev` must report no advisory (design D7).
-- **Live tools under `scripts/`**, each with its tests: the gates above, the job selection, the lockfile check, and the link check of `cleanup-unused-files`, which moves here (design D9).
+- **Live tools under `scripts/`**, each with its tests: the gates above, the lockfile check and the link check of `cleanup-unused-files`, which moves here, under `scripts/quality/`; the job selection under `scripts/ci/` (design D9 and D13).
 - **CI workflow** (`.github/workflows/ci.yml`), from the standard's skeleton (design D6):
   - a `changes` job, which selects jobs by path and skips the suites on a verified push;
-  - a `server` job, which runs the suites with coverage and the audit;
-  - the `ci-required` aggregate, which runs the gates and their tests, the trace check, the link check and `openspec validate --all --strict`. The OpenSpec CLI is installed from a committed tool lockfile.
-  - Cheap guards run as steps: the secret scan (gitleaks, with redacted output) and the workflow lint (actionlint), both pinned binaries checked by SHA-256.
+  - a `landing` job, named after the app as standard 1.2.0 asks, which runs the suites with coverage and the audit;
+  - the `ci-required` aggregate, which runs the gates and their tests, the trace check, the link check and `openspec validate --all --strict`. The OpenSpec CLI is installed globally at its pinned version, as the skeleton does, after a check of its integrity, with no install script and its dependency tree bound to a date.
+  - Cheap guards run as steps: the secret scan (gitleaks, with redacted output) and the workflow lint (actionlint), both pinned binaries checked by SHA-256. The skeleton's structure step warns until the structure check exists.
   - Every action is pinned by commit SHA. Permissions are least-privilege, every job has a timeout, the time zone is America/Bogota, and the scripts follow rules against injection.
-- **Node.js version:** pinned inside the workflow, never in a file that Render reads (design D10).
+- **Node.js version:** inside the workflow until the owner states the version Render runs. Then `.nvmrc` holds that version, which keeps production's runtime as it is, and the workflow reads it (design D10).
 - **Repository files from the standard:** `.github/dependabot.yml` (monthly, grouped, majors ignored, a five-day cooldown) and `.github/pull_request_template.md`.
+- **Paths and names of standard 1.2.0** (design D13, from `adopt-standard-1-2-0`): the tests that span modules in `test/`, the gates and their registries under `scripts/quality/`, local reports in the ignored `artifacts/`, and the app's name, `landing`, for its CI job and its coverage keys. The app's two new root entries, `test/` and `coverage-exclusions.json`, are manifest exceptions, so the owner renews the manifest's approval in this pull request.
 - **Documentation:**
-  - the development guide: tools, commands, stack profile, registries, the HTTP suite in place of the local endpoint check, and the open questions;
+  - the development guide: tools, commands, stack profile, registries, the project structure and its gap table, the HTTP suite in place of the local endpoint check, and the open questions;
   - the mandatory steps (Step N+2);
   - the infrastructure notes: the CI section;
   - `openspec/config.yaml` and the agents that say no gate is installed;
@@ -63,24 +64,26 @@ None. `openspec/specs/` is empty.
 ## Impact
 
 - **New files:**
-  - `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/pull_request_template.md`, `.github/tools/openspec/` (the CLI's tool lockfile);
-  - `.gitleaks.toml`;
-  - `tests/` (the harness and the HTTP suite);
-  - `scripts/ci/` (job selection) and `scripts/qa/` (trace, coverage, audit, lockfile and link checks), each script with its tests;
+  - `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/pull_request_template.md`;
+  - `test/` (the harness and the HTTP suite);
+  - `scripts/ci/` (job selection) and `scripts/quality/` (trace, coverage, audit, lockfile and link checks), each script with its tests;
   - the registries:
-    - `scripts/qa/coverage/coverage-scope.json`, `coverage-floors.json` and `critical-modules.json`;
-    - `scripts/qa/trace/trace-floors.json`;
-    - `scripts/qa/audit/audit-baseline.json`;
-    - `coverage-exclusions.json`, at the root and in `scripts/`.
+    - `scripts/quality/coverage/coverage-scope.json`, `coverage-floors.json`, `critical-modules.json` and `tooling-coverage-exclusions.json`;
+    - `scripts/quality/trace/trace-floors.json`;
+    - `scripts/quality/audit/audit-baseline.json`;
+    - the app's `coverage-exclusions.json`, at the root;
+  - `scripts/quality/secrets/.gitleaks.toml`;
+  - `.nvmrc`, with the version the owner states (design D10).
 - **Changed files:**
   - `package.json`: the test scripts, and the lower bound of `axios` raised to its fixed version;
   - `package-lock.json`: the six runtime packages, within their ranges;
-  - `openspec/release-scope.json`, `openspec/config.yaml`, `.gitignore`;
+  - `project-structure.json`: the exceptions `test` and `coverage-exclusions.json`;
+  - `openspec/release-scope.json`, `openspec/config.yaml`;
   - the documents and agents listed above.
 - **Not changed:** `server.js`, the pages, the browser modules and the stylesheets. The harness runs the server as it is.
 - **Production:**
   - The upgrades change the runtime packages that Render installs on the next deploy after the merge. The suite and the audit must pass first.
-  - No file that Render reads for the Node.js version is added. The merge waits for the owner to say which version Render runs (design D10).
+  - Render reads `.nvmrc`, so it comes only with the version production already runs, once the owner states it, and the next deploy keeps that version. The merge waits for that answer (design D10).
 - **GitHub:**
   - The workflow runs on every pull request, on pushes to `main` and on manual dispatch. It holds no secret and no write permission.
   - After the merge, `ci-required` becomes a required check on `main`. The owner approved that on 2026-12-22 (decision 6); the agent sets it through the API once the check has run on `main`.
@@ -100,7 +103,7 @@ None. `openspec/specs/` is empty.
 | Article | How this change meets it |
 |---|---|
 | 2.1 Small steps | One concern: the gates every later change needs. The browser suite, linting and mutation testing are left to their own changes |
-| 2.3 One canonical implementation | One harness starts the server for every HTTP test. The safeguards of the endpoint check move into it, and its link check moves to `scripts/qa/`. The scripts left in that change's folder are frozen evidence |
+| 2.3 One canonical implementation | One harness starts the server for every HTTP test. The safeguards of the endpoint check move into it, and its link check moves to `scripts/quality/docs/`. The scripts left in that change's folder are frozen evidence |
 | 2.4 Evidence | Each gate is a script with its own tests and negative controls. Two probes on 2026-12-22 proved that the built-in coverage measures the server's process, and that the server stops cleanly and reports its port |
 | 2.5 Spec first | This plan comes before code. The owner's go-ahead on the Phase 2 queue names this change (task 0.2) |
 | 2.7 Findings | Each gap this change finds and does not fix is a known-gap row with its owner |
@@ -112,8 +115,8 @@ None. `openspec/specs/` is empty.
 | 3.7 Determinism | Each test owns its temporary folder, port, canary values and environment. The server reports its own port, so no port race exists. No test reads `.env`, the clock or the network |
 | 3.10 Documentation | The development guide, the mandatory steps, the infrastructure notes, the OpenSpec configuration, the standards and the agents change in this pull request |
 | 5.3 Secrets | The workflow holds no secret. gitleaks scans the whole history with redacted output, because the CI logs of a public repository are public. Failure messages never print a response body |
-| 5.8 Dependencies | No package is added. The upgrades stay within the current ranges, with a five-day release age, and land after the suite is green. Each new tool (gitleaks, actionlint) is pinned to an exact version and a SHA-256, and is listed with its licence for the owner's approval |
-| 6.1–6.5 Git | Branch `feat/ci-pipeline`, stacked on pull request #2. Conventional Commits, staging by explicit path. Retargeted before its parent merges. No merge without the owner's approval |
+| 5.8 Dependencies | No package is added. The upgrades stay within the current ranges, with a five-day release age, and land after the suite is green. Each new tool (gitleaks, actionlint) is pinned to an exact version and a SHA-256, and is listed with its licence for the owner's approval. The OpenSpec CLI keeps its pinned version, with its tree bound to a date |
+| 6.1–6.5 Git | Branch `feat/ci-pipeline`, stacked on pull request #4 (`adopt-standard-1-2-0`), which is stacked on #2. Conventional Commits, staging by explicit path. Each new commit of the parent comes with a plain merge; after #4's squash merge, `main` comes through the guarded merge, never a rebase or a force push. No merge without the owner's approval and `ci-required` green |
 | 6.6 CI at zero cost | Free runners for public repositories, path-selected jobs, one aggregate, no scheduled run, actions pinned by SHA, least privilege, timeouts on every job, actionlint |
 | AGENTS.md, section 8 | No test, script or workflow calls Airtable or EmailJS or reads `.env`. The harness runs the server outside the repository, with canary values only. Its double answers in place of both providers and never forwards a call. The workflow holds no provider secret |
 
