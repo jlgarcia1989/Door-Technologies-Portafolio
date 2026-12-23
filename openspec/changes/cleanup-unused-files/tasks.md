@@ -72,11 +72,12 @@ Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm 
   3. Review EmailJS's send history since 2026-04-24, if the account keeps one, for e-mails the site did not send.
 
   Verify: the pull request records the answer to step 1 before the merge; the known-gap row and finding AS-9 record steps 2 and 3 until they are done; `harden-contact-email` starts only after step 1.
-- [ ] 7.3 Stacked branch (Migration Plan, plan update of 2026-12-23): before #1 merges, this pull request targets `main`. After #1's squash merge, the branch takes `main` with the guarded merge of the Migration Plan, never a rebase or a force push. Verify:
-  - guards A, B and C pass, and their output goes into the verification report;
+- [ ] 7.3 Stacked branch (Migration Plan, plan updates of 2026-12-23): before #1 merges, this pull request targets `main`. After #1's squash merge, the branch takes `main` with the guarded merge of the Migration Plan, never a rebase or a force push. Verify:
+  - guards A, B and C pass, and their output goes into the verification report, with P and S;
+  - both patch-id checks of step 6 pass, or the report explains each conflict resolved by hand;
   - the push is a fast-forward;
   - `git diff --stat origin/main HEAD` lists only this change's files;
-  - when guard C passes, the tree is unchanged, so the checks of section 6 need no re-run. When guard B failed and the merge was resolved by hand, they run again.
+  - when `main` gained nothing after the squash, the tree is unchanged, so the checks of section 6 need no re-run. Otherwise they run again.
 - [ ] 7.4 Every task above is ticked with its evidence, and the release-scope entry is current. Verify: `openspec status --change cleanup-unused-files` shows every artifact done or skipped, and `openspec validate cleanup-unused-files --strict` exits 0.
 - [ ] 7.5 The merge rule of `AGENTS.md` (section 8) asks for the CI aggregate green, and no CI exists until `ci-pipeline` (C2), which comes after this change. The owner decides whether the local checks of section 6 stand in for CI until `ci-pipeline` lands, as a dated exception that also covers pull request #1. Verify: the decision is in the pull request, and an approved exception is listed in `AGENTS.md`, section 8, with its date and approver, before the merge.
 
