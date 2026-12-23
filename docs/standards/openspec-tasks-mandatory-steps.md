@@ -1,6 +1,6 @@
 # OpenSpec tasks: mandatory steps
 
-From the Door Technologies Engineering Standard 1.1.0 (`templates/tasks-mandatory-steps.md`), filled from this project's code and its [constitution](../constitution.md) (project adaptation). The agent executes unit, static, API and automatable UI verification; the owner runs only the genuinely manual checks.
+From the Door Technologies Engineering Standard, at the version in the `standard` field of [project-structure.json](../../project-structure.json) (`templates/tasks-mandatory-steps.md`), filled from this project's code and its [constitution](../constitution.md) (project adaptation). The agent executes unit, static, API and automatable UI verification; the owner runs only the genuinely manual checks.
 
 When creating or updating a `tasks.md`, include these steps in this order.
 
@@ -35,8 +35,8 @@ Find every existing test the change affects (grep for the touched symbols and th
 
 1. Linters at 0 errors and 0 warnings on every touched file.
 2. Framework doctors: none applies to this stack (Vanilla JS modules and Express).
-3. SonarJS rules on every changed file, through ESLint with `eslint-plugin-sonarjs`, plus SonarQube Cloud where it is connected.
-4. Cognitive complexity at or under 15, coverage gates (ratchet and diff), trace check.
+3. SonarQube rules on every changed file, as far as gap 26 of the standard's `stack-profiles.md` allows. This project uses no Sonar analyzer, so the rules come from SonarQube Cloud's analysis in CI once the owner connects it; until then they are a declared gap that the specialist audit checks ([development guide](development-guide.md#sonars-analyzers-gap-26)).
+4. Cognitive complexity at or under 15, coverage gates (ratchet and diff), trace check, and the structure check with the link script's check mode (the standard's `project-structure.md`, section 10). Until the change `structure-check` adds the structure check, its absence is reported as a gap ([development guide](development-guide.md#project-structure)), and `bash scripts/link-agent-artifacts.sh --check` still runs.
 5. Engineering standard: clean code, SOLID, one canonical implementation per rule; decisions researched in official documentation, library source or measurements.
 6. Specialist audit of the diff: `software-architect`, `application-security` and `devops-infrastructure`, plus `database-administrator`, `legal-compliance` (and the lawyer's dossier), `ui-ux-designer` or `qa-test-architect` where the change touches their domain.
 

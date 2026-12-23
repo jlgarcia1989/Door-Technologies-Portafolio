@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "standard": "1.2.0",
+  "product": "DoorPortafolio",
+  "origin": "inherited",
+  "specWorkflow": "openspec-only",
+  "agentTools": ["claude"],
+  "approval": {
+    "by": "",
+    "on": "",
+    "reference": ""
+  },
+  "rule": "Declares this repository's structure for the structure check (project-structure.md of the Door Technologies Engineering Standard, sections 9 and 10). Inherited product: its one app, landing, is the public site at the repository root, with its legacy layout. Every root entry of the app, and every other path that departs from the standard's layout, is an exception that names the change removing it. The rules that no path can meet yet are rows of the gap table in docs/standards/development-guide.md. agentTools is the list passed to openspec init --tools. Every change to apps, packages, mappings or exceptions renews the owner's approval. Approval pending: approval, and the source, approvedBy and approvedOn of each exception, stay empty until the owner approves this file in the pull request of the change adopt-standard-1-2-0.",
+  "apps": [
+    {
+      "name": "landing",
+      "role": "landing",
+      "stack": "node",
+      "path": ".",
+      "sourceRoots": ["."],
+      "layout": "legacy"
+    }
+  ],
+  "packages": [],
+  "mappings": {},
+  "exceptions": [
+    {
+      "path": ".env.example",
+      "rule": "section 2.3",
+      "reason": "Lists the names of the environment variables that server.js reads, next to that code, which sits at the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "DOCUMENTACION.md",
+      "rule": "section 2",
+      "reason": "A legacy document of the product, in Spanish, written before the standard. Whether it is kept, translated or replaced is an open question for the owner (development guide).",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "legacy-documents"
+    },
+    {
+      "path": "assets",
+      "rule": "section 2",
+      "reason": "The images and the CV PDF of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "certificaciones.html",
+      "rule": "section 2",
+      "reason": "A page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "components",
+      "rule": "section 2",
+      "reason": "The shared HTML fragments of the landing app's pages, served from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "contacto.html",
+      "rule": "section 2",
+      "reason": "A page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "css",
+      "rule": "section 2",
+      "reason": "The stylesheets of the landing app, served from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "cv-print.html",
+      "rule": "section 2",
+      "reason": "The printable CV page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "experiencia.html",
+      "rule": "section 2",
+      "reason": "A page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "filosofia.html",
+      "rule": "section 2",
+      "reason": "A page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "habilidades.html",
+      "rule": "section 2",
+      "reason": "A page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "index.html",
+      "rule": "section 2",
+      "reason": "The home page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "js",
+      "rule": "section 2",
+      "reason": "The browser modules of the landing app, served from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "package-lock.json",
+      "rule": "section 2.3",
+      "reason": "The lockfile of the landing app, next to its package.json at the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "package.json",
+      "rule": "section 2.3",
+      "reason": "The build file of the landing app. Render installs and starts the app from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "proyectos.html",
+      "rule": "section 2",
+      "reason": "A page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "robots.txt",
+      "rule": "section 2",
+      "reason": "The crawler rules of the landing app, served at /robots.txt from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "scripts/generate-pdf.js",
+      "rule": "section 7",
+      "reason": "A CV script that only the landing app uses. While the app sits at the root, the root scripts/ also serves as the app's scripts/.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "scripts/link-agent-artifacts.sh",
+      "rule": "section 7",
+      "reason": "The link script, which the standard places in scripts/dev/. AGENTS.md, CLAUDE.md, the docs and the link skill name its current path.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-link-script-to-scripts-dev"
+    },
+    {
+      "path": "scripts/scrape-to-airtable.js",
+      "rule": "section 7",
+      "reason": "A CV script that only the landing app uses. While the app sits at the root, the root scripts/ also serves as the app's scripts/.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "server.js",
+      "rule": "section 2.3",
+      "reason": "The server and only entry point of the landing app. Render starts it from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "sitemap.xml",
+      "rule": "section 2",
+      "reason": "The sitemap of the landing app, served at /sitemap.xml from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "sobre-mi.html",
+      "rule": "section 2",
+      "reason": "A page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    }
+  ]
+}

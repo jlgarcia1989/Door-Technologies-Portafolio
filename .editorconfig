@@ -1,0 +1,8 @@
+# The rules every text file shares (the Door Technologies standard's project-structure.md, section 2).
+# A stack's own rules, such as indentation, go in sections for its file types.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
