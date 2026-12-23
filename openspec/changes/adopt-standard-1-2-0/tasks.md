@@ -5,9 +5,9 @@ Each task names its verification. No behavior of the product changes, so no task
 ## 0. Setup
 
 - [x] 0.1 Branch `feat/adopt-standard-1-2-0` exists and was created before the artifacts. It starts from the tip of `fix/cleanup-unused-files` (`353496d`), not from `main`, because pull requests #1 and #2 wait for the owner (design D1). Verify: `git branch --show-current`, and `git merge-base --is-ancestor 353496d HEAD` exits 0.
-- [ ] 0.2 The owner's approval of the plan is recorded: on 2026-12-23 the owner asked for the standard's changes to be applied before the queue continues (constitution 2.5; proposal, Why). The owner reviews this plan in its pull request before the merge. Verify: this task and the pull request state the date and the request.
+- [x] 0.2 The owner's approval of the plan is recorded: on 2026-12-23 the owner asked for the standard's changes to be applied before the queue continues (constitution 2.5; proposal, Why). The owner reviews this plan in its pull request before the merge. Verify: this task and the pull request state the date and the request.
 - [x] 0.3 `openspec/release-scope.json` classifies `adopt-standard-1-2-0` as `in`. Verify: the file parses as JSON, and the entry names the change.
-- [ ] 0.4 The pull request asks the owner the questions of design, "Owner decisions". Verify: each question is in the pull request.
+- [x] 0.4 The pull request asks the owner the questions of design, "Owner decisions". Verify: each question is in the pull request.
 
 ## 1. Design review before code (Step 0b)
 
@@ -155,7 +155,7 @@ Each task names its verification. No behavior of the product changes, so no task
 
 ## 7. Delivery and the owner
 
-- [ ] 7.1 Commit, push, and open the pull request against `fix/cleanup-unused-files`, as a draft with the owner's questions. Its merge order states the owner's part of design D1. Verify: the remote branch equals the local one; the pull request's base and draft state are right.
+- [x] 7.1 Commit, push, and open the pull request against `fix/cleanup-unused-files`, as a draft with the owner's questions. Its merge order states the owner's part of design D1. Verify: the remote branch equals the local one; the pull request's base and draft state are right.
 - [ ] 7.2 Merge this branch into `feat/ci-pipeline` (design D1). The merge is real: in `openspec/release-scope.json`, keep both entries in queue order. Then push, retarget #3 to this branch, and update the merge-order sections of #2 and #3: the guarded merge, never a rebase, and the owner's part of design D1. Verify:
   - the release scope parses and lists the three changes;
   - `openspec validate --all --strict` passes;

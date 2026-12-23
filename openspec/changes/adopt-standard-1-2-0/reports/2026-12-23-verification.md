@@ -7,7 +7,22 @@ The standard was read at tag `v1.2.0`: tag object `82879bd`, commit `f5a986be5d8
 ## 0. Setup
 
 - **0.1** `git branch --show-current` prints `feat/adopt-standard-1-2-0`, and `git merge-base --is-ancestor 353496d HEAD` exits 0. The branch has since fast-forwarded to `48dcef0` (task 1.2), then to `520efc6` and `df96b6e` (task 6.4).
+- **0.2** The owner asked on 2026-12-23 for the standard's changes to be applied before the queue continues (proposal, Why, in the owner's words). The body of pull request #4, "Approval (task 0.2)", states the date and the request, and says that the owner reviews the plan and the manifest before the merge.
 - **0.3** `openspec/release-scope.json` parses as JSON. Its `changes` list holds `cleanup-unused-files` and then `{ "change": "adopt-standard-1-2-0", "scope": "in" }`.
+- **0.4** Each pending item of design, "Owner decisions", is a question of pull request #4:
+  - the manifest and the gap table (1);
+  - the wording of the local copy's exception (2);
+  - the four amendments (3);
+  - the queue place of the new changes (4);
+  - gap 26 and SonarQube for IDE (5);
+  - the MCP servers, plugins and connectors (6);
+  - GitHub's ruleset and secret scanning (7);
+  - the backups folder (8);
+  - the optional token (9);
+  - the owner's part of the guarded merge (10);
+  - the CI merge rule (11).
+
+  Question 12 recalls the two that are pending in #3. The draft lacked the amendment for the hook's install check and the owner's part, which were added before the pull request was opened. The CI merge rule came with commit `14ef598`.
 
 ## 1. Design review before code (Step 0b)
 
@@ -362,3 +377,12 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
 
   - The editor's Sonar diagnostics reached the session again, on the scratch script of this verification (`javascript:S4036`, `javascript:S2871`, `javascript:S8786`, `javascript:S6557`, `javascript:S4624`). The agent did not act on them, and the script was deleted.
   - **Missed here, found in task 7.1:** the merge rule of `AGENTS.md`, section 8, asks for the CI aggregate green, and this pull request merges before `ci-pipeline` does. #2 asks the owner for an exception that covers #1 and #2 only (its task 7.5), and this plan asked for none. Design D1, its owner decisions, task 7.3 and the proposal's constitution check now hold the question, and the pull request asks it.
+
+## 7. Delivery and the owner
+
+- **7.1** Commit `9241d46` "chore(standard): move the project to standard 1.2.0" holds the 34 files: 2677 lines added and 84 removed. Commit `14ef598` adds the question on the CI merge rule (task 6.5, last bullet).
+  - Both pushes printed the hook's structure warning, and each time `git ls-remote origin` gave the local commit.
+  - Pull request #4 was opened through the REST API (HTTP 201), as a draft, with base `fix/cleanup-unused-files` and head `feat/adopt-standard-1-2-0` at `14ef598`. The body read back equals the body sent.
+  - Its merge order states the owner's part of design D1, in bold, with the steps of the guarded merge.
+  - Before the body was sent, `git diff --stat 353496d HEAD` over the pages, `server.js`, `js/`, `css/`, `components/`, `assets/`, the package files and the scripts in `scripts/` printed nothing, and `git ls-files` found no test file.
+  - After this record is committed and pushed, the body's links are pinned to that commit.
