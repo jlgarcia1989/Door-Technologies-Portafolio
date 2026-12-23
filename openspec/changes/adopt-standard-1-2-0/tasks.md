@@ -163,15 +163,17 @@ Each task names its verification. No behavior of the product changes, so no task
   - `npm test` passes there;
   - #3's diff holds only its own files;
   - no branch was rewritten.
-- [ ] 7.3 The owner approves the manifest and the gap table, or asks for changes. This is a precondition of the merge, and the pull request says so. After the approval:
+- [ ] 7.3 The owner approves the manifest and the gap table, or asks for changes. The owner also decides whether the exception asked in #2 (task 7.5 of `cleanup-unused-files`), in which the local checks stand in for the CI aggregate until `ci-pipeline` lands, covers this pull request too (design D1). Both are preconditions of the merge, and the pull request says so. After the approval:
   - fill the manifest's `approval`: `by`, `on` and `reference`;
   - fill each exception's `source`, `approvedBy` and `approvedOn`;
   - add the gap table's exception to `AGENTS.md`, section 8, with its date. It covers only the rows that the manifest's exceptions do not carry (design D12);
   - update every statement that says the approval is pending: the manifest's `rule`; `AGENTS.md`, sections 4 and 8; and the development guide's "Its approval", the gap table's approval row and the open question on the manifest;
+  - if the owner extends the CI exception, `AGENTS.md`, section 8, names this pull request in it;
   - `ci-pipeline` merges this branch again (design D1).
 
   The fields are never filled from the request of 2026-12-23. Verify:
   - the manifest and `AGENTS.md` record the owner, the date and the pull request;
-  - `git grep -n -i -e "approval pending" -e "not approved" -- AGENTS.md docs project-structure.json` prints nothing.
+  - `git grep -n -i -e "approval pending" -e "not approved" -- AGENTS.md docs project-structure.json` prints nothing;
+  - `AGENTS.md`, section 8, lists the CI exception with this pull request, or the merge waits for the CI aggregate.
 - [ ] 7.4 After #1 and #2 merge, this branch takes `main` with the guarded merge of design D1. Verify: the preconditions, guards A, B and C, and both checks pass, with P, S, `main`'s commit and their output in the report; the push is a fast-forward.
 - [ ] 7.5 After the merge of this pull request: archive the change, remove its release-scope entry, and run `openspec validate --specs --strict`.

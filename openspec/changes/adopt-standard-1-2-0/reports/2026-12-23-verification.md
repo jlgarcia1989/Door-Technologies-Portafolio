@@ -361,3 +361,4 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
     | `openspec validate adopt-standard-1-2-0 --strict`; `openspec validate --all --strict` | Valid; 2 passed, 0 failed |
 
   - The editor's Sonar diagnostics reached the session again, on the scratch script of this verification (`javascript:S4036`, `javascript:S2871`, `javascript:S8786`, `javascript:S6557`, `javascript:S4624`). The agent did not act on them, and the script was deleted.
+  - **Missed here, found in task 7.1:** the merge rule of `AGENTS.md`, section 8, asks for the CI aggregate green, and this pull request merges before `ci-pipeline` does. #2 asks the owner for an exception that covers #1 and #2 only (its task 7.5), and this plan asked for none. Design D1, its owner decisions, task 7.3 and the proposal's constitution check now hold the question, and the pull request asks it.

@@ -94,7 +94,7 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
 | 3.5 Static analysis | No linter is installed yet. Shell syntax is checked, and the JSON files parse |
 | 3.11 Definition of done, item 4 | The structure check does not exist yet. Its absence is recorded as a gap, with the change that adds it |
 | 5.3 Secrets | The new deny rules keep signing keys, environment files and the server that loads them out of reach. Private keys and the database's exports are ignored. No secret is read or printed |
-| 6.1–6.5 Git | Branch `feat/adopt-standard-1-2-0`, stacked on pull request #2; Conventional Commits; staging by explicit path; no rewrite of any branch and no force push; no merge without the owner's approval |
+| 6.1–6.5 Git | Branch `feat/adopt-standard-1-2-0`, stacked on pull request #2; Conventional Commits; staging by explicit path; no rewrite of any branch and no force push; no merge without the owner's approval. No CI aggregate exists before `ci-pipeline`, so the owner decides whether the local checks stand in for it here, as for #1 and #2 (task 7.3) |
 | 7.4 Artifact integrity | No canonical artifact moves. The link script's check passes |
 | 7.6 One project structure | The manifest declares the inherited structure for the owner's approval. Nothing is created outside what 1.2.0 allows |
 | 9 Versions | The `standard` field, the constitution copy and the docs move together. Each new rule is applied, or listed in the gap table for the owner's dated decision (design D12). The structure check's lists come with the change that adds the check |

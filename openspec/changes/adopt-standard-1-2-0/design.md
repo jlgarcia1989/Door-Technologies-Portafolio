@@ -64,6 +64,7 @@
   - The review of task 6.4 tested the recipe in a scratch repository, case by case: the preconditions, guard B's recovery, the way back and the patch-id options (the verification report, section 6.4).
 - **Every update of a parent reaches its children:** when a parent gets a commit (for example task 1.2, or the owner's approval of task 7.3), its child merges it. The grandchild then merges the child.
 - **CI:** `ci-pipeline` triggers its workflow on every pull request (its design, "Triggers"), so a stacked pull request is checked as soon as its branch holds the workflow.
+  - This pull request merges before `ci-pipeline` does, so the merge rule of `AGENTS.md`, section 8, which asks for the CI aggregate green, cannot hold for it. #2 asks the owner for a dated exception in which the local checks stand in for CI, for #1 and #2 (its task 7.5). This pull request asks that the exception cover it too (task 7.3; found in task 7.1).
 
 Alternatives considered:
 - **Rebase `feat/ci-pipeline` onto this branch, or a child onto `main` after a squash.** Rejected for two reasons. It needs a force push, which the 1.2.0 settings deny in every form (D4). It also changes the commit ids that the evidence of C1 and C2 records.
@@ -382,6 +383,7 @@ Article 9 asks a version move to apply each new rule or to record the owner's da
   - the wording of the exception for the standard's local copy (D2);
   - the amendments: the `path` of a root app and the root `scripts/` (D3), a stack row for a JavaScript server with a static front end (D3), the force-push wording of the constitution and the template (D4), and a check in the hook's install step that git runs hooks from the folder it copies to (D5);
   - the owner's part of the guarded merge: a parent's head holds `main`'s tip before its merge, and GitHub's "Update branch", "Resolve conflicts" and "Squash and merge" stay unused on a child until its guarded merge is pushed (D1);
+  - the merge rule: whether the exception asked in #2, in which the local checks stand in for the CI aggregate until `ci-pipeline` lands, also covers this pull request (D1);
   - where `structure-check`, `move-site-to-apps-landing`, `move-link-script-to-scripts-dev` and `legacy-documents` go in the queue (D3, D8);
   - gap 26 and SonarJS, and SonarQube for IDE in the VS Code window that Claude Code connects to: turn it off there, or accept the licence risk (D9);
   - the MCP servers, plugins and connectors that the sessions load: allow-list each one for the project, or deny it with an `mcp__…` rule (D4);
