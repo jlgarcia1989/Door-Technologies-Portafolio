@@ -386,3 +386,17 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
   - Its merge order states the owner's part of design D1, in bold, with the steps of the guarded merge.
   - Before the body was sent, `git diff --stat 353496d HEAD` over the pages, `server.js`, `js/`, `css/`, `components/`, `assets/`, the package files and the scripts in `scripts/` printed nothing, and `git ls-files` found no test file.
   - After this record is committed and pushed, the body's links are pinned to that commit.
+- **7.2** `feat/ci-pipeline` merged this branch at `eb8eb1a` with `git merge --no-ff`, after `git merge-tree --write-tree` predicted one conflict: `openspec/release-scope.json`, the only file that both branches changed since `353496d`.
+  - Both entries stay, in queue order: `cleanup-unused-files`, `adopt-standard-1-2-0`, `ci-pipeline`. The rest of the file equals both sides.
+  - Before the commit:
+    - the release scope parses and lists the three changes;
+    - `openspec validate --all --strict` gives 3 passed, 0 failed;
+    - `git ls-files -ci --exclude-standard` prints nothing;
+    - `text-files-check.cjs` finds 186 files and no problem;
+    - `npm test` passes: 110 tests, 0 failed.
+  - Merge commit `5acf68a` has parents `666cc92` and `eb8eb1a`. The push was a fast-forward, `666cc92..5acf68a`, and printed the hook's structure warning. `git ls-remote origin` gives the local commit. No branch was rewritten.
+  - Pull request #3 was retargeted to `feat/adopt-standard-1-2-0` through the REST API (HTTP 200). Its 31 files on GitHub equal `git diff --name-only feat/adopt-standard-1-2-0...feat/ci-pipeline`: 8 in its change folder, 21 in `tests/`, `package.json`, and its entry in the release scope.
+  - The bodies of #2 and #3 were read first, then updated (HTTP 200), and each read back equal to the body sent.
+    - #2's merge order now names #4 and #3, and says how each takes `main`.
+    - #3's merge order states the order, the plain merges from #4, the guarded merge after #4's squash, and the owner's part in bold. It also says that its plan's rebase goes with its next step (design D11), which its status names.
+  - The commit that records this reaches `feat/ci-pipeline` with that change's next merge of this branch.
