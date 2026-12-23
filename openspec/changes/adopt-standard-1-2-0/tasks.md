@@ -156,7 +156,7 @@ Each task names its verification. No behavior of the product changes, so no task
 ## 7. Delivery and the owner
 
 - [x] 7.1 Commit, push, and open the pull request against `fix/cleanup-unused-files`, as a draft with the owner's questions. Its merge order states the owner's part of design D1. Verify: the remote branch equals the local one; the pull request's base and draft state are right.
-- [ ] 7.2 Merge this branch into `feat/ci-pipeline` (design D1). The merge is real: in `openspec/release-scope.json`, keep both entries in queue order. Then push, retarget #3 to this branch, and update the merge-order sections of #2 and #3: the guarded merge, never a rebase, and the owner's part of design D1. Verify:
+- [x] 7.2 Merge this branch into `feat/ci-pipeline` (design D1). The merge is real: in `openspec/release-scope.json`, keep both entries in queue order. Then push, retarget #3 to this branch, and update the merge-order sections of #2 and #3: the guarded merge, never a rebase, and the owner's part of design D1. Verify:
   - the release scope parses and lists the three changes;
   - `openspec validate --all --strict` passes;
   - `git ls-files -ci --exclude-standard` prints nothing on `feat/ci-pipeline`;
