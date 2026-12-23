@@ -12,6 +12,17 @@ if (!repoRoot || !work) {
   throw new Error('usage: node mutation-check.cjs <repo root> <work folder>');
 }
 
+/**
+ * Whether `child` is `parent` itself or a path inside it.
+ * @param {string} parent
+ * @param {string} child
+ * @returns {boolean}
+ */
+function isInside(parent, child) {
+  const relative = path.relative(parent, child);
+  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+}
+
 /** [module, literal text to find (exactly once), replacement] */
 const MUTATIONS = [
   ['canaries', '/^canary_[a-z0-9_]+$/', '/^canary_/'],
@@ -133,8 +144,15 @@ let survivors = 0;
 const foldersBefore = new Set(fs.readdirSync(os.tmpdir()));
 const junction = path.join(work, 'node_modules');
 const only = process.argv[4];
-fs.rmSync(work, { recursive: true, force: true });
-fs.mkdirSync(work, { recursive: true });
+// The check removes the work folder at the end, so the folder must be new, outside the repository,
+// and must not hold it: the check never removes anything it did not create.
+if (isInside(repoRoot, work) || isInside(work, repoRoot)) {
+  throw new Error('the work folder must be outside the repository, and must not hold it');
+}
+if (fs.lstatSync(work, { throwIfNoEntry: false }) !== undefined) {
+  throw new Error('the work folder must not exist yet: the check creates it, and removes it at the end');
+}
+fs.mkdirSync(work);
 // The copy holds every file git tracks, as in the working copy: the tests read the pages, and the
 // server serves them. Only tracked files, so never .env; links are left out.
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: repoRoot, encoding: 'utf8' }).split('\0').filter(Boolean);

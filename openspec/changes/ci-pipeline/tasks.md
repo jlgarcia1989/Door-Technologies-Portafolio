@@ -74,7 +74,7 @@ The harness and the scripts have tooling tests, which prove the gates and carry 
     - The final mutation run caught 111 of 111, with a passing baseline run of each test file, in a work folder that holds every tracked file. It replaced the counts of the earlier runs: the self-review of the check found that a test stopped by its own timeout counts as cancelled, not failed, and that the earlier work folder lacked the pages.
     - The evidence of every part, the probes and the startup measurement are in the [verification report](reports/2026-12-22-verification.md), section 3.
 - [x] 3.2 Implement the harness in `tests/support/` (`test/support/` after task 2.2) until 3.1 passes. Set the startup limit from the measured starts (design D3). Verify: the run is green with the same counts; the measurement and the limit are in the verification report.
-- [ ] 3.3 Write the tests of the inventory first, then the collector (design D3, "Inventory"). The tests use a fixture repository built in a temporary folder, with:
+- [x] 3.3 Write the tests of the inventory first, then the collector (design D3, "Inventory"). The tests use a fixture repository built in a temporary folder, with:
   - a reference in each form: `href`, `src`, `url()`, `import`;
   - a letter-case mismatch;
   - a missing file;

@@ -96,3 +96,46 @@ The mutation runs, and one test stopped at its limit before the fix of the disco
 - `node --check` passes on each new script, and every new or changed file has LF line endings only.
 - The link check of `cleanup-unused-files`, run from its frozen copy against `353496d`: 6 changed documents, 4 relative links, 0 problems. It ran with an empty known-gap file. That change's file lists one gap, in `README.md`, which this change does not touch, so the check would report it as stale.
 - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 2 of 2.
+
+### 3.3: the inventory, test-first
+
+On 2026-12-23, `test/support/inventory.test.cjs` was written and run first, and it failed only on the missing module. Then `test/support/inventory.cjs`: 17 tests, 17 passed.
+
+- **Fixture:** each test builds a git repository in a new temporary folder, which `t.after` removes. Together, the tests hold:
+  - a reference in each form of the task: `href`, `src`, `url()` and `import`;
+  - the other forms of the ported collector: `srcset`, `content`, `poster`, `data-src`, `@import`, inline styles and scripts, file names in scripts, the sitemap's `<loc>` and the crawler rules' `Sitemap:`;
+  - a letter-case mismatch, a missing file, a file on disk that git does not track, and a stale entry in each owned list.
+- **What it returns:** `collectInventory({ repoRoot, owned })` returns:
+  - the files to request, each with its site path, its file and its sources;
+  - the known missing files and the strings that are not URLs, each with its owner;
+  - the templates of the run-time references, and the problems.
+  - Each list is sorted by code unit, so a run reads the same on every machine. Like the modules of tasks 3.1 and 3.2, it takes the repository root as an absolute path.
+- **Run-time references:** an entry fails when git does not track its path with that letter case. It goes stale once the inventory requests the path anyway, because the owned lists cover only what is not a plain file reference (design D3). The endpoint check of `cleanup-unused-files` listed four:
+  - the scan finds `/components/header.html` and `/components/footer.html` as file names in `js/component-loader.js`;
+  - it finds `/cv-print.html` and `/index.html` as pages;
+  - so this repository's list is empty.
+- **Mutation check:** `inventory-mutation-check.cjs` creates a new work folder outside the repository. It copies into it the inventory, its tests and the two harness modules they load.
+  - It runs the tests once without a mutation. Then it applies each of 63 literal mutations to `inventory.cjs`, one at a time; each text must occur exactly once.
+  - A mutant is caught when its run exits with a code other than 0, with a failed or cancelled test.
+  - The final run, at 17:45: the baseline passed 17 of 17, and 63 of 63 mutations were caught, in 254 s. The work folder was removed.
+- **Parity with the endpoint check of `cleanup-unused-files`:** run on this repository with that check's owned lists, the collector lists 30 files and no problem. The check's evidence, `endpoint-after.json`, ran at `972c3f5` and requested 39 paths with GET:
+  - 30 of them are exactly the collector's 30 files.
+  - The other 9 are the route `/api/emailjs-config`, the known missing `/assets/og-image.png`, and the 7 files that `cleanup-unused-files` deleted. The check requested those 7 to prove they were gone: each answered the `index.html` fallback, with the SHA-256 of `/index.html`.
+  - The known missing file has the same 8 sources, and the string that is not a URL has the same source. Neither run found a template.
+  - No page, fragment, module, stylesheet, sitemap or crawler file changed since `972c3f5`. The files that did (`.editorconfig`, `.gitignore`, `AGENTS.md`, `README.md`, `package.json` and `project-structure.json`) are neither scanned nor referenced.
+  - The probes ran from the session's scratch folder, and none of them is kept.
+- **Suite:** `npm test`: 127 tests, 127 passed, 0 failed, 0 cancelled, 0 skipped, in about 5 s. The 110 earlier tests keep the names they had after task 2.2, and the 17 new ones are the inventory's.
+- **Leftovers:** no `inventory-` folder remains, and each work folder was removed.
+  - The system's temporary folder held the same entries before and after the suite and the guard tests.
+  - During the mutation run, one empty file named after a GUID appeared there. Ten files of that kind were already there from earlier in the day, and nothing in the tests creates one, so it was left in place.
+- **Found by self-review, and fixed:**
+  - The first green run passed every test at once, so the tests became stricter before the mutation check. They now cover: whole comparisons of the base site's files, an outside template that must stay out of the run-time list, the bare origin, upper-case attributes, `%20` decoding, a query in a script string, and orders where the insertion order differs from the sorted order.
+  - Both mutation checks removed the folder named as their work folder before they started, without checking it. A wrong second argument, such as `.` or the repository's parent folder, would have deleted that folder.
+    - Both now refuse a folder that exists, one inside the repository and one that holds it, and create the work folder themselves. The new check also removes it when it stops early.
+    - Run against a fake repository in the scratch folder, each refusal left the existing folders and their files in place. A failing baseline removed the work folder and exited with code 2.
+  - `mutation-check.cjs`, of tasks 3.1 and 3.2, changed only in that guard. Its mutations and its counting are unchanged, and it still names `tests/support/`, so it still describes the run recorded above.
+- **Editor diagnostics:** after edits to `test/support/inventory.cjs` and to both mutation checks, diagnostics of SonarQube for IDE reached the agent again, as the development guide records under gap 26. Nothing was changed for them.
+- **Checks before the commit:**
+  - `node --check` passes on the four scripts.
+  - Each new or changed file has LF line endings only, no tab and no trailing space, and `git check-ignore --no-index` matches none of them.
+  - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 3 of 3.
