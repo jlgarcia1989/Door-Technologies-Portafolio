@@ -1,12 +1,13 @@
 # Verification report: ci-pipeline
 
-The evidence for each task of [tasks.md](../tasks.md) done so far, in task order. The commands ran on 2026-12-22 in Git Bash on Windows 11, with Node.js 26.15.1, npm 11.21.3, Git 2.56.1 and OpenSpec 2.0.0. The mutation check of section 3 sits next to this file, as `mutation-check.cjs`.
+The evidence for each task of [tasks.md](../tasks.md) done so far, in task order. The commands ran on 2026-12-22, except where a task gives another date, in Git Bash on Windows 11, with Node.js 26.15.1, npm 11.21.3, Git 2.56.1 and OpenSpec 2.0.0. The mutation check of section 3 sits next to this file, as `mutation-check.cjs`.
 
 ## 0. Setup
 
 - **0.1** `git branch --show-current` prints `feat/ci-pipeline`, and `git merge-base --is-ancestor 353496d HEAD` exits 0.
 - **0.2** The owner approved the Phase 2 queue, which names this change second, on 2026-12-22, in the session that planned the adoption. Pull request #3 states the date and how the approval was given, and lists gitleaks, actionlint and the split of the browser suite for the owner's approval.
 - **0.3** `openspec/release-scope.json` parses as JSON and holds `{ "change": "ci-pipeline", "scope": "in" }`.
+- **0.4** On 2026-12-23, the body of pull request #3 was updated through the REST API and read back: HTTP 200 both times, and the body read back equals the body sent. It holds the seven questions of the task, in its order. Their answers are task 18.1.
 
 ## 1. Design review before code
 
@@ -15,6 +16,12 @@ The evidence for each task of [tasks.md](../tasks.md) done so far, in task order
 ## 2. Test command
 
 - **2.1** Before any test existed, `npm test` reported `tests 0` and exited 0, and `npm ls --omit=dev --depth=0` listed `axios@1.15.2`, `cors@2.8.6`, `dotenv@17.4.2` and `express@5.2.1`, as before. Task 3.2 added two flags to the script, `--test-force-exit` and `--require ./tests/support/loads-guard.cjs` (design D3). No package was added.
+- **2.2** On 2026-12-23, `git mv tests test` moved the 21 files, and `git status` lists them as renames. Only the loads guard's test changed besides its path: its allowed URLs name `test/` and `scripts/quality/`.
+  - `npm test` ran before and after the move: 110 tests, 110 passed, 0 failed, 0 cancelled, 0 skipped, both times, with the same test names. The test that fails without the `--require` flag passed, so the new path of the preload loads.
+  - The search of the task prints nothing outside `openspec/changes` and `.agents`. Inside `openspec/changes`, the old paths appear only in records: the mapping tables and review rows of both designs, tasks 2.1, 2.2 and 3.2, and the evidence in `reports/`, this report and `mutation-check.cjs` included.
+  - `project-structure.json` parses and holds 24 exceptions, in order, each with its seven fields. The exception `test` has the rule `section 2`, the change `move-site-to-apps-landing`, and empty `source`, `approvedBy` and `approvedOn`. Its `rule` says that the approval waits for this pull request too. Every exception's path exists.
+  - `git check-ignore --no-index` matches none of the 21 files.
+  - The development guide still counts 23 exceptions; task 17.1 sets the final count.
 
 ## 3. Server harness
 

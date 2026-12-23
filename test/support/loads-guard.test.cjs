@@ -37,8 +37,8 @@ test('the guard refuses dotenv, wherever it is installed', () => {
 test('the guard allows everything else', () => {
   const allowed = [
     urlOf('node_modules', 'axios', 'dist', 'node', 'axios.cjs'),
-    urlOf('tests', 'support', 'server-process.cjs'),
-    urlOf('scripts', 'qa', 'trace', 'trace-check.mjs'),
+    urlOf('test', 'support', 'server-process.cjs'),
+    urlOf('scripts', 'quality', 'trace', 'trace-check.mjs'),
     urlOf('js', 'server-like.js'),
     urlOf('node_modules', 'dotenv-expand', 'lib', 'main.js'),
     'node:fs',

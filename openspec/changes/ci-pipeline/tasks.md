@@ -18,7 +18,7 @@ The harness and the scripts have tooling tests, which prove the gates and carry 
 - [x] 0.1 Branch `feat/ci-pipeline` exists and was created before the artifacts. It starts from `fix/cleanup-unused-files` at `353496d`, not from `main`, because pull requests #1 and #2 wait for the owner (design, Migration Plan). Verify: `git branch --show-current`, and `git merge-base --is-ancestor 353496d HEAD` exits 0.
 - [x] 0.2 The owner's approval of the plan is recorded: a go-ahead on the Phase 2 queue that names this change (constitution 2.5), given on 2026-12-22 when the owner approved the adoption plan. The owner reviews this plan in its pull request before the merge. The new CI tools (gitleaks and actionlint, design D11) and the split of the browser suite (design D1) are listed there for the owner's approval. Verify: this task and the pull request state the date and how the approval was given.
 - [x] 0.3 `openspec/release-scope.json` classifies `ci-pipeline` as `in`. Verify: the file parses as JSON, and the entry names the change.
-- [ ] 0.4 The pull request asks the owner:
+- [x] 0.4 The pull request asks the owner:
   1. which Node.js version Render runs and where it comes from (a `NODE_VERSION` variable in Render, or Render's default), whether Render's build runs `npm test`, and approval of `.nvmrc` with that version (design D10);
   2. the name of the browser suite, and its place in the queue, before `secure-airtable-proxy` is planned (design D1);
   3. approval of the future list of critical modules, starting with `server.js` (design D4);
@@ -38,7 +38,7 @@ The harness and the scripts have tooling tests, which prove the gates and carry 
 ## 2. Test command
 
 - [x] 2.1 Add `test` to the scripts of `package.json`, with explicit globs for the test files (`tests/**/*.test.cjs` and `scripts/**/*.test.mjs`), before any test exists, so every red and green run uses the command CI uses. No package is added. `test:coverage` comes with the coverage scope (task 6.1), so that its include globs have one source. Verify: `npm test` runs and reports no test; `npm ls --omit=dev` lists the same packages as before. Found on the way: a glob that matches nothing passes with 0 tests, so task 6.1 adds a guard. Found in task 3.2: a test that fails while a server runs leaves the IPC channel open, and the test process never ends. `--test-force-exit` ends it when its tests are done, which also disconnects every server, and the preload stops it cleanly. The probe of 2026-12-22 showed a run with an open handle end in 1 s with the flag, and still running after 8 s without it. `test:coverage` (task 6.1) takes the same flag, and the same `--require ./tests/support/loads-guard.cjs`, which gives every test process the loads guard (design D3). Task 2.2 moves these paths to `test/`.
-- [ ] 2.2 Move the tests to the paths of standard 1.2.0 before the next task (design D13). The plan update of 2026-12-23 added this task, after 3.2:
+- [x] 2.2 Move the tests to the paths of standard 1.2.0 before the next task (design D13). The plan update of 2026-12-23 added this task, after 3.2:
   - `git mv tests test`, so the 21 files keep their history;
   - in `package.json`, the `test` script's glob becomes `test/**/*.test.cjs`, and its preload `./test/support/loads-guard.cjs`;
   - every other consumer of an old path follows; today `git grep` finds two, in `loads-guard.test.cjs`: `tests` and `scripts/qa`, which becomes `scripts/quality`;
