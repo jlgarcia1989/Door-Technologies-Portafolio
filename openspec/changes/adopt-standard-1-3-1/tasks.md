@@ -61,7 +61,7 @@ The change is documentation only (proposal; design, Context), so its steps have 
 - [x] 3.7 The base standards name the linters and the static security analyzer instead of "its Sonar rules", and state C5.8 whole; the frontend standards' known gap on `js/main.js` names ESLint's core rule `no-new` (design D6). Verify: `git grep -n -i sonar -- docs/standards/base-standards.md docs/standards/frontend-standards.md` prints nothing.
 - [x] 3.8 The gate lines of `ai-specs/agents/backend-developer.md` and `ai-specs/agents/frontend-developer.md` point to the static gates of Step N+1b of the mandatory task steps (design D10). Verify: each line names Step N+1b, and `bash scripts/link-agent-artifacts.sh --check` passes.
 - [x] 3.9 The guide's OpenSpec pin reads the licence file again at a major version or a licence change (design D3), and its section on MCP servers names the editor connection's two diagnostics tools, with the owner's decision on a deny rule (design D4). Verify: both texts are in the guide, and the link check of task 4.5 passes.
-- [ ] 3.10 The guide's section "The guarded merge", and its open question on the owner's part: the owner's part adds the retarget of each child to `main` before its parent merges, by the agent through the API when the owner asks, or by the owner in GitHub (constitution 6.5; design D1). Verify: the section and the open question name the retarget, the section names the article, and the link check of task 4.5 passes.
+- [x] 3.10 The guide's section "The guarded merge", and its open question on the owner's part: the owner's part adds the retarget of each child to `main` before its parent merges, by the agent through the API when the owner asks, or by the owner in GitHub (constitution 6.5; design D1). Verify: the section and the open question name the retarget, the section names the article, and the link check of task 4.5 passes.
 
 ## 4. Verification (Steps N to N+5)
 
@@ -81,7 +81,7 @@ The change is documentation only (proposal; design, Context), so its steps have 
   Verify: every line of the first is a dated record, a package version in the lockfile, or the name of the change `adopt-standard-1-2-0`; every match of the second is of design D3's second kind; the report sorts them.
 - [x] 4.5 The link check: `cleanup-unused-files`'s `reports/link-check.cjs` over the Markdown files that differ from `325489c`, staged by path first. Verify: 0 problems.
 - [x] 4.6 Specialist audit of the diff (Step N+1b, item 6): `software-architect`, `application-security`, and `devops-infrastructure` for the guide's CI and tool rows, each over `ce186c5...HEAD`, never from `325489c` (design D3, the reading rule). Each finding is checked, then folded into the plan before the files it changes. Verify: `design.md`, section "Review after code", lists each finding and what changed.
-- [ ] 4.7 `openspec-verify-change` over this change, reading the diff over `ce186c5...HEAD`. Verify: no critical issue is left open other than the tasks this plan puts after it (0.2, 0.5 and section 5), and each warning is fixed or listed with the change that owns it.
+- [x] 4.7 `openspec-verify-change` over this change, reading the diff over `ce186c5...HEAD`. Verify: no critical issue is left open other than the tasks this plan puts after it (0.2, 0.5 and section 5), and each warning is fixed or listed with the change that owns it.
 
 ## 5. Delivery and the owner
 
