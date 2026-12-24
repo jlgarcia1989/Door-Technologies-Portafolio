@@ -947,6 +947,107 @@ The seven test files that open tunnels passed 24 of 24 times, two runs at a time
 - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
 - No diagnostic of SonarQube for IDE arrived.
 
+### 9.2: a failed provider call stays an error
+
+Done on 2026-12-24, on top of 9.1 (`e967435`). `server.js` has a new function, `failureStatus`, and its three routes use it. It passes a provider's status on when that is 400 or higher, and gives 500 in any other case:
+
+| The provider | Before the upgrade | With the upgrade alone | Now |
+|---|---|---|---|
+| Answers with a status of 400 or higher | The same status | The same status | The same status |
+| The same, and its body breaks | 500 | The provider's status | The provider's status |
+| Answers 200, and its body breaks or cannot be read | 500 | **200** | 500 |
+| Answers from 300 to 399, with no address to follow | The same status | The same status | 500 |
+| Gives no answer | 500 | 500 | 500 |
+
+`docs/reference/api-spec.yml` says so for each route.
+
+#### Two more scenarios
+
+The plan had four scenarios. The requirement covers two more cases that no test saw: a provider that gives no answer, and an answer that is neither a success nor an error. With the four scenarios alone, two mutations of the correction lived: a limit of 399 in place of 400, and code that expects every failed call to have an answer. So the specification now has six scenarios, and the design, the proposal and the tasks say so.
+
+#### Test-first
+
+| Part | Module | Tests |
+|---|---|---|
+| An answer that is cut short | `test/support/provider-double.cjs` | 21 (1 new) |
+| What arrived of a broken answer | `test/support/tunnel-client.cjs` | Those of the double |
+| A dropped tunnel leaves no record | `test/support/tls-tunnels.cjs` | 7 (1 changed) |
+| The requests that the HTTP tests share | `test/support/api-requests.cjs` | 4 (new) |
+| The six scenarios | `test/provider-failures.test.cjs` | 6 (new) |
+
+- **Harness:** each new or changed test was seen red before its code. `provider-configuration.test.cjs` now takes its requests from `api-requests.cjs`, and its own copies are gone.
+- **Server:** on the upgraded packages with the uncorrected server, four of the six tests failed. Three got 200 where they expect 500, and one got 399. The other two passed, as design D2 says. With the correction, all six pass.
+
+#### The requests of the six scenarios
+
+| Request | The double | Status |
+|---|---|---|
+| `GET /api/airtable/Profile` | Answers 200, and closes the connection in the middle of the body | 500 |
+| `POST /api/airtable/Contact%20Form%20Submissions` | The same | 500 |
+| `POST /api/send-email` | The same | 500 |
+| Each of the three | Closes the connection without an answer | 500 |
+| Each of the three | Answers 400 | 400 |
+| Each of the three | Answers 399, with no address to follow | 500 |
+
+Each response held a JSON object with an `error` and nothing else, and each request made its call to the double.
+
+#### A record that a stopping server left
+
+`/api/send-email` calls EmailJS twice at once. When one call fails, the server answers, and the test can stop it while the other call still opens its tunnel. The double recorded that as a tunnel without TLS, and such a record fails the test. A client that only drops its connection sent nothing, so it leaves no record now (design D3).
+
+#### The server before and after, again
+
+The comparison of 9.1 ran again with the corrected server: 3,372 requests in each mode, with the same 3,689 provider calls as with the upgrade alone. Against the old packages, 3,189 answers are equal and 183 are different. Both modes give the same figures, and each difference has a known reason:
+
+| Requests | Before | After | Reason |
+|---|---|---|---|
+| 88 | The provider's status, from 300 to 399 | 500 | The provider sent no address to follow, or axios gave up following them. For the pages both are failures |
+| 20 | 500, with an error text | The provider's status, with the same text | An error status whose body broke |
+| 8 | 200, with the broken bytes as a text | 500, with an error text | A body in zstd that breaks or cannot be read, which axios did not read before |
+| 40 | The compressed bytes, as a text | The content | As in 9.1 |
+
+The other 27 are those of 9.1: the 9 bodies in zstd that a client sends, the 16 requests with an unusual `Content-Type`, and the 2 with a warning that is gone from the log.
+
+The 56 broken answers that gave 200 with the upgrade alone give 500 again, as before it. In each mode the server logged 841 failed provider calls, and none of them answered with a status under 400. With the upgrade alone they were 152, and with the old packages 88.
+
+#### The mutations
+
+- **The correction:** 23 of 23 mutants are killed. They change its limit, its two results and the reading of the status. In each route they bring the old expression back, fix the status, or rename the `error` of the body.
+- **The harness:** 111 of 111 mutants of the four modules that this task adds or changes are killed.
+- No server reached its start limit during these runs, so no mutant died because the machine was slow. The script is not kept.
+- **The list of 5.4:** 25 of 25 mutations of `server.js`, and the 36 of the harness that still apply, make their tests fail.
+
+#### Repeated runs, and nothing outside
+
+- The six test files that this task adds or changes passed 10 of 10 times, two runs at a time.
+- The 189 tests of `test/` ran with every connection to another machine refused. They made 208 connections to this machine and tried none to another. The control tried one.
+
+#### Limits
+
+- The double can cut an answer short, but it sends no body that cannot be read, such as one with broken compression. The comparison covers that case, and the suites do not. For `server.js` both are the same: an error that holds the provider's status.
+- An answer that breaks does not say whether EmailJS sent the message. The client gets an error, as it did before the upgrade.
+- The limits of 9.1 on production's version of Node.js and on the direct path to the providers hold here too.
+
+#### Measurement
+
+| Project | Lines | Branches |
+|---|---|---|
+| `landing` | 58.89 % (182 of 309) | 88.37 % (38 of 43) |
+| `tooling` | 99.31 % (3785 of 3811) | 98.39 % (1896 of 1927) |
+
+- Compared with `origin/feat/adopt-standard-1-3-1`, the tests run 7 of the 7 changed lines of the app and 4 of their 4 branches. The tooling's changed code reaches the figures of the table, over the minimums of 90 % and 80 %. No unmeasured code changed.
+- The check still fails only on the missing `coverage-floors.json` (task 11.6).
+
+#### Checks before the commit
+
+- `npm test`: 1,048 tests, 1,048 passed, 0 failed, 0 cancelled, 0 skipped. There were 1,037 after 9.1.
+- The trace check covers 3 of 3 requirements and 12 of 12 scenarios. It fails only on the missing `trace-floors.json` (task 11.6).
+- The link check passes: 78 documents, 169 links to the repository, 42 of them to a heading or an id.
+- The 16 changed or new files, this report included, have LF line endings only, one final newline, no byte-order mark, no tab, no trailing space, no provider id and no prefixed rule key. Each script parses, and `git check-ignore --no-index` matches none of them.
+  - In `server.js` that holds for the 14 lines that this task adds or changes. It does not touch the older lines: two hold the hard-coded base id, which `secure-airtable-proxy` owns, and six end with a space.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
+- No diagnostic of SonarQube for IDE arrived.
+
 ## 11. Workflow and repository files
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.

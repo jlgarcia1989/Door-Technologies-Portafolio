@@ -31,6 +31,7 @@ const HIGHEST_STATUS = 599;
  * @typedef {object} ProviderAnswer
  * @property {number} status the status, from 200 to 599
  * @property {string | object} body a string is sent as text, anything else as JSON
+ * @property {boolean} [cutShort] sends half of the body, and then closes the connection; false by default
  */
 
 /**
@@ -74,7 +75,7 @@ function providerOf(url) {
  * @param {ProviderAnswer} answer
  * @returns {void}
  */
-function assertAnswer(provider, { status, body }) {
+function assertAnswer(provider, { status, body, cutShort = false }) {
   if (typeof provider !== 'string' || !Object.hasOwn(PROVIDER_ENDPOINTS, provider)) {
     throw new Error(`${String(provider)} is not a provider of the double: use airtable or emailjs`);
   }
@@ -83,6 +84,9 @@ function assertAnswer(provider, { status, body }) {
   }
   if (typeof body !== 'string' && (typeof body !== 'object' || body === null)) {
     throw new Error('the answer body must be a string or a JSON object or array');
+  }
+  if (typeof cutShort !== 'boolean' || (cutShort && body === '')) {
+    throw new Error('an answer is cut short or not, with true or false, and an empty body cannot be cut short');
   }
 }
 
@@ -159,11 +163,15 @@ async function startProviderDouble() {
       return;
     }
     const isText = typeof answer.body === 'string';
-    const payload = isText ? String(answer.body) : JSON.stringify(answer.body);
+    const payload = Buffer.from(isText ? String(answer.body) : JSON.stringify(answer.body));
     response.writeHead(answer.status, {
       'content-type': isText ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8',
-      'content-length': Buffer.byteLength(payload),
+      'content-length': payload.length,
     });
+    if (answer.cutShort) {
+      response.write(payload.subarray(0, Math.floor(payload.length / 2)), () => request.socket.destroy());
+      return;
+    }
     response.end(payload);
   };
 
@@ -236,7 +244,7 @@ async function startProviderDouble() {
     },
     answer(provider, answer) {
       assertAnswer(provider, answer);
-      answers.set(provider, { status: answer.status, body: answer.body });
+      answers.set(provider, { status: answer.status, body: answer.body, cutShort: answer.cutShort });
     },
     refuseProviderCalls() {
       refuseProviders = true;

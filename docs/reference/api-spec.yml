@@ -65,18 +65,19 @@ paths:
         '500':
           description: >-
             `AIRTABLE_API_KEY` is not set ("Airtable API Key not configured
-            on the server."), or the request to Airtable failed without a
-            response or with status 500 ("Failed to fetch data from
-            Airtable").
+            on the server."), or the request to Airtable failed ("Failed to
+            fetch data from Airtable") without a response, with status 500,
+            or with a status under 400, for example because the answer broke
+            before its end.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         default:
           description: >-
-            Airtable answered with another error status. Current behavior:
-            the server answers with Airtable's status code and the message
-            "Failed to fetch data from Airtable".
+            Airtable answered with another status of 400 or higher. Current
+            behavior: the server answers with Airtable's status code and the
+            message "Failed to fetch data from Airtable".
           content:
             application/json:
               schema:
@@ -112,17 +113,18 @@ paths:
         '500':
           description: >-
             `AIRTABLE_API_KEY` is not set, or the request to Airtable failed
-            without a response or with status 500 ("Failed to post data to
-            Airtable").
+            ("Failed to post data to Airtable") without a response, with
+            status 500, or with a status under 400, for example because the
+            answer broke before its end.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         default:
           description: >-
-            Airtable answered with another error status. Current behavior:
-            the server answers with Airtable's status code and the message
-            "Failed to post data to Airtable".
+            Airtable answered with another status of 400 or higher. Current
+            behavior: the server answers with Airtable's status code and the
+            message "Failed to post data to Airtable".
           content:
             application/json:
               schema:
@@ -174,19 +176,20 @@ paths:
           description: >-
             `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID` or
             `EMAILJS_PUBLIC_KEY` is not set ("EmailJS keys not configured on
-            the server."), or a request to EmailJS failed without a response
-            or with status 500. Current behavior: a request without a JSON
-            body, or with a `from_name` that is not a string, also gets 500,
-            with the JavaScript error message in `error`.
+            the server."), or a request to EmailJS failed without a response,
+            with status 500, or with a status under 400, for example because
+            the answer broke before its end. Current behavior: a request
+            without a JSON body, or with a `from_name` that is not a string,
+            also gets 500, with the JavaScript error message in `error`.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         default:
           description: >-
-            EmailJS answered with another error status. Current behavior:
-            the server answers with EmailJS's status code and passes its
-            error body (text or JSON) in `error`.
+            EmailJS answered with another status of 400 or higher. Current
+            behavior: the server answers with EmailJS's status code and
+            passes its error body (text or JSON) in `error`.
           content:
             application/json:
               schema:

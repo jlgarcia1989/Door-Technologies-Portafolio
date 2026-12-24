@@ -68,9 +68,9 @@
     - They characterize behavior that already holds, so their red runs come from single mutations of `server.js` too, among them a wrong Airtable host, a missing `Authorization` header and a missing `accessToken`. Each mutation must make its own scenario fail.
   - The mutations run on temporary copies of the repository's files, which `reports/http-mutation-check.cjs` makes and removes. So no run changes the working copy.
   - The backend standards' row "`harden-contact-email` owns the requirement" changes to say that this change adds it. C3 and C4 modify the requirements when they change the routes.
-- **The upgrades of D7 bring a second capability,** `provider-failures`, with one requirement, **A failed provider call is answered as an error**, and four scenarios.
-  - The tests of the three broken answers are red on the upgraded packages before `server.js` is corrected.
-  - The fourth scenario, a provider's own error status, holds there too, so its red run is a mutation of the correction.
+- **The upgrades of D7 bring a second capability,** `provider-failures`, with one requirement, **A failed provider call is answered as an error**, and six scenarios.
+  - Four of their tests are red on the upgraded packages before `server.js` is corrected: those of the three broken answers, and that of an answer that is neither a success nor an error.
+  - The other two scenarios, a provider's own error status and a provider that gives no answer, hold there too, so their red runs are mutations of the correction.
 - **Why now, although `cleanup-unused-files` declared no spec** (its design D1 left the requirement to C4):
   - Constitution 3.3: an untagged test is tagged in the same change, and the trace check fails on a tag that names no requirement. So the requirements must exist when their tests do.
   - The upgrades of D7 move axios across seven minor versions, on the path that every Airtable read and every e-mail takes. A suite that never runs axios cannot prove them (constitution 5.8).
@@ -113,6 +113,7 @@
   - It accepts a tunnel only to port 443 of the two provider hosts and of `positive-control.invalid`. It ends the TLS itself, with the certificate described below, so it reads each request.
   - It answers only a request in a tunnel whose absolute URL is on `https://api.airtable.com/v0/` or is `https://api.emailjs.com/api/v1.0/email/send`, with the status and JSON body the test sets. It records the method, the URL, the headers and the body.
   - It refuses and records everything else: a tunnel to another host, a tunnel without TLS, a request outside a tunnel, another path, or a `Host` header that names another host. Any such record fails the test.
+  - A client that only drops its connection leaves no record. The server does that when it stops while a call is open, such as the call of the second e-mail after the first one failed.
   - A refused tunnel gets the status 502. When a proxy only closes the connection, axios's own proxy code never settles the request (probe of 2026-12-24).
   - A test can also make it refuse the provider calls, to drive the refused-connection branch, or cut an answer short: it sends half of the body, and then closes the connection.
   - It never forwards anything. The process holds only canary values, so even a call that escaped the double could not read or send anything real. The positive control and the preconditions keep calls from escaping.
@@ -246,7 +247,7 @@
   - percentages below `scripts/quality/trace/trace-floors.json`.
 - **Percentages:** cut to two decimals and never rounded up, so 100 % means every one. With nothing in scope, the coverage is 100 %.
 - **Reports:** `artifacts/trace/<date>.md` and `.json` (ignored, D13) and the job summary.
-- **Floors:** the first run measures three requirements and ten scenarios, so both floors start at 100 %.
+- **Floors:** the first run measures three requirements and twelve scenarios, so both floors start at 100 %.
 - **Tooling tests:** the tests of the harness and of the scripts prove the gates, not product behavior. They carry no tag and do not count toward traceability. Constitution 3.3 binds scenarios to tests, and the standard's QA rules, section 7.9, ask the tools to have tests of their own.
 - **Not now:**
   - Release mode, which needs test results for the build under release, comes with the release gate.

@@ -52,16 +52,17 @@ function openTunnel(proxyUrl, authority) {
 /**
  * @param {http.RequestOptions} options
  * @param {string | Buffer} [body]
- * @returns {Promise<ProxiedResponse>}
+ * @returns {Promise<ProxiedResponse>} rejects when the response breaks, with what arrived as `received` of the error
  */
 function exchange(options, body) {
   return new Promise((resolve, reject) => {
     const request = http.request(options, (response) => {
       /** @type {Buffer[]} */
       const chunks = [];
+      const received = () => ({ status: response.statusCode, headers: response.headers, body: Buffer.concat(chunks) });
       response.on('data', (chunk) => chunks.push(chunk));
-      response.on('end', () => resolve({ status: response.statusCode, headers: response.headers, body: Buffer.concat(chunks) }));
-      response.on('error', reject);
+      response.on('end', () => resolve(received()));
+      response.on('error', (error) => reject(Object.assign(error, { received: received() })));
     });
     request.on('error', reject);
     request.end(body);

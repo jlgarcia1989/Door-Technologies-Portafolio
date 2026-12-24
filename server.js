@@ -14,6 +14,17 @@ app.use(express.json());
 // Serve static files from the root directory (Vanilla JS, HTML, CSS)
 app.use(express.static(path.join(__dirname, '')));
 
+/**
+ * Chooses the status that a client gets when a call to a provider failed. A provider's answer can
+ * break after its status 200, and the client must not take that failure for a success.
+ * @param {{ response?: { status: number } }} error what axios threw, with no response if none began
+ * @returns {number} the provider's status if it is an error, and 500 in any other case
+ */
+function failureStatus(error) {
+    const status = error.response?.status;
+    return status >= 400 ? status : 500;
+}
+
 // API Proxy for Airtable (Protects the API Key)
 app.get('/api/airtable/:tableId', async (req, res) => {
     try {
@@ -34,7 +45,7 @@ app.get('/api/airtable/:tableId', async (req, res) => {
         res.json(response.data);
     } catch (error) {
         console.error("Airtable Proxy Error:", error.response?.data || error.message);
-        res.status(error.response?.status || 500).json({ error: "Failed to fetch data from Airtable" });
+        res.status(failureStatus(error)).json({ error: "Failed to fetch data from Airtable" });
     }
 });
 
@@ -59,7 +70,7 @@ app.post('/api/airtable/:tableId', async (req, res) => {
         res.json(response.data);
     } catch (error) {
         console.error("Airtable Proxy POST Error:", error.response?.data || error.message);
-        res.status(error.response?.status || 500).json({ error: "Failed to post data to Airtable" });
+        res.status(failureStatus(error)).json({ error: "Failed to post data to Airtable" });
     }
 });
 
@@ -199,7 +210,7 @@ app.post('/api/send-email', async (req, res) => {
     } catch (error) {
         const errMsg = error.response?.data || error.message;
         console.error('[EmailJS Proxy Error]:', errMsg);
-        res.status(error.response?.status || 500).json({ error: errMsg });
+        res.status(failureStatus(error)).json({ error: errMsg });
     }
 });
 

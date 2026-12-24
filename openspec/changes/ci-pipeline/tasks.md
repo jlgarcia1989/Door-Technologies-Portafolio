@@ -19,7 +19,9 @@ Those of `provider-failures`:
   - `reading-a-table-when-the-answer-breaks`
   - `saving-a-record-when-the-answer-breaks`
   - `sending-a-contact-message-when-the-answer-breaks`
+  - `a-provider-gives-no-answer`
   - `a-provider-answers-with-an-error-status`
+  - `a-provider-answers-with-neither-a-success-nor-an-error`
 
 The harness and the scripts have tooling tests, which prove the gates and carry no tag (design D5). Live tools go under `scripts/` with their tests; evidence goes to this change's `reports/` folder (design D9).
 
@@ -192,8 +194,8 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - the new and changed tests of the harness are seen failing first, and a mutation check of the modules that change leaves no mutation alive;
   - `npm test` passes, including the outbound scenarios, and each mutation of `server.js` of 5.4 still makes its scenario fail;
   - the comparison of the server before and after the upgrade (design D7) shows no difference that the report does not explain.
-- [ ] 9.2 Keep a failed provider call an error (design D7), test-first. The comparison of 9.1 found that the upgrade needs it. First the double learns to cut an answer short (design D3); then the tests of the four scenarios of `provider-failures`, tagged; then `failureStatus` in `server.js`, and the statuses in `docs/reference/api-spec.yml`. Verify:
-  - the tests of the three broken answers are red on the upgraded packages before `server.js` changes, and all four are green after;
+- [x] 9.2 Keep a failed provider call an error (design D7), test-first. The comparison of 9.1 found that the upgrade needs it. First the double learns to cut an answer short (design D3); then the tests of the six scenarios of `provider-failures`, tagged; then `failureStatus` in `server.js`, and the statuses in `docs/reference/api-spec.yml`. Verify:
+  - the tests of the three broken answers and of the status 399 are red on the upgraded packages before `server.js` changes, and all six are green after;
   - each mutation of the correction fails a test, and so does each mutation of the harness modules that this task adds or changes;
   - the comparison of 9.1 runs again with the corrected server, and no failed provider call answers with a status under 400;
   - the API specification says which status a failed call gets.

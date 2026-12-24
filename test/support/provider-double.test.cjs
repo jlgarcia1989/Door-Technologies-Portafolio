@@ -99,6 +99,22 @@ test('the double answers with the status the test set, such as a provider error'
     assert.deepEqual(double.refused, []);
   }));
 
+test('the double can cut an answer short: half of the body, and then a closed connection', () =>
+  withDouble(async (double) => {
+    for (const [body, length, half] of /** @type {[string | object, string, string][]} */ ([['two halves', '10', 'two h'], [{ a: 1 }, '7', '{"a'], ['1', '1', '']])) {
+      double.answer('airtable', { status: 200, body, cutShort: true });
+      await assert.rejects(sendThroughProxy(double, { target: AIRTABLE_TABLE_URL }), (/** @type {any} */ error) => {
+        const { status, headers, body: received } = error.received;
+        assert.deepEqual([error.code, status, headers['content-length'], String(received)], ['ECONNRESET', 200, length, half]);
+        return true;
+      });
+    }
+    double.answer('airtable', { status: 200, body: 'two halves' });
+    assert.equal(String((await sendThroughProxy(double, { target: AIRTABLE_TABLE_URL })).body), 'two halves');
+    assert.equal(double.calls.length, 4);
+    assert.deepEqual(double.refused, []);
+  }));
+
 test('the double refuses and records every request that is not a provider call', () =>
   withDouble(async (double) => {
     double.answer('airtable', { status: 200, body: {} });
@@ -250,6 +266,11 @@ test('an answer must name a provider, a status from 200 to 599, and a text or JS
     for (const body of [undefined, null, 42, true]) {
       assert.throws(() => double.answer('airtable', { status: 200, body }), /body/, String(body));
     }
+    for (const cutShort of ['yes', 1, null]) {
+      assert.throws(() => double.answer('airtable', { status: 200, body: 'x', cutShort }), /cut short/, String(cutShort));
+    }
+    assert.throws(() => double.answer('airtable', { status: 200, body: '', cutShort: true }), /cut short/);
+    double.answer('airtable', { status: 200, body: '' });
   }));
 
 test('a double closes while clients hold a tunnel and a request, and its certificate goes with it', { timeout: 20000 }, async () => {

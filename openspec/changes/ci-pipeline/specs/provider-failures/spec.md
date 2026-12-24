@@ -23,7 +23,17 @@ When a call to Airtable or EmailJS fails, the server SHALL answer its client wit
 - **WHEN** a client sends `POST /api/send-email` with a name, an e-mail address and a message, and the test double answers with status 200 and closes the connection in the middle of the body
 - **THEN** the client receives status 500 and a JSON body that holds only an `error`
 
+#### Scenario: A provider gives no answer
+
+- **WHEN** a client sends a valid request to each API route, and the test double closes the connection without an answer
+- **THEN** the client receives status 500 and a JSON body that holds only an `error`
+
 #### Scenario: A provider answers with an error status
 
-- **WHEN** a client sends a valid request to each API route, and the test double answers with status 400
+- **WHEN** a client sends a valid request to each API route, and the test double answers with status 400, the lowest error status
 - **THEN** the client receives status 400 and a JSON body that holds only an `error`
+
+#### Scenario: A provider answers with neither a success nor an error
+
+- **WHEN** a client sends a valid request to each API route, and the test double answers with status 399, the highest one under 400, and gives no other address
+- **THEN** the client receives status 500 and a JSON body that holds only an `error`

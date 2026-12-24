@@ -49,7 +49,12 @@ function acceptTunnels(server, { hosts, key, certificate, onRefusal }) {
       tunnelHosts.set(connection, host);
       server.emit('connection', connection);
     });
-    end.on('tlsClientError', () => onRefusal('no TLS in the tunnel', `${host}:${HTTPS_PORT}`));
+    end.on('tlsClientError', (error) => {
+      // A client that only drops its connection, as a server does when it stops, sent nothing.
+      if (error.code !== 'ECONNRESET') {
+        onRefusal('no TLS in the tunnel', `${host}:${HTTPS_PORT}`);
+      }
+    });
     return end;
   };
   const ends = new Map(hosts.map((host) => [`${host}:${HTTPS_PORT}`, makeEnd(host)]));

@@ -7,18 +7,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const {
+  PROFILE, SUBMISSIONS, SEND_EMAIL, RECORDS, SUBMISSION, MESSAGE,
+  postText, post, READ_TABLE, SAVE_RECORD, SEND_MESSAGE, VALID_REQUESTS, expectStatus,
+} = require('./support/api-requests.cjs');
 const { PROVIDER_VARIABLES } = require('./support/canaries.cjs');
 const { collectInventory } = require('./support/inventory.cjs');
 const { describeResponse } = require('./support/request-helper.cjs');
 const { startSite } = require('./support/site-under-test.cjs');
 
-/** @typedef {import('./support/request-helper.cjs').RequestOptions} RequestOptions */
 /** @typedef {import('./support/site-under-test.cjs').Site} Site */
 
 const LIMITS = { timeout: 60000 };
-const PROFILE = '/api/airtable/Profile';
-const SUBMISSIONS = '/api/airtable/Contact%20Form%20Submissions';
-const SEND_EMAIL = '/api/send-email';
 const FORMER_CONFIGURATION = '/api/emailjs-config';
 const UNKNOWN_API_PATH = '/api/unknown';
 /** The largest body that the server's JSON parser takes: Express's default. */
@@ -32,37 +32,6 @@ const OWNED_REFERENCES = {
   notUrls: { '/Julian_Garcia_CV_Premium.pdf': 'the name that js/cv-generator.js gives to the downloaded PDF' },
   runtimeReferences: {},
 };
-
-const RECORDS = { records: [{ id: 'rec1', createdTime: '2026-01-02T03:04:05.000Z', fields: { Name: 'Ana Pérez' } }] };
-const SUBMISSION = { records: [{ fields: { Name: 'Ana Pérez', Email: 'ana@example.com', Message: 'Hola, me interesa conversar.' } }] };
-const MESSAGE = { from_name: 'Ana Pérez', from_email: 'ana@example.com', message: 'Hola, me interesa conversar.' };
-
-/** @param {string} body @returns {RequestOptions} a POST that declares a JSON body, valid or not */
-const postText = (body) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body });
-/** @param {unknown} value @returns {RequestOptions} */
-const post = (value) => postText(JSON.stringify(value));
-
-/** @type {[string, RequestOptions][]} a valid request for each API route, and for each method that it takes */
-const VALID_REQUESTS = [
-  [PROFILE, {}],
-  [PROFILE, { method: 'HEAD' }],
-  [SUBMISSIONS, post(SUBMISSION)],
-  [SEND_EMAIL, post(MESSAGE)],
-];
-
-/**
- * Sends requests one by one. Their status shows which branch of the server answered.
- * @param {Site} site
- * @param {number} status the status that every response must have
- * @param {[string, RequestOptions][]} requests
- * @returns {Promise<void>}
- */
-async function expectStatus(site, status, requests) {
-  for (const [reference, options] of requests) {
-    const response = await site.send(reference, options);
-    assert.equal(response.status, status, `expected ${status}: ${describeResponse(options.method ?? 'GET', reference, response)}`);
-  }
-}
 
 /**
  * Requests every page of the site and every file that the pages reference.
@@ -160,8 +129,7 @@ function expectNoValueOfTheOtherProvider(site) {
 test('a table is read from the configured base with the API key', LIMITS, async (t) => {
   const site = await startSite(t, { apiPaths: [PROFILE] });
   site.double.answer('airtable', { status: 200, body: RECORDS });
-  const { status, body } = await site.send(PROFILE);
-  assert.equal(status, 200);
+  const [{ body }] = await expectStatus(site, 200, [READ_TABLE]);
   assert.deepEqual(JSON.parse(String(body)), RECORDS);
 
   const { AIRTABLE_BASE_ID, AIRTABLE_API_KEY } = site.canaries;
@@ -175,8 +143,7 @@ test('a table is read from the configured base with the API key', LIMITS, async 
 test('a record is saved in the configured base with the API key', LIMITS, async (t) => {
   const site = await startSite(t, { apiPaths: [SUBMISSIONS] });
   site.double.answer('airtable', { status: 200, body: RECORDS });
-  const { status, body } = await site.send(SUBMISSIONS, post(SUBMISSION));
-  assert.equal(status, 200);
+  const [{ body }] = await expectStatus(site, 200, [SAVE_RECORD]);
   assert.deepEqual(JSON.parse(String(body)), RECORDS);
 
   const { AIRTABLE_BASE_ID, AIRTABLE_API_KEY } = site.canaries;
@@ -193,8 +160,7 @@ test('a record is saved in the configured base with the API key', LIMITS, async 
 test('a contact message becomes two e-mails with the EmailJS values, one for each template', LIMITS, async (t) => {
   const site = await startSite(t, { apiPaths: [SEND_EMAIL] });
   site.double.answer('emailjs', { status: 200, body: 'OK' });
-  const { status, body } = await site.send(SEND_EMAIL, post(MESSAGE));
-  assert.equal(status, 200);
+  const [{ body }] = await expectStatus(site, 200, [SEND_MESSAGE]);
   assert.equal(JSON.parse(String(body)).success, true);
 
   const { EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY, EMAILJS_TEMPLATE_ID, EMAILJS_AUTOREPLY_TEMPLATE_ID } = site.canaries;

@@ -116,7 +116,7 @@ test('what a client sends right behind its request for a tunnel belongs to the t
   assert.deepEqual(server.refused, [['no TLS in the tunnel', 'second.invalid:443']]);
 });
 
-test('a client that drops its tunnel leaves the server working', LIMITS, async (t) => {
+test('a client that drops its tunnel leaves no record, and the server working', LIMITS, async (t) => {
   const server = await startTunnelServer(t);
   for (const target of ['first.invalid:443', 'third.invalid:443']) {
     const { socket } = await openTunnel(server.url, target);
@@ -125,6 +125,7 @@ test('a client that drops its tunnel leaves the server working', LIMITS, async (
   }
   const { body } = await sendThroughProxy(server, { target: 'https://first.invalid/after' });
   assert.equal(String(body), 'GET first.invalid /after');
+  assert.deepEqual(server.refused, [['tunnel to another host', 'third.invalid:443']]);
 });
 
 test('closing the tunnels ends those that are open, so that the server can close', LIMITS, async (t) => {
