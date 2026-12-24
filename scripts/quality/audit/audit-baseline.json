@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "rule": "The advisories of npm audit that the owner accepts for a time (ci-pipeline, design D8). An entry is one advisory on one package, with the change that ends it, the last day on which it holds, in UTC, and the owner's approval. The gate, npm run audit:gate, fails on an advisory that its list lacks, and on an entry that matches no reported advisory, has expired or has no approval. development is the baseline of the advisories that only development packages bring: they serve the owner's CV scripts, which no suite covers, so no upgrade of them can be proven until fix-cv-generation decides whether the scripts stay. waivers holds the owner's dated waivers of runtime advisories, each with its risk (constitution, Article 8). Only the owner approves an entry. Until then, the three fields of its approval are empty. The first baseline, written on 2026-12-24, waits for that approval in the pull request of the change ci-pipeline.",
+  "development": [
+    { "package": "@tootallnate/once", "advisory": "GHSA-vpq2-c234-7xj6", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "basic-ftp", "advisory": "GHSA-5pm8-86m8-9m6r", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "basic-ftp", "advisory": "GHSA-c475-qrg2-pj4r", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "basic-ftp", "advisory": "GHSA-r4jh-29pc-gfqr", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "basic-ftp", "advisory": "GHSA-rpmf-866q-6p89", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "extract-zip", "advisory": "GHSA-7pqw-9j4j-h8q3", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "extract-zip", "advisory": "GHSA-jmr9-qjv8-65gv", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "ip-address", "advisory": "GHSA-h3mg-xc3c-68pw", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "ip-address", "advisory": "GHSA-j6r3-76f7-8jcv", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "ip-address", "advisory": "GHSA-mwp4-54f8-5fhr", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "ip-address", "advisory": "GHSA-rpw4-54j3-4h4q", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "ip-address", "advisory": "GHSA-rxp7-6hxx-x8q5", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "ip-address", "advisory": "GHSA-v2v4-37r5-5v8g", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "js-yaml", "advisory": "GHSA-2883-xcg3-v3hh", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "js-yaml", "advisory": "GHSA-52cp-r559-cp3m", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "js-yaml", "advisory": "GHSA-5p4m-2wfm-xmqj", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "js-yaml", "advisory": "GHSA-h67p-54hq-rp68", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "parse5", "advisory": "GHSA-wp8c-jm64-5g84", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "semver", "advisory": "GHSA-rfgr-cjwv-66j6", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "ws", "advisory": "GHSA-37g9-w4hg-h9qr", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "ws", "advisory": "GHSA-58qx-3vcg-4xpx", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "ws", "advisory": "GHSA-96hv-2xvq-fx4p", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } },
+    { "package": "zod", "advisory": "GHSA-mrhx-c7xc-m3w5", "change": "fix-cv-generation", "expires": "2027-03-24", "approval": { "by": "", "on": "", "reference": "" } }
+  ],
+  "waivers": []
+}

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { runCommand } from './command-line.mjs';
+import { printResult, runCommand } from './command-line.mjs';
 import { InputError } from './input-error.mjs';
 
 const require = createRequire(import.meta.url);
@@ -107,6 +107,20 @@ test('an input that the body cannot use gives 2 with the reason', (t) => {
   const error = t.mock.method(console, 'error', () => {});
   assert.equal(runCommand({ name: 'shop check', args: [root], run: () => { throw new InputError('no base'); } }), 2);
   assert.deepEqual(error.mock.calls.map((call) => call.arguments), [['shop check: no base']]);
+});
+
+test('a gate prints its outcome and what it measured, and each failure on the error output', (t) => {
+  const log = t.mock.method(console, 'log', () => {});
+  const error = t.mock.method(console, 'error', () => {});
+  const printed = () => [log, error].map(({ mock }) => {
+    const lines = mock.calls.map((call) => call.arguments);
+    mock.resetCalls();
+    return lines;
+  });
+  assert.equal(printResult('shop check', { notes: ['2 shops'], failures: [] }), 0);
+  assert.deepEqual(printed(), [[['shop check: pass.'], ['2 shops']], []]);
+  assert.equal(printResult('shop check', { notes: ['2 shops'], failures: ['no door', 'no sign'] }, ', compared with main'), 1);
+  assert.deepEqual(printed(), [[['shop check: fail, compared with main.'], ['2 shops']], [['- no door'], ['- no sign']]]);
 });
 
 test('any other error of the body stays an error', (t) => {

@@ -572,6 +572,89 @@ A script ran 37 cases on copies of the repository, with the report of the last c
 - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
 - No diagnostic of SonarQube for IDE arrived.
 
+## 7. Audit gate
+
+### 7.1: the audit gate, test-first
+
+Done on 2026-12-24, on top of 6.3 (`0ebbc49`). Design D8 and the tasks 7.1, 9.1 and 11.6 changed first. Then the tests were written and seen red against modules that did nothing, and then green.
+
+| Part | Module | Tests |
+|---|---|---|
+| What `npm audit --json` printed | `audit/audit-report.mjs` | 28 |
+| The form of the registry | `audit/audit-baseline.mjs` | 22 |
+| The rules | `audit/audit-rules.mjs` | 15 |
+| How the gate runs npm | `audit/npm-audit.mjs` | 4 |
+| The command, `npm run audit:gate` | `audit/audit-gate.mjs` | 6 |
+| What every registry shares, now with the dates and the approvals | `trace/registry-file.mjs` | 11 |
+| The command line of the gates, now with how they print a result | `trace/command-line.mjs` | 8 |
+
+- The coverage check prints its result with the shared function too, and its tests did not change.
+- `audit/recorded/` holds what npm 11.21.3 printed for a sample project with two old packages, `minimist` and `mkdirp`, which this repository does not use. One of its advisories reaches both the runtime and a development package, and npm names it twice.
+- `audit-baseline.json` holds the 23 development advisories of 2026-12-24, on 9 packages: 12 high, 10 moderate and 1 low. The other 5 development packages that `npm audit` names only depend on those. Each entry has `fix-cv-generation`, 2027-03-24 as its last day, and an approval that waits for the owner. There is no waiver.
+- Every module that this task adds has 100 % of its lines and branches.
+
+#### What the plan left open, now in design D8
+
+- **The gate runs npm itself.** Read from a file that another step wrote, the report would depend on the settings of npm on that machine.
+- **An entry without the owner's approval fails.** The proposal already said that a development advisory fails unless the owner approved it. So the gate stays red until the owner answers question 6 of task 0.4, and the first CI run (11.6) needs that answer.
+- **A waiver that matches no advisory fails too,** as a baseline entry does.
+
+#### Probes
+
+Each setting was given to npm 11.21.3 in the environment, and four of them also in an `.npmrc`, on the sample project, which has advisories on 2 packages:
+
+| Setting | `npm audit --json` | The gate's command |
+|---|---|---|
+| None | 2 packages | 2 packages |
+| `offline=true` | No advisory, exit 0 | 2 packages |
+| `package-lock=false`, with a range in `package.json` | The runtime audit found no advisory and exited with 0: it judged a newer version than the locked one | The advisory of the locked version |
+| `omit=dev`, `only=prod`, `production=true`, `NODE_ENV=production` | 1 package: the development ones are missing | 2 packages |
+| Another registry, which does not answer | An error | 2 packages |
+| `audit=false`, `audit-level=none`, `json=false`, `prefer-offline=true` | 2 packages | 2 packages |
+
+`dev=true`, which npm deprecated, adds the development packages to the runtime audit. It can make the gate fail, never pass.
+
+#### Negative controls
+
+A script ran `npm run audit:gate` with the real npm on 27 small repositories made from the sample project, in about half a minute. Each gave the expected exit code and messages:
+
+| Case | Result |
+|---|---|
+| Both advisories accepted, and a project without advisories with two empty lists | Each passes |
+| `npm audit` fails: no lockfile, and no way to the registry | Each fails: there is no report |
+| A runtime advisory without a waiver, and a development advisory outside the baseline | Each fails |
+| A stale entry with a stale waiver | Fails on both |
+| An expired entry, and an expired waiver | Each fails |
+| An entry, and a waiver, that the owner has not approved | Each fails |
+| No registry | Fails |
+| Each of the 7 settings that hide advisories, with both advisories accepted | Each passes, with the figures it has without the setting |
+| Each of those settings, and an `.npmrc` with four of them, with nothing accepted | Each fails on both advisories |
+
+On this repository, the gate fails only on the advisories of the six runtime packages that task 9.1 upgrades, and on the 23 entries that wait for the owner's approval.
+
+#### The tests
+
+- They reach no network. The 75 tests of `audit/` passed with every connection blocked in each process, and none was tried. The control, a real `npm audit` under the same block, tried one.
+- A mutation check of the five new modules, on copies in a scratch folder, killed 89 of 90 mutants. The other one changes no result. Its first run left 6 alive, and the cases that were missing are tests now. The script is not kept: which modules the committed one covers waits for the owner's decision (6.2).
+
+#### Measurement
+
+| Project | Lines | Branches |
+|---|---|---|
+| `landing` | 58.36 % (178 of 305) | 88.88 % (40 of 45) |
+| `tooling` | 99.12 % (2962 of 2988) | 97.93 % (1473 of 1504) |
+
+- Compared with `origin/feat/adopt-standard-1-3-1`, the tooling's changed lines and branches reach the same figures, over the minimums of 90 % and 80 %. No measured line of the app changed, and no unmeasured code did.
+- The check still fails only on the missing `coverage-floors.json` (task 11.6).
+
+#### Checks before the commit
+
+- `npm test`: 664 tests, 664 passed, 0 failed, 0 cancelled, 0 skipped. There were 586 after 6.3.
+- The trace check covers 2 of 2 requirements and 6 of 6 scenarios, and still fails only on the missing `trace-floors.json`.
+- The 27 changed or new files, this report included, have LF line endings only, one final newline, no byte-order mark, no tab, no trailing space, no provider id and no prefixed rule key. Each script parses, and `git check-ignore --no-index` matches none of them.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
+- No diagnostic of SonarQube for IDE arrived.
+
 ## 11. Workflow and repository files
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.

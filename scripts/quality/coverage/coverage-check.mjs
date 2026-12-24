@@ -11,30 +11,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { findBase } from '../../ci/base-commit.mjs';
-import { runCommand } from '../trace/command-line.mjs';
+import { printResult, runCommand } from '../trace/command-line.mjs';
 import { changedFiles, readFileAt } from './changed-lines.mjs';
 import { checkCoverage } from './coverage-rules.mjs';
 import { CODE_EXTENSIONS } from './coverage-scope.mjs';
 import { REPORT_FILE } from './lcov.mjs';
 
+const NAME = 'coverage check';
+
 process.exitCode = runCommand({
-  name: 'coverage check',
+  name: NAME,
   args: process.argv.slice(2),
   options: ['base', 'no-report'],
   run: (repository, repoRoot, { base: localBase, 'no-report': noReport }) => {
     const { event, commit } = findBase(repoRoot, process.env, localBase);
     // Git ignores the report, so it is no file of the repository.
     const reportPath = path.join(repoRoot, REPORT_FILE);
-    const { notes, failures } = checkCoverage(repository, {
+    const result = checkCoverage(repository, {
       report: fs.existsSync(reportPath) ? fs.readFileSync(reportPath, 'utf8') : null,
       noReport,
       event,
       changes: changedFiles(repoRoot, commit, CODE_EXTENSIONS),
       readBase: (file) => readFileAt(repoRoot, commit, file),
     });
-    console.log(`coverage check: ${failures.length === 0 ? 'pass' : 'fail'}, compared with ${commit} (${event}).`);
-    notes.forEach((note) => console.log(note));
-    failures.forEach((failure) => console.error(`- ${failure}`));
-    return failures.length === 0 ? 0 : 1;
+    return printResult(NAME, result, `, compared with ${commit} (${event})`);
   },
 });

@@ -7,7 +7,7 @@ export const FLOORS_NAME = 'coverage-floors.json';
 
 /** @typedef {import('./measurement.mjs').Measure} Measure */
 /** @typedef {Record<Measure, number>} CoverageFloors */
-/** @typedef {{ notes: string[], failures: string[] }} GateResult what a gate measured, and why it fails */
+/** @typedef {import('../trace/command-line.mjs').GateResult} GateResult */
 
 /**
  * @param {string} project

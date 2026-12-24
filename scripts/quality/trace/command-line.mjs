@@ -1,6 +1,6 @@
 // The command line that the gates share (design D4 and D5 of ci-pipeline): at most one argument, the
-// absolute path of the repository to read, the options of the command, and the exit code 2 for what the
-// command cannot use.
+// absolute path of the repository to read, the options of the command, the exit code 2 for what the
+// command cannot use, and how a gate prints what it found.
 
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -9,6 +9,7 @@ import { openRepository } from './trace-repository.mjs';
 
 /** @typedef {import('./trace-repository.mjs').Repository} Repository */
 /** @typedef {Record<string, string | undefined>} OptionValues */
+/** @typedef {{ notes: string[], failures: string[] }} GateResult what a gate measured, and why it fails */
 
 /**
  * @param {string[]} args
@@ -55,4 +56,19 @@ export function runCommand({ name, args, options = [], run }) {
     console.error(`${name}: ${error.message}`);
     return 2;
   }
+}
+
+/**
+ * Prints the outcome of a gate and what it measured, and each failure on the error output.
+ * @param {string} name of the gate
+ * @param {GateResult} result
+ * @param {string} [detail] of the outcome, such as what the gate compared with
+ * @returns {number} the exit code
+ */
+export function printResult(name, { notes, failures }, detail = '') {
+  const isPassing = failures.length === 0;
+  console.log(`${name}: ${isPassing ? 'pass' : 'fail'}${detail}.`);
+  notes.forEach((note) => console.log(note));
+  failures.forEach((failure) => console.error(`- ${failure}`));
+  return isPassing ? 0 : 1;
 }

@@ -139,12 +139,16 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 ## 7. Audit gate (test-first)
 
-- [ ] 7.1 Write the tooling tests of `scripts/quality/audit/audit-gate.mjs` with recorded `npm audit` output, and no network (design D8). See them fail, then implement the gate. Write `scripts/quality/audit/audit-baseline.json` with each development advisory, its package and GHSA id, `fix-cv-generation`, and the owner's approval pending (task 0.4, question 6). Verify: negative controls fail for:
-  - a failing `npm audit`;
-  - a runtime advisory;
-  - a development advisory not in the baseline;
-  - a stale entry;
-  - an expired entry.
+- [x] 7.1 Write the tooling tests of `scripts/quality/audit/audit-gate.mjs` with recorded `npm audit` output, and no network (design D8). See them fail, then implement the gate and its npm script, `audit:gate`. Write `scripts/quality/audit/audit-baseline.json` with each development advisory, its package and GHSA id, `fix-cv-generation`, an expiry, and the owner's approval pending (task 0.4, question 6). Verify:
+  - negative controls fail for:
+    - a failing `npm audit`;
+    - a runtime advisory;
+    - a development advisory not in the baseline;
+    - a stale entry, and a stale waiver;
+    - an expired entry, and an expired waiver;
+    - an entry and a waiver that the owner has not approved;
+  - no setting of npm that design D8 lists hides an advisory from the gate;
+  - on this repository, the gate fails only on the runtime advisories that task 9.1 fixes, and on the entries that wait for the owner's approval.
 
 ## 8. Lockfile and link checks (test-first)
 
@@ -159,7 +163,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 - [ ] 9.1 Upgrade the six runtime packages inside their ranges with `--min-release-age=5`, and raise the lower bound of `axios` (design D7). Every npm command passes `--ignore-scripts`. Verify:
   - the lockfile check of 8.1 passes for the six packages;
   - the `engines.node` of every changed entry accepts the version production runs (task 0.4, question 1);
-  - `npm audit --omit=dev` reports nothing, and the audit gate passes;
+  - `npm audit --omit=dev` reports nothing, and the audit gate passes, or fails only on the entries that wait for the owner's approval (task 0.4, question 6);
   - `npm test` passes, including the outbound scenarios.
 
 ## 10. Job selection and verified push (test-first)
@@ -194,7 +198,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - no step uploads its report.
 - [x] 11.4 Add `.github/dependabot.yml` (design D12). Verify: it parses as YAML, and its ecosystems, schedule, cooldown, groups, ignores and prefixes match design D12.
 - [x] 11.5 Add `.github/pull_request_template.md` (design D12). Verify: its sections match the standard's template, with this project's verification lines and the flag of design D6; its static-gates line names the structure check and the analyzer licence check, each with its recorded gap (design D13, D14).
-- [ ] 11.6 First CI run on this pull request. Verify:
+- [ ] 11.6 First CI run on this pull request. It needs the owner's answer to question 6 of task 0.4 in the audit baseline, because the audit gate fails on an entry without approval (design D8). Verify:
   - in the run that the pull request's event started, every job passes, and `ci-required` is green;
   - the coverage report lists `server.js` with lines hit;
   - actionlint and gitleaks report nothing, or each finding is handled as design D11 says;

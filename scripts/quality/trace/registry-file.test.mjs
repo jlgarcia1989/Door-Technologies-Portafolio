@@ -3,7 +3,9 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isFilledString, isPlainObject, openRegistry } from './registry-file.mjs';
+import {
+  approvalProblems, isDay, isFilledString, isPlainObject, openRegistry,
+} from './registry-file.mjs';
 
 test('a registry is a JSON object with version 1', () => {
   assert.deepEqual(openRegistry('shop.json', '{"version":1,"rule":"r"}'), { value: { version: 1, rule: 'r' }, problems: [] });
@@ -28,4 +30,20 @@ for (const [name, text, problem] of UNUSABLE) {
 test('an object is neither a list nor null, and a filled string is not blank', () => {
   assert.deepEqual([{}, { a: 1 }, [], null, undefined, 'text', 1].map(isPlainObject), [true, true, false, false, false, false, false]);
   assert.deepEqual(['text', ' a ', '', ' \n', 1, null, ['a']].map(isFilledString), [true, true, false, false, false, false, false]);
+});
+
+test('a day is one of the calendar, written YYYY-MM-DD', () => {
+  assert.deepEqual(['2026-12-24', '2028-02-29'].map(isDay), [true, true]);
+  const others = ['2026-02-29', '2026-13-01', '2026-00-10', '2026-12', '24-12-2026', '2026-12-24T10:00', ' 2026-12-24', '', null, 20261224];
+  assert.deepEqual(others.map(isDay), others.map(() => false));
+});
+
+test('an approval says who gave it, on which day, and where it is recorded', () => {
+  assert.deepEqual(approvalProblems({ by: 'owner', on: '2026-12-24', reference: 'Pull request #1.' }), []);
+  assert.deepEqual(approvalProblems({ by: ' ', on: 'today' }), [
+    'approval.by must be a non-empty string',
+    'approval.reference must be a non-empty string',
+    'approval.on must be a date written YYYY-MM-DD',
+  ]);
+  assert.deepEqual([undefined, null, 'owner', []].map(approvalProblems), Array(4).fill(['approval must be an object']));
 });

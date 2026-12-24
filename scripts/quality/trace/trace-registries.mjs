@@ -4,14 +4,15 @@
 
 import path from 'node:path';
 import { readProjectFloors } from './floors.mjs';
-import { isFilledString, isPlainObject, openRegistry } from './registry-file.mjs';
+import {
+  approvalProblems, isFilledString, isPlainObject, openRegistry,
+} from './registry-file.mjs';
 import { isTraceKey } from './trace-keys.mjs';
 
 const SCOPE_NAME = 'release-scope.json';
 const MARKS_NAME = 'manual-uat.json';
 const FLOORS_NAME = 'trace-floors.json';
 const SCOPE_ENTRY_FIELDS = ['change', 'scope', 'reason', 'note'];
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * @typedef {{ change: string, scope: 'in' | 'out', reason?: string, note?: string }} ScopeEntry
@@ -24,33 +25,6 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * @typedef {{ requirements: number, scenarios: number }} Floors
  */
-
-/**
- * @param {unknown} value
- * @returns {boolean} whether the value is a day of the calendar, written YYYY-MM-DD
- */
-function isDay(value) {
-  if (typeof value !== 'string' || !DAY.test(value)) {
-    return false;
-  }
-  const time = Date.parse(`${value}T00:00:00Z`);
-  // A day past the end of its month, such as 2026-02-30, may roll over to the next month.
-  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
-}
-
-/**
- * @param {unknown} approval
- * @returns {string[]}
- */
-function approvalProblems(approval) {
-  if (!isPlainObject(approval)) {
-    return ['approval must be an object'];
-  }
-  const problems = ['by', 'reference']
-    .filter((field) => !isFilledString(approval[field]))
-    .map((field) => `approval.${field} must be a non-empty string`);
-  return isDay(approval.on) ? problems : [...problems, 'approval.on must be a date written YYYY-MM-DD'];
-}
 
 /**
  * @param {unknown} entry

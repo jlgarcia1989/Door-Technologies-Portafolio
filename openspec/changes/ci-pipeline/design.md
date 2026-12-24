@@ -325,15 +325,29 @@
 
 ### D8. The audit gate: zero runtime advisories, no unapproved development advisory
 
-- **Choice:** `scripts/quality/audit/audit-gate.mjs` and its tests, which feed it recorded `npm audit` output and never call the network. In CI it reads `npm audit --json` and `npm audit --omit=dev --json`. It fails when:
+- **Choice:** `scripts/quality/audit/audit-gate.mjs`, the npm script `audit:gate`, and its tests, which feed it recorded `npm audit` output and never call the network. It runs `npm audit --json` twice, for every package and without the development ones (`--omit=dev`), and fails when:
   - `npm audit` itself fails or returns output it cannot read;
-  - a runtime advisory exists that has no current waiver;
+  - a runtime advisory has no waiver;
   - a development advisory is missing from `scripts/quality/audit/audit-baseline.json`;
-  - a baseline entry is no longer reported, so the list only shrinks;
-  - a baseline entry or a waiver has expired.
-- **Entries:** keyed by package and GHSA id. Each holds the owning change, the owner's approval (reference and date) and an expiry.
+  - a baseline entry or a waiver matches no reported advisory any more, so both lists only shrink;
+  - a baseline entry or a waiver has expired, or the owner has not approved it yet.
+- **What it counts:** advisories, each one a package and a GHSA id.
+  - A runtime advisory is one that the audit without the development packages reports, even when a development package brings it too. Every other one is a development advisory.
+  - A package that only depends on a vulnerable one adds nothing: the advisory it leads to is counted. An entry of the report that leads to no advisory makes the report unreadable.
+  - The output decides, not the exit code: npm exits with 1 for advisories and for its own errors alike.
+- **The gate runs npm itself,** at the path that npm gives its scripts (`npm_execpath`), and sets on the command line every setting that could hide an advisory. Otherwise the environment or an `.npmrc` decides what the plain commands report (npm 11.21.3, tried on 2026-12-24):
+  - `offline`: npm asks nobody, reports zero advisories and exits with 0;
+  - `package-lock=false`: it judges the versions that it would install today, not the locked ones;
+  - `omit=dev`, `only=prod`, `production` and `NODE_ENV=production`: the development advisories are missing;
+  - `registry`: npm asks another registry than its own, which serves every locked package.
+- **The registry:** one file with two lists, `development` and `waivers`, whose entries are keyed by package and GHSA id. Each holds the owning change, the last day on which it holds (`expires`, in UTC), and the owner's approval with the fields of the other registries: who, the day and the reference. A waiver also states its risk (constitution, Article 8).
   - Adding an advisory to the baseline accepts it, and agents never waive a gate (constitution, Article 8).
   - So the owner approves the first baseline and every new entry, and a runtime advisory gets only a dated waiver.
+  - Until the owner approves an entry, the three fields of its approval are empty and the gate fails on it. A gate that passed would let an agent accept an advisory alone. So the first CI run (task 11.6) needs the answer to question 6 of task 0.4, as the workflow needs the approval of its actions.
+  - The first baseline proposes 2027-03-24 as its last day, 90 days after it was written. The owner confirms or changes it with the approval.
+- **Limits:**
+  - While a list has an entry, a report that wrongly says "no advisory" fails, because the entry matches nothing. With both lists empty, the gate trusts a clean answer of npm's registry.
+  - The gate cannot prove who approved an entry. The reviewer follows the approval's reference, and the pull-request template asks to flag every change to the registry (D6).
 - **Why a baseline for development packages:** they serve only the owner's CV scripts, which no suite covers and which `fix-cv-generation` decides about. Six of the fourteen have fixes inside their ranges, and eight need new major versions of Puppeteer or jsdom. Without a suite, neither kind of upgrade can be proven. The baseline keeps new advisories out without blocking every change on that decision.
 - **With Dependabot:** a grouped Dependabot pull request that fixes listed advisories leaves stale entries, so its gate fails until they are removed. When the owner asks to process that pull request, the agent removes the entries in a commit on its branch.
 - **Trade-off:** the audit reads the registry's live advisories, so a newly published advisory can turn a pull request red with no code change. That is the gate working.
