@@ -79,6 +79,15 @@
       "change": "move-site-to-apps-landing"
     },
     {
+      "path": "coverage-exclusions.json",
+      "rule": "section 2",
+      "reason": "The exclusion registry of the landing app, which section 3.3 puts in the app's root, next to its server.js at the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
       "path": "css",
       "rule": "section 2",
       "reason": "The stylesheets of the landing app, served from the repository root.",

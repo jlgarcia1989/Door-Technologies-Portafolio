@@ -490,6 +490,88 @@ A script ran the coverage check on copies of the repository, with the report of 
 - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
 - No diagnostic of SonarQube for IDE arrived.
 
+### 6.3: exclusion check and critical modules
+
+Done on 2026-12-24, on top of 6.2 (`879d2bb`). The design and the text of the task changed first. Then each part's tests were written, seen red and then green. In one part the order was another: `exclusion-registry.mjs` was written before its tests ran, and their red run was seen with the module moved away.
+
+| Part | Module | Tests |
+|---|---|---|
+| The ignore comments, and the lines that they hide | `coverage/ignore-comments.mjs` | 15 |
+| Whether a file is only data | `coverage/file-logic.mjs` | 47 |
+| The form of an exclusion registry | `coverage/exclusion-registry.mjs` | 17 |
+| A registry, compared with the files and with the report | `coverage/exclusion-rules.mjs` | 11 |
+| The critical modules | `coverage/critical-modules.mjs` | 14 |
+| The projects that the gates judge | `coverage/judged-projects.mjs` | 9 |
+| The scope, which names each registry | `coverage/coverage-scope.mjs`, `coverage-scope.json` | 37 |
+| The report, compared with the files | `coverage/code-coverage.mjs` | 9 |
+| How the gates number and name lines | `coverage/line-locations.mjs` | 2 |
+| The rules and the command line | `coverage/coverage-rules.mjs`, `coverage-check.mjs` | 23 |
+
+- The registries `coverage-exclusions.json` and `tooling-coverage-exclusions.json` hold no entry. `critical-modules.json` holds an empty list for `landing`, with its basis.
+- `project-structure.json` holds 25 exceptions. The new one, `coverage-exclusions.json`, has every field, and the owner's three fields are empty.
+- Every module that this task adds has 100 % of its lines and branches.
+- The mutation check did not run on these modules either. It waits for the same decision of the owner as in 6.2.
+
+#### Probes
+
+- The rules of Node.js for its ignore comments come from the source that the installed version carries (26.15.1):
+  - it reads its own comments only when they are written exactly as its documentation shows them;
+  - its report leaves out the lines that they hide, and keeps the branches that start on those lines.
+- A tooling test repeats that comparison with a real run on 24 files, so an upgrade of Node.js that changes a rule fails it.
+
+#### Measurement
+
+| Project | Lines | Branches |
+|---|---|---|
+| `landing` | 58.36 % (178 of 305) | 88.88 % (40 of 45) |
+| `tooling` | 99.06 % (2746 of 2772) | 97.78 % (1367 of 1398) |
+
+- The figures of the app are those of 6.2, because no entry leaves anything out.
+- `server.js`, which the pull request proposes as the first critical module, has 100 % of its lines (178 of 178) and 88.88 % of its branches (40 of 45). As a critical module it would fail today, so the list stays empty.
+- Compared with `origin/feat/adopt-standard-1-3-1`, the tooling's changed lines and branches reach the same figures, over the minimums of 90 % and 80 %. No measured line of the app changed, and no unmeasured code did.
+- The check still fails only on the missing `coverage-floors.json` (task 11.6).
+
+#### Negative controls
+
+A script ran 37 cases on copies of the repository, with the report of the last coverage run and a floors file of their own. It ran 3 more on a small shop with the gates of this repository, each with a real coverage run. The 40 cases took about 16 s, and each gave the expected exit code and messages:
+
+| Rule | Case | Result |
+|---|---|---|
+| | Nothing changed | Passes |
+| 1 | An unknown kind, an unknown category, an empty pattern, an empty reason, a repeated pattern | Each fails |
+| 2 | A `branch` entry without its line, its code or its evidence, and one whose line no longer holds its code | Each fails |
+| 2 | A `branch` entry of another category, and a `file` entry as `defensive-unreachable` | Each fails |
+| 3 | `lcov.mjs` left out as `dto`, as `data` and as `generated` | Each fails: the file holds logic |
+| 4 | An ignore comment without its entry: in the tooling, in the app, and in a real run | Each fails |
+| 4 | An `inline` entry without its comment | Fails |
+| 5 | A real run with a flag that leaves out a file | Fails: the report leaves it out |
+| 6 | A `branch` entry for a line of `server.js` that ran with all of its branches | Fails: the entry must go |
+| D4 | A `file` entry that matches nothing, or only code that nothing measures; an `attribute` entry | Each fails |
+| D4 | A registry that is missing, that is no JSON, or that names another project | Each fails |
+| Critical | `server.js` in the list | Fails, and names the lines of its 5 branches |
+| Critical | A path that the app does not measure, a typo, and a module that a `file` entry leaves out | Each fails |
+| Critical | A missing registry, no list for the app, and a list for the tooling | Each fails |
+| | `server.js` in the list, with a `branch` entry for each of those 5 lines | Passes, and the figures of the ratchet stay the same |
+| | A real run with a listed ignore comment, a data file left out, and a critical module | Passes: what they hide counts nowhere |
+| | A `file` entry for the two CV scripts | The app's figures rise, so the ratchet asks for a higher floor |
+| | `--no-report`, with `server.js` in the list | Passes: the critical modules report "not run" with the reason |
+| | `--no-report`, with a problem in a registry | Fails |
+
+#### Found by the checks and by self-review, and fixed
+
+- The rule that tells data from logic took some logic for data, because it uses only signs that data uses too: an equality, a sum of names, a counter, a sum in place, and a default value in an assignment to several names. Each has its test now.
+- That rule also skipped the code after a U+2028 in a `//` comment, because a dot in a regular expression stops there and the first version did not.
+- An ignore comment of istanbul can start on one line and say its words on the next. The check now finds it, on the line where it starts.
+- The number of the line at a position had two implementations. It has one now, in `line-locations.mjs`.
+
+#### Checks before the commit
+
+- `npm test`: 586 tests, 586 passed, 0 failed, 0 cancelled, 0 skipped. There were 463 after 6.2.
+- The trace check covers 2 of 2 requirements and 6 of 6 scenarios, and still fails only on the missing `trace-floors.json`.
+- The 31 changed or new files, this report included, have LF line endings only, one final newline, no byte-order mark, no tab, no trailing space, no provider id and no prefixed rule key. Each script parses, and `git check-ignore --no-index` matches none of them.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
+- No diagnostic of SonarQube for IDE arrived.
+
 ## 11. Workflow and repository files
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "basis": "The change ci-pipeline (design D4) starts this list empty, because no module of the app reaches 100 % of its lines and branches yet. Its pull request asks the owner to approve the first list and proposes server.js, which handles personal data and sends e-mail. The first change that brings an approved module to 100 % adds it here, with the owner's approval and its date. Every module of the list reaches 100 % line and branch coverage, and a mutation score of at least 80 %, measured before every release build.",
+  "projects": {
+    "landing": []
+  }
+}

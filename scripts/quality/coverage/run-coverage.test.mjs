@@ -17,8 +17,8 @@ const { makeRepository } = require('../../../test/support/fixture-repository.cjs
 const SCRIPT = fileURLToPath(new URL('./run-coverage.mjs', import.meta.url));
 const QUALITY = path.resolve(path.dirname(SCRIPT), '..');
 const PROJECTS = {
-  shop: { include: ['server.js'], tests: ['test/**/*.test.cjs'], fixtures: [] },
-  tooling: { include: ['test/support/**/*.cjs'], tests: [], fixtures: ['test/support/data.cjs'] },
+  shop: { include: ['server.js'], tests: ['test/**/*.test.cjs'], fixtures: [], exclusions: 'shop-exclusions.json' },
+  tooling: { include: ['test/support/**/*.cjs'], tests: [], fixtures: ['test/support/data.cjs'], exclusions: 'tooling-exclusions.json' },
 };
 const SHOP_TEST = `'use strict';
 const test = require('node:test');

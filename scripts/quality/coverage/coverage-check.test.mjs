@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SCOPE_FILE } from './coverage-scope.mjs';
+import { CRITICAL_FILE } from './critical-modules.mjs';
 import { REPORT_FILE } from './lcov.mjs';
 
 const require = createRequire(import.meta.url);
@@ -20,8 +21,8 @@ const SCRIPT = fileURLToPath(new URL('./coverage-check.mjs', import.meta.url));
 /** What a runner sets, which must not reach the check from the run of these tests. */
 const OF_THE_RUN = ['GITHUB_ACTIONS', 'GITHUB_SHA', 'EVENT_NAME', 'PR_BASE_SHA', 'PUSH_BEFORE_SHA'];
 const PROJECTS = {
-  shop: { include: ['server.js'], tests: [], fixtures: [] },
-  tooling: { include: ['check.mjs'], tests: [], fixtures: [] },
+  shop: { include: ['server.js'], tests: [], fixtures: [], exclusions: 'shop-exclusions.json' },
+  tooling: { include: ['check.mjs'], tests: [], fixtures: [], exclusions: 'tooling-exclusions.json' },
 };
 const REPORT = [
   'TN:', 'SF:check.mjs', 'BRDA:1,0,0,1', 'DA:1,1', 'end_of_record',
@@ -41,6 +42,9 @@ function shop(t, lineFloor = 66) {
     'scripts/quality/coverage/coverage-floors.json': JSON.stringify({
       version: 1, projects: { shop: { line: lineFloor, branch: 50, basis: 'Measured in the fixture.' } },
     }),
+    'shop-exclusions.json': '{"version":1,"project":"shop","entries":[]}',
+    'tooling-exclusions.json': '{"version":1,"project":"tooling","entries":[]}',
+    [CRITICAL_FILE]: '{"version":1,"basis":"The fixture says so.","projects":{"shop":[]}}',
     '.gitignore': 'artifacts/\n',
     'server.js': 'one\ntwo\nthree\n',
     'check.mjs': 'one\n',
@@ -80,11 +84,14 @@ function run(args, environment = {}) {
   return { status, printed: lines(stdout), errors: lines(stderr) };
 }
 
+const EXCLUSIONS = ['exclusions of shop: 0 listed in shop-exclusions.json', 'exclusions of tooling: 0 listed in tooling-exclusions.json'];
 const MEASURED = [
+  ...EXCLUSIONS,
   'shop: 66.66 % of its lines ran (2 of 3), floor 66 %',
   'shop: 50 % of its branches ran (1 of 2), floor 50 %',
   'tooling: 100 % of its lines ran (1 of 1), no floor',
   'tooling: 100 % of its branches ran (1 of 1), no floor',
+  'critical modules of shop: none',
 ];
 const TOOLING_UNCHANGED = 'diff coverage of tooling: not run: no measured changed line';
 const UNMEASURED = 'unmeasured code: changed in 0 of 1 files';
@@ -117,7 +124,7 @@ test('without a report it exits with 1, and says how to write one', (t) => {
   fs.rmSync(path.join(root, REPORT_FILE));
   const { status, printed, errors } = run([root]);
   assert.equal(status, 1);
-  assert.deepEqual(printed.slice(1), [UNMEASURED]);
+  assert.deepEqual(printed.slice(1), [...EXCLUSIONS, UNMEASURED]);
   assert.deepEqual(errors, ['- artifacts/coverage/lcov.info is missing: npm run test:coverage writes it']);
 });
 
@@ -187,7 +194,9 @@ test('with a reason for no report, it says which gates did not run, and does not
     status: 0,
     printed: [
       `coverage check: pass, compared with ${base} (local).`,
+      ...EXCLUSIONS,
       'ratchet: not run: nothing that the suites measure changed',
+      'critical modules: not run: nothing that the suites measure changed',
       'diff coverage: not run: nothing that the suites measure changed',
       UNMEASURED,
     ],

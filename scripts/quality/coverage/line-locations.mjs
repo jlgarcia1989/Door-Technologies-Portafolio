@@ -1,4 +1,13 @@
-// How the messages of the coverage gates name the lines of a file (design D4 of ci-pipeline).
+// How the coverage gates number the lines of a file, and name them in their messages (design D4 of ci-pipeline).
+
+/**
+ * @param {string} text with line feeds only
+ * @param {number} position of one of its characters
+ * @returns {number} the line of that character, counted from 1
+ */
+export function lineAt(text, position) {
+  return text.slice(0, position).split('\n').length;
+}
 
 /**
  * @param {string} file

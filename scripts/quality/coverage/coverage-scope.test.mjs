@@ -10,11 +10,17 @@ import { SCOPE_FILE, assignSources, loadScope, readScope } from './coverage-scop
 
 const MANIFEST = 'project-structure.json';
 const PROJECTS = {
-  shop: { include: ['server.js', 'lib/**/*.js'], tests: ['test/**/*.test.cjs'], fixtures: [] },
+  shop: {
+    include: ['server.js', 'lib/**/*.js'],
+    tests: ['test/**/*.test.cjs'],
+    fixtures: [],
+    exclusions: 'coverage-exclusions.json',
+  },
   tooling: {
     include: ['scripts/**/*.mjs', 'test/support/**/*.cjs'],
     tests: ['scripts/**/*.test.mjs'],
     fixtures: ['test/support/*-fixtures.cjs'],
+    exclusions: 'scripts/tooling-exclusions.json',
   },
 };
 const SHOP = { name: 'shop', ...PROJECTS.shop };
@@ -62,6 +68,9 @@ const INVALID = [
   ['a glob that is no text', scope((value) => { value.projects.shop.fixtures = [1]; }), 'coverage-scope.json: projects.shop.fixtures must be a list of globs'],
   ['a blank glob', scope((value) => { value.projects.shop.include.push(' '); }), 'coverage-scope.json: projects.shop.include must be a list of globs'],
   ['a project that measures nothing', scope((value) => { value.projects.shop.include = []; }), 'coverage-scope.json: projects.shop.include must not be empty'],
+  ['a project without its exclusion registry', scope((value) => { delete value.projects.shop.exclusions; }), 'coverage-scope.json: projects.shop.exclusions must be the path of a registry'],
+  ['a blank path of a registry', scope((value) => { value.projects.shop.exclusions = ' '; }), 'coverage-scope.json: projects.shop.exclusions must be the path of a registry'],
+  ['a list of registries', scope((value) => { value.projects.shop.exclusions = ['a.json']; }), 'coverage-scope.json: projects.shop.exclusions must be the path of a registry'],
   ['no globs of the evidence', scope((value) => { delete value.evidence; }), 'coverage-scope.json: evidence must be a list of globs'],
   ['a blank glob of the evidence', scope((value) => { value.evidence = ['']; }), 'coverage-scope.json: evidence must be a list of globs'],
   ['an unknown field', scope((value) => { value.projects.shop.exclude = ['lib/tax.js']; }), 'coverage-scope.json: projects.shop has the unknown field exclude'],
@@ -81,6 +90,7 @@ test('every problem of a scope is listed', () => {
     'coverage-scope.json: projects.shop.include must be a list of globs',
     'coverage-scope.json: projects.shop.tests must be a list of globs',
     'coverage-scope.json: projects.shop.fixtures must be a list of globs',
+    'coverage-scope.json: projects.shop.exclusions must be the path of a registry',
     'coverage-scope.json: projects.tooling must be an object',
   ]);
 });

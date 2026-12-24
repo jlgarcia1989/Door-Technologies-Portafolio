@@ -2,6 +2,7 @@
 // ran, so the gates leave them out. In a page only some lines hold code, and nothing measures them yet.
 
 import { withoutBlockComments } from '../trace/spec-tags.mjs';
+import { lineAt } from './line-locations.mjs';
 
 const NO_CODE = /^\s*(?:\/\/.*)?$/;
 const SCRIPT_START = /<script(?=[\s/>])([^>]*)>/gi;
@@ -30,16 +31,14 @@ export function codeLines(text) {
  *   handlers and `javascript:` URLs
  */
 export function pageCodeLines(html) {
-  /** @param {number} position @returns {number} */
-  const lineAt = (position) => html.slice(0, position).split('\n').length;
   const attributes = CODE_ATTRIBUTES.flatMap((pattern) => [...html.matchAll(pattern)])
-    .flatMap(({ index, 0: text }) => text.split('\n').map((_, offset) => lineAt(index) + offset));
+    .flatMap(({ index, 0: text }) => text.split('\n').map((_, offset) => lineAt(html, index) + offset));
   const scripts = [...html.matchAll(SCRIPT_START)]
     .filter(({ 1: tag }) => !EXTERNAL.test(tag) && !JSON_DATA.test(tag))
     .flatMap(({ index }) => {
       const length = html.slice(index).search(SCRIPT_END);
       const script = html.slice(index, length === -1 ? undefined : index + length);
-      return [1, ...codeLines(script), script.split('\n').length].map((line) => lineAt(index) + line - 1);
+      return [1, ...codeLines(script), script.split('\n').length].map((line) => lineAt(html, index) + line - 1);
     });
   return new Set([...attributes, ...scripts]);
 }

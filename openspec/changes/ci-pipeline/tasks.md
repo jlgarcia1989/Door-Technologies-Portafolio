@@ -126,10 +126,16 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - a manual dispatch runs the diff gates from `origin/main`, and on a push to `main` diff coverage reports "not run" (design D4);
   - when no measured line changed, diff coverage reports "not run: no measured changed line" (design D4);
   - the no-report cases report "not run" with their reason, and fail when a measured file changed on any event but a push (design D4).
-- [ ] 6.3 Exclusion check and critical modules: tooling tests first, seen red; then the gates and the registries:
-  - the app's `coverage-exclusions.json` at the root, with `project` set to `landing` and its manifest exception (design D13), and the tooling's `scripts/quality/coverage/tooling-coverage-exclusions.json`, with `project` set to `tooling`, both with no entries;
+- [x] 6.3 Exclusion check and critical modules: tooling tests first, seen red; then the gates and the registries:
+  - the app's `coverage-exclusions.json` at the root, with `project` set to `landing` and its manifest exception (design D13), and the tooling's `scripts/quality/coverage/tooling-coverage-exclusions.json`, with `project` set to `tooling`, both with no entries. The scope names both (design D4);
   - `critical-modules.json`, empty under `projects.landing`, with its basis.
-  - Verify: a negative control for each rule of the standard's registry rules, section 5, and one for a listed module under 100 %; `project-structure.json` holds the exception `coverage-exclusions.json` with every field, the owner's fields empty.
+  - Verify:
+    - a negative control for each rule of the standard's registry rules, section 5, and for each rule that design D4 adds: an entry that matches nothing any more, an `attribute` entry, and an ignore comment in any measured file without its entry;
+    - a test compares the lines that an ignore comment hides with a real run of Node.js;
+    - the line of a valid `branch` entry stays in the ratchet's figures, and neither the changed lines nor the critical modules fail on it;
+    - a negative control for a listed module under 100 %, and for a path in the list that the app does not measure;
+    - without a report, the critical modules report "not run" with the reason;
+    - `project-structure.json` holds the exception `coverage-exclusions.json` with every field, the owner's fields empty.
 
 ## 7. Audit gate (test-first)
 

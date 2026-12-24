@@ -20,6 +20,7 @@ const HOLDS_CODE = new RegExp(`\\.(?:${CODE_EXTENSIONS.join('|')})$`, 'i');
  * @property {string[]} include the globs of its source code
  * @property {string[]} tests the globs of its test files, which npm test runs
  * @property {string[]} fixtures the globs of the data that only tests use
+ * @property {string} exclusions the path of its exclusion registry, the only place that leaves source code out
  */
 
 /**
@@ -51,13 +52,18 @@ function projectProblems(name, project) {
     return [`projects.${name} must be an object`];
   }
   const unknown = Object.keys(project)
-    .filter((field) => !GLOB_FIELDS.some((known) => known === field))
+    .filter((field) => field !== 'exclusions' && !GLOB_FIELDS.some((known) => known === field))
     .map((field) => `projects.${name} has the unknown field ${field}`);
   const malformed = GLOB_FIELDS
     .filter((field) => !isGlobList(project[field]))
     .map((field) => `projects.${name}.${field} must be a list of globs`);
   const isEmpty = Array.isArray(project.include) && project.include.length === 0;
-  return [...unknown, ...malformed, ...(isEmpty ? [`projects.${name}.include must not be empty`] : [])];
+  return [
+    ...unknown,
+    ...malformed,
+    ...(isEmpty ? [`projects.${name}.include must not be empty`] : []),
+    ...(isFilledString(project.exclusions) ? [] : [`projects.${name}.exclusions must be the path of a registry`]),
+  ];
 }
 
 /**
