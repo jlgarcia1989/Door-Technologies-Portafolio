@@ -125,7 +125,7 @@ Alternatives:
   1. **Turn it off for that workspace:** in VS Code's Extensions view, the gear of SonarQube for IDE, Disable (Workspace), then Developer: Reload Window. The extension stays available in workspaces that no agent reads.
   2. **Keep it on there, and no agent ever reads that workspace's editor diagnostics.** The owner alone checks its problems panel and never passes its findings to an agent. Claude Code's VS Code connection sends the editor's diagnostics to the session, so under this way agents work only in sessions that are not connected to that window.
 - **The scope** is the standard's: every editor and workspace whose diagnostics an agent can read, connected mode included. Here that is each folder opened in a VS Code window that Claude Code connects to: the repository's folder, and any worktree or other clone opened that way. VS Code keeps the setting per workspace, so a renamed or new folder is not covered until the owner confirms it too; the planned rename of the folder to `DoorPortafolio` is such a case.
-- **The confirmation** names the way, each folder, the date and where it was given. The development guide's Sonar section records it, and its list of folders is what the rule below reads.
+- **The confirmation** names the way, each folder, the date and where it was given. The development guide's Sonar section records it, and its list of folders is what the rule below reads. The owner confirmed way 1 for the folder `portafolio-online` on 2026-12-24, in the chat.
 - **The standing rule** (`AGENTS.md`, section 8, quoted in D2) holds before and after the confirmation:
   - agents read editor diagnostics only in a folder that the guide lists as confirmed off;
   - elsewhere they read none. They never ask the editor for diagnostics, and in a session connected to the editor they edit no code file: JavaScript, HTML, CSS, a shell script or a CI workflow, scratch scripts included. Documents (Markdown, JSON, and YAML that holds no code) are still edited in such a session until the owner decides otherwise. That is a residual risk, asked in task 0.5: the diagnostics of 2026-12-23 arrived after edits of scripts, none has arrived after a document edit, and Claude Code's documentation does not say when the connection attaches them;
@@ -308,9 +308,9 @@ Alternatives:
 
 ## Owner decisions
 
-Each is pending; the date of each answer goes into the development guide, and into the gap table where a row depends on it.
+Each is pending, except where its answer is recorded here. The date of each answer goes into the development guide, and into the gap table where a row depends on it.
 
-1. **SonarQube for IDE** (D4), asked first: one of 1.3.1's two ways for each folder that an agent connects to, confirmed in this pull request. With it: whether agents keep editing documents in a session connected to the editor until then, and whether `.claude/settings.json` denies the two tools that fetch the editor's diagnostics.
+1. **SonarQube for IDE** (D4), asked first: one of 1.3.1's two ways for each folder that an agent connects to, confirmed in this pull request. With it: whether agents keep editing documents in a session connected to the editor until then, and whether `.claude/settings.json` denies the two tools that fetch the editor's diagnostics. **Answered on 2026-12-24, in the chat:** way 1 for the folder `portafolio-online`, which also ends the question on documents there. The deny rule is still open.
 2. **The new rows of the gap table** (D3): approve the seven rows in this pull request. The choices they name come with the changes that close them.
 3. **SonarQube Cloud** (D8): connect it, as a planned change of its own, or not; a "no" is a standing exception in `AGENTS.md`, section 8.
 4. **Static security analysis** (D8): its tool, and whether to propose CodeQL to the standard as an amendment.
