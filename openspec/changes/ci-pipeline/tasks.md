@@ -18,9 +18,9 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 ## 0. Setup
 
 - [x] 0.1 Branch `feat/ci-pipeline` exists and was created before the artifacts. It starts from `fix/cleanup-unused-files` at `353496d`, not from `main`, because pull requests #1 and #2 wait for the owner (design, Migration Plan). Verify: `git branch --show-current`, and `git merge-base --is-ancestor 353496d HEAD` exits 0.
-- [ ] 0.2 The owner's approval of the plan is recorded: a go-ahead on the Phase 2 queue that names this change (constitution 2.5), given on 2026-12-22 when the owner approved the adoption plan. The owner reviews this plan in its pull request before the merge. The new CI tools (gitleaks and actionlint, design D11), the four actions of design D6 (`actions/checkout`, `actions/setup-node`, `actions/upload-artifact` and `actions/download-artifact`) and the split of the browser suite (design D1) are listed there for the owner's approval (constitution 5.8). Verify: this task and the pull request state the date and how the approval was given, and the pull request lists the tools and the actions. The plan update to standard 1.3.1 added the actions, and this task stays open until the pull request lists them (design D14).
+- [x] 0.2 The owner's approval of the plan is recorded: a go-ahead on the Phase 2 queue that names this change (constitution 2.5), given on 2026-12-22 when the owner approved the adoption plan. The owner reviews this plan in its pull request before the merge. The new CI tools (gitleaks and actionlint, design D11), the four actions of design D6 (`actions/checkout`, `actions/setup-node`, `actions/upload-artifact` and `actions/download-artifact`) and the split of the browser suite (design D1) are listed there for the owner's approval (constitution 5.8). Verify: this task and the pull request state the date and how the approval was given, and the pull request lists the tools and the actions. The plan update to standard 1.3.1 added the actions and reopened this task; the update of the pull request's description on 2026-12-23 lists them (design D14; verification report, 0.2).
 - [x] 0.3 `openspec/release-scope.json` classifies `ci-pipeline` as `in`. Verify: the file parses as JSON, and the entry names the change.
-- [ ] 0.4 The pull request asks the owner:
+- [x] 0.4 The pull request asks the owner:
   1. which Node.js version Render runs and where it comes from (a `NODE_VERSION` variable in Render, or Render's default), whether Render's build runs `npm test`, and approval of `.nvmrc` with that version (design D10);
   2. the name of the browser suite, and its place in the queue, before `secure-airtable-proxy` is planned (design D1);
   3. approval of the future list of critical modules, starting with `server.js` (design D4);
@@ -33,7 +33,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   5. whether gitleaks and actionlint may be downloaded to the development machine (design D11);
   6. approval of the first audit baseline: each development advisory, owned by `fix-cv-generation`, with an expiry (design D8);
   7. the renewed approval of the manifest, with its two new exceptions, `test` and `coverage-exclusions.json` (design D13).
-  - Verify: the seven questions are in the pull request. The answers are task 18.1. The plan update to standard 1.3.1 added the strict check and the bypass setting to question 4, and this task stays open until the pull request asks for them (design D14).
+  - Verify: the seven questions are in the pull request. The answers are task 18.1. The plan update to standard 1.3.1 added the strict check and the bypass setting to question 4 and reopened this task; the update of the pull request's description on 2026-12-23 asks for them (design D14; verification report, 0.4).
 
 ## 1. Design review before code (Step 0b)
 

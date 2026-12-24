@@ -6,8 +6,10 @@ The evidence for each task of [tasks.md](../tasks.md) done so far, in task order
 
 - **0.1** `git branch --show-current` prints `feat/ci-pipeline`, and `git merge-base --is-ancestor 353496d HEAD` exits 0.
 - **0.2** The owner approved the Phase 2 queue, which names this change second, on 2026-12-22, in the session that planned the adoption. Pull request #3 states the date and how the approval was given, and lists gitleaks, actionlint and the split of the browser suite for the owner's approval.
+  - The plan update to standard 1.3.1 (`7a29c16`) added the workflow's four actions and reopened the task (design D14). Later on 2026-12-23, the body of pull request #3 was updated again through the REST API. First the live body was read, and it equaled the last body sent, so no other edit was overwritten. The update and its read-back answered HTTP 200, and the body read back equals the body sent. Its approval paragraph lists the four actions, `actions/checkout`, `actions/setup-node`, `actions/upload-artifact` and `actions/download-artifact`, beside gitleaks, actionlint and the split of the browser suite.
 - **0.3** `openspec/release-scope.json` parses as JSON and holds `{ "change": "ci-pipeline", "scope": "in" }`.
 - **0.4** On 2026-12-23, the body of pull request #3 was updated through the REST API and read back: HTTP 200 both times, and the body read back equals the body sent. It holds the seven questions of the task, in its order. Their answers are task 18.1.
+  - The plan update to standard 1.3.1 (`7a29c16`) added two settings to question 4 and reopened the task (design D14). The second update of the body that day, recorded under 0.2, asks for both: "Require branches to be up to date before merging" and "Do not allow bypassing the above settings" (`enforce_admins`), so question 4 now asks for six settings. The seven questions keep their order, and the body's permalinks point at `7a29c16`.
 
 ## 1. Design review before code
 
