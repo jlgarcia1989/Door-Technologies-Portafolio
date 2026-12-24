@@ -1,4 +1,4 @@
-// Opens the git work tree that the trace check reads: which files it holds, and their text.
+// Opens the git work tree that the gates read: which files it holds, and their text, now or in a commit.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,4 +48,16 @@ export function openRepository(repoRoot) {
     files: [...files],
     read: (file) => (files.has(file) ? normalizeText(fs.readFileSync(path.join(repoRoot, file), 'utf8')) : null),
   };
+}
+
+/**
+ * @param {string} repoRoot
+ * @param {string} commit
+ * @param {string} file
+ * @returns {string | null} its text in that commit, as `read` gives the one of the work tree; null when the
+ *   commit does not hold it
+ */
+export function readFileAt(repoRoot, commit, file) {
+  const text = askGit(repoRoot, ['cat-file', 'blob', `${commit}:${file}`]);
+  return text === null ? null : normalizeText(text);
 }

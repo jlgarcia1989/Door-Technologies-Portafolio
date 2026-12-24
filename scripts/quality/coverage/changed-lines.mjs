@@ -4,7 +4,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { runGit } from '../trace/git-command.mjs';
-import { normalizeText } from '../trace/trace-repository.mjs';
 
 // A line of git ends with a line feed only. For `^`, `$` and `.` it also ends at other characters.
 const SECTION_START = /(?<![^\n])diff --git /;
@@ -90,14 +89,4 @@ export function changedFiles(repoRoot, base, extensions) {
     }
   }
   return changes;
-}
-
-/**
- * @param {string} repoRoot
- * @param {string} commit
- * @param {string} file a path that the commit holds
- * @returns {string} its text there, with line feeds only and without its byte-order mark
- */
-export function readFileAt(repoRoot, commit, file) {
-  return normalizeText(runGit(repoRoot, ['cat-file', 'blob', `${commit}:${file}`]));
 }

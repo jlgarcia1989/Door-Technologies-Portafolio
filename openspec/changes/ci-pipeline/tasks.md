@@ -152,7 +152,16 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 ## 8. Lockfile and link checks (test-first)
 
-- [ ] 8.1 Write the tooling tests of the lockfile check (design D7), see them fail, then implement it in `scripts/quality/lockfile/`. Verify: negative controls fail for a change to an unnamed package, a new entry reachable from another package, and a wrong development flag.
+- [x] 8.1 Write the tooling tests of the lockfile check (design D7), see them fail, then implement it in `scripts/quality/lockfile/`. Verify:
+  - negative controls fail for:
+    - a new version of an unnamed package that no new version asks for, and a new entry that another package reaches;
+    - an unnamed package that changes without a new version, or gets another version of a package that it needs;
+    - a named package that does not change, and one that the base does not have;
+    - a change to the project's own entry beyond the ranges of the named packages;
+    - another source, a missing package, and an entry that nobody needs;
+    - a wrong development flag;
+  - on a copy of the lockfile, the upgrade of task 9.1 passes for its six packages, and the check prints what came with them;
+  - the flags that the check derives equal those of npm's own code, on this repository's lockfile and on random ones.
 - [ ] 8.2 Move the link check of `cleanup-unused-files` to `scripts/quality/docs/`, with its tests and its known-gap file (design D9). It becomes an `.mjs` file with `*.test.mjs` tests, as `project-structure.md`, section 7, asks, so the glob of `npm test` runs them. It takes its base from the module of task 6.2, never from a two-dot comparison with an argument (design D9, D14). Verify:
   - tests first, then green, and `npm test` counts the new tests;
   - the tests show that a commit of the base branch that this branch has not merged is not a changed document, and that a manual dispatch and a push to `main` take the module's base;
@@ -161,7 +170,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 ## 9. Runtime upgrades
 
 - [ ] 9.1 Upgrade the six runtime packages inside their ranges with `--min-release-age=5`, and raise the lower bound of `axios` (design D7). Every npm command passes `--ignore-scripts`. Verify:
-  - the lockfile check of 8.1 passes for the six packages;
+  - the lockfile check of 8.1 passes for the six packages, and `npm ls --package-lock-only` exits with 0, with and without `--omit=dev`;
   - the `engines.node` of every changed entry accepts the version production runs (task 0.4, question 1);
   - `npm audit --omit=dev` reports nothing, and the audit gate passes, or fails only on the entries that wait for the owner's approval (task 0.4, question 6);
   - `npm test` passes, including the outbound scenarios.

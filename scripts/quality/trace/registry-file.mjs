@@ -48,22 +48,31 @@ export function approvalProblems(approval) {
 }
 
 /**
+ * @param {string} name the file name
+ * @param {string | null} text null when the file does not exist
+ * @returns {{ value: unknown, problems: string[] }} no value when there is a problem
+ */
+export function openJson(name, text) {
+  if (text === null) {
+    return { value: undefined, problems: [`${name} is missing`] };
+  }
+  try {
+    return { value: JSON.parse(text), problems: [] };
+  } catch {
+    return { value: undefined, problems: [`${name} is not valid JSON`] };
+  }
+}
+
+/**
  * @param {string} name the registry's file name
  * @param {string | null} text null when the file does not exist
  * @returns {{ value: Record<string, unknown>, problems: string[] }} an empty value when there is a
  *   problem
  */
 export function openRegistry(name, text) {
-  /** @param {string} problem */
-  const unusable = (problem) => ({ value: {}, problems: [problem] });
-  if (text === null) {
-    return unusable(`${name} is missing`);
+  const { value, problems } = openJson(name, text);
+  if (problems.length > 0) {
+    return { value: {}, problems };
   }
-  let value;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    return unusable(`${name} is not valid JSON`);
-  }
-  return isPlainObject(value) && value.version === 1 ? { value, problems: [] } : unusable(`${name}: version must be 1`);
+  return isPlainObject(value) && value.version === 1 ? { value, problems } : { value: {}, problems: [`${name}: version must be 1`] };
 }

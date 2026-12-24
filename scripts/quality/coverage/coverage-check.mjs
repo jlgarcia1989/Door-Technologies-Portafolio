@@ -12,7 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { findBase } from '../../ci/base-commit.mjs';
 import { printResult, runCommand } from '../trace/command-line.mjs';
-import { changedFiles, readFileAt } from './changed-lines.mjs';
+import { readFileAt } from '../trace/trace-repository.mjs';
+import { changedFiles } from './changed-lines.mjs';
 import { checkCoverage } from './coverage-rules.mjs';
 import { CODE_EXTENSIONS } from './coverage-scope.mjs';
 import { REPORT_FILE } from './lcov.mjs';
@@ -32,7 +33,7 @@ process.exitCode = runCommand({
       noReport,
       event,
       changes: changedFiles(repoRoot, commit, CODE_EXTENSIONS),
-      readBase: (file) => readFileAt(repoRoot, commit, file),
+      readBase: (file) => /** @type {string} */ (readFileAt(repoRoot, commit, file)),
     });
     return printResult(NAME, result, `, compared with ${commit} (${event})`);
   },

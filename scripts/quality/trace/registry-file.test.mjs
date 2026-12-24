@@ -4,8 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  approvalProblems, isDay, isFilledString, isPlainObject, openRegistry,
+  approvalProblems, isDay, isFilledString, isPlainObject, openJson, openRegistry,
 } from './registry-file.mjs';
+
+test('a JSON file gives its value, or the reason why it has none', () => {
+  assert.deepEqual(openJson('shop.json', '[null]'), { value: [null], problems: [] });
+  assert.deepEqual(openJson('shop.json', null), { value: undefined, problems: ['shop.json is missing'] });
+  assert.deepEqual(openJson('shop.json', '{'), { value: undefined, problems: ['shop.json is not valid JSON'] });
+});
 
 test('a registry is a JSON object with version 1', () => {
   assert.deepEqual(openRegistry('shop.json', '{"version":1,"rule":"r"}'), { value: { version: 1, rule: 'r' }, problems: [] });

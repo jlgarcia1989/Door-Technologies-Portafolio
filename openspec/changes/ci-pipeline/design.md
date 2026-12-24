@@ -310,14 +310,33 @@
   - The five-day window matches Dependabot's cooldown. npm 11.21.3 accepts it for `update`. If it blocks a fix, the gate stays red and the owner decides.
   - Raise the lower bound of `axios` in `package.json` to its fixed version, so the declared range admits no vulnerable release. `axios` is the only one of the six that `package.json` declares.
 - **Verify:**
-  - `scripts/quality/lockfile/`, a new lockfile check that judges upgrades, with its tests and negative controls. The comparison of `cleanup-unused-files` checks a removal and fails on any changed version, so it cannot judge an upgrade. The rules:
-    - only the named packages change;
-    - a new entry is allowed only when it is reachable only from them;
-    - the development flags match reachability.
-    - The same check can judge Dependabot's grouped pull requests.
+  - `scripts/quality/lockfile/`, a new lockfile check that judges upgrades, with its tests and negative controls. The comparison of `cleanup-unused-files` checks a removal and fails on any changed version, so it cannot judge an upgrade. Its rules are below.
+  - `npm ls --package-lock-only` exits with 0, with and without `--omit=dev`: each version satisfies the ranges that ask for it.
   - The `engines.node` of every changed entry accepts the version production runs (D10).
   - `npm audit --omit=dev` reports nothing.
   - The whole suite passes again, including the outbound calls of D2, which run axios.
+- **The lockfile check,** `lockfile-check.mjs`, compares `package-lock.json` with the one of the base (D14). `--packages` names the upgraded packages. It compares versions, not folders: npm keeps copies of a version in several folders, and an upgrade moves them. The rules:
+  - Only the named packages change, with what their new versions require. A version that the base does not have passes in three cases only:
+    - its package is named;
+    - a new version that passes asks for it, with a range that its package did not ask for in the base;
+    - only new versions that pass lead to it.
+  - Every other version keeps its content, and gets the same version of each package that it needs. The notice that a version is deprecated is no change of it, because it can come at any time.
+  - The project itself changes only the ranges of the named packages.
+  - Each named package changes, so a wrong name or a wrong base never passes.
+  - Every entry comes from npm's registry, from the address of its own package and version, with a SHA-512 integrity. So a package and a version always mean the same content.
+  - No needed package is missing, nothing is there that nobody needs, and the flags of each entry (`dev`, `optional`, `devOptional` and `peer`) are those that npm derives from what leads to it.
+  - For the review, it prints the versions of each changed package before and after, why each new one is there, and which development packages now reach the runtime.
+- **Why these rules:**
+  - A trial of this upgrade on a copy of the lockfile (2026-12-24, npm 11.21.3) changed more than the six packages. Six others took new versions that the upgrade requires, and the 14 copies of `debug` became one, as those of `ms` did. One of the six others, `type-is`, also serves `express`. The plan's first rules, "only the named packages change" and "a new entry is reachable only from them", would have failed this upgrade.
+  - npm trusts the flags of the lockfile. In a sample project with a wrong `dev` flag, `npm audit --omit=dev` lost a critical advisory of a runtime package and exited with 0 (same day).
+- **Where it runs:**
+  - By hand, in the session that upgrades, because only that session knows the names: in task 9.1, and on a grouped pull request of Dependabot, with the names that it lists.
+  - A test applies the rules that need no base to this repository's lockfile, so `npm test` applies them to every pull request.
+- **Limits:**
+  - It reads no range, which is why `npm ls` runs too.
+  - It judges neither the direction of a change nor a licence. The printed list shows each change to the reviewer.
+  - A bundled package, an alias, a link and any other source fail. This project has none.
+  - The flags are those that npm 11.21.3 derives. If a later npm derives others, the test on this repository's lockfile fails, and the check changes with that npm.
 - **Why now:** constitution 5.8 lands an upgrade with green suites. `body-parser`'s advisory is reachable today. Any later change that sets `trust proxy` makes `proxy-addr`'s critical advisory reachable.
 - **Alternatives:**
   - `npm audit fix`. Rejected: it can rewrite versions beyond the request, and it runs install scripts.

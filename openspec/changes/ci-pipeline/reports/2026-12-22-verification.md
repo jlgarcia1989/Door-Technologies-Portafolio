@@ -655,6 +655,93 @@ On this repository, the gate fails only on the advisories of the six runtime pac
 - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
 - No diagnostic of SonarQube for IDE arrived.
 
+## 8. Lockfile and link checks
+
+### 8.1: the lockfile check, test-first
+
+Done on 2026-12-24, on top of 7.1 (`7193ed6`). A trial of the upgrade showed that the plan's rules did not fit it, so design D7 and the tasks 8.1 and 9.1 changed first. Then the tests were written and seen red against modules that did nothing, and then green.
+
+| Part | Module | Tests |
+|---|---|---|
+| Reading `package-lock.json` | `lockfile/lockfile.mjs` | 26 |
+| What each entry needs, and which copy it gets | `lockfile/dependency-graph.mjs` | 10 |
+| The rules for each entry alone | `lockfile/entry-rules.mjs` | 28 |
+| Which new versions the upgrade explains | `lockfile/new-versions.mjs` | 13 |
+| The rules that compare the lockfile with the base | `lockfile/upgrade-rules.mjs` | 27 |
+| What the check prints for the review | `lockfile/upgrade-notes.mjs` | 5 |
+| The command | `lockfile/lockfile-check.mjs` | 6 |
+| Reading JSON, which the registries and the lockfile share | `trace/registry-file.mjs` | 12 |
+| Reading a file in a commit, which this check and the coverage check share | `trace/trace-repository.mjs` | 5 |
+| The lockfiles of these tests | `test/support/fixture-lockfile.cjs` | 2 |
+
+- `readFileAt` moved from `coverage/changed-lines.mjs` to `trace/trace-repository.mjs`, with its test. It now gives `null` for a file that the commit does not hold.
+- Every module that this task adds has 100 % of its lines and branches.
+
+#### What the plan had wrong, now in design D7
+
+- **"Only the named packages change"** would have failed the upgrade of task 9.1. The new versions of the six packages require new versions of six others, and one of those also serves a package that nobody names. The check now explains each new version, or fails.
+- **"A new entry is reachable only from them"** would have failed it too: npm moves copies of a version between folders. The check compares versions, not folders.
+- **The flags** are held to what npm derives, for every entry, because npm trusts what the lockfile says. The probe is in design D7.
+
+#### The upgrade of task 9.1, on a copy
+
+npm 11.21.3 wrote the lockfile of a copy of the project (`npm update --package-lock-only --ignore-scripts --min-release-age=5`, with the six names). Nothing was installed. The check passes, and also with a raised lower bound of `axios`. It prints:
+
+- 241 -> 218 entries, and 208 -> 209 versions of packages;
+- the six named packages;
+- six others, each with the new version that asks for it: `content-type`, `hasown`, `iconv-lite`, `object-inspect`, `side-channel` and `type-is`;
+- `proxy-from-env`, which loses one of its two versions;
+- `agent-base` 6.0.2 and `https-proxy-agent` 5.0.1, which only development had, and which now reach the runtime under `axios`.
+
+#### Negative controls
+
+A script changed a copy of that lockfile in one way at a time, and ran the command. Each of the 25 cases failed with the expected messages, and with no other:
+
+| Rule | Cases |
+|---|---|
+| Only the named packages change, with what they require | A new version of `express`; a new copy of `ms` under `send`; one of the six names left out |
+| Every other version stays as it was | `cors` with another integrity, with one more dependency, and with an install script; `raw-body` with another `iconv-lite` |
+| The project changes only the ranges of the named packages | Another range of `express`; `axios` moved to another list; another field |
+| Each named package changes | No upgrade at all; a name that the base does not have |
+| Every entry comes from npm's registry | Another host for an unnamed package; a git address for a named one; a weak integrity; an alias; a bundled package; a link |
+| Nothing is missing or left over | A needed package without a copy; an entry that nobody needs |
+| The flags are those of npm | A runtime package with `dev`; a development one without it; a wrong `optional` |
+| The file is the one that npm writes | Another `lockfileVersion`; another field of the file itself |
+
+#### Real upgrades
+
+To look for false failures, npm made ten other upgrades on copies, one at a time:
+
+- six of them changed versions, and each passes: `axios`, `express` and `puppeteer` inside their ranges, `axios` with a new range, `jsdom` to a new major version, and `jsdom` with `puppeteer`;
+- the other four changed no version, and each fails with that reason: `cors`, `dotenv`, `jsdom` inside its range, and `debug` with `ms`.
+
+#### The same answers as npm's own code
+
+A script compared the check with the code of npm 11.21.3 (`@npmcli/arborist`), on this repository's lockfile and on 6,000 random ones. It found no difference in which copy each package gets, in the kind of each dependency, in what is missing, in what nobody needs, or in the flags. With a wrong rule in the check, the same script found differences in 48 of 300. The script is not kept, because it reads internal code of npm. The test on this repository's lockfile tells when npm changes its flags.
+
+#### The tests
+
+- They reach no network. The tests of `lockfile/` passed with every connection blocked in each process, and none was tried. The control tried one.
+- A mutation check of the seven new modules and of the two shared functions, on copies in a scratch folder, killed 211 of 211 mutants. Its first run left 20 of 203 alive. The cases that were missing are tests now, and one rule became simpler. As with 7.1, the script is not kept.
+
+#### Measurement
+
+| Project | Lines | Branches |
+|---|---|---|
+| `landing` | 58.36 % (178 of 305) | 88.88 % (40 of 45) |
+| `tooling` | 99.22 % (3312 of 3338) | 98.21 % (1705 of 1736) |
+
+- Compared with `origin/feat/adopt-standard-1-3-1`, the tooling's changed lines and branches reach the same figures, over the minimums of 90 % and 80 %. No measured line of the app changed, and no unmeasured code did.
+- The check still fails only on the missing `coverage-floors.json` (task 11.6).
+
+#### Checks before the commit
+
+- `npm test`: 782 tests, 782 passed, 0 failed, 0 cancelled, 0 skipped. There were 664 after 7.1.
+- The trace check covers 2 of 2 requirements and 6 of 6 scenarios, and still fails only on the missing `trace-floors.json`.
+- The 26 changed or new files, this report included, have LF line endings only, one final newline, no byte-order mark, no tab, no trailing space, no provider id and no prefixed rule key. Each script parses, and `git check-ignore --no-index` matches none of them.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
+- No diagnostic of SonarQube for IDE arrived.
+
 ## 11. Workflow and repository files
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.

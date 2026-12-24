@@ -9,10 +9,10 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { runGit } from './git-command.mjs';
 import { InputError } from './input-error.mjs';
-import { RootError, openRepository } from './trace-repository.mjs';
+import { RootError, openRepository, readFileAt } from './trace-repository.mjs';
 
 const require = createRequire(import.meta.url);
-const { makeRepository } = require('../../../test/support/fixture-repository.cjs');
+const { commitWorkTree, makeRepository } = require('../../../test/support/fixture-repository.cjs');
 const { withEnvironment } = require('../../../test/support/with-environment.cjs');
 
 test('the files are those that git tracks, or would track, in code-unit order', (t) => {
@@ -48,6 +48,15 @@ test('a file is read with line feeds only and without its byte-order mark, and n
   assert.equal(read('windows.md'), 'one\ntwo\nthree\n\uFEFFfour');
   assert.equal(read('ignored.md'), null);
   assert.equal(read('ghost.md'), null);
+});
+
+test('a file is read in the same way in a commit, whatever the work tree holds now', (t) => {
+  const root = makeRepository(t, { 'año y más.md': '\uFEFFone\r\ntwo\n' }, 'trace-repository-');
+  const commit = commitWorkTree(root, 'a commit');
+  fs.writeFileSync(path.join(root, 'año y más.md'), 'three\n');
+  fs.writeFileSync(path.join(root, 'new.md'), 'x');
+  assert.equal(readFileAt(root, commit, 'año y más.md'), 'one\ntwo\n');
+  assert.equal(readFileAt(root, commit, 'new.md'), null);
 });
 
 test('a root that is not the top level of a git work tree is refused', (t) => {

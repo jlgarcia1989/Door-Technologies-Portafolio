@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { changedFiles, readFileAt, readPatch } from './changed-lines.mjs';
+import { changedFiles, readPatch } from './changed-lines.mjs';
 
 const require = createRequire(import.meta.url);
 const { commitWorkTree, makeRepository, setRef } = require('../../../test/support/fixture-repository.cjs');
@@ -99,13 +99,6 @@ test('it gives the changed lines of the code in the work tree, whatever the sett
     'untracked.js': { isNew: true, added: [1, 2, 3], removed: [] },
   });
   assert.deepEqual(plain(changedFiles(root, base, ['html'])), { 'page.html': { isNew: false, added: [6], removed: [6] } });
-});
-
-test('a file of the base is read as it was then, with line feeds only and without its byte-order mark', (t) => {
-  const root = makeRepository(t, { 'año y más.js': '\uFEFFone\r\ntwo\n' }, 'changed-lines-');
-  const base = commitWorkTree(root, 'base');
-  fs.writeFileSync(path.join(root, 'año y más.js'), 'three\n');
-  assert.equal(readFileAt(root, base, 'año y más.js'), 'one\ntwo\n');
 });
 
 test('a path that the gate cannot read is an error, unless the change leaves nothing at it', () => {
