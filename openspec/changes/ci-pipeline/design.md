@@ -29,13 +29,14 @@
   - the secret scan;
   - the workflow lint;
   - the link check;
-  - the strict OpenSpec validation.
+  - the strict OpenSpec validation;
+  - the step of the analyzer licence check, which warns until `analyzer-licence-check` adds the check (D14).
 - One workflow whose `ci-required` check decides the merge.
 - The runtime advisories gone, inside the current version ranges, proven by tests that exercise the upgraded packages.
 
 **Non-Goals:**
 - Browser tests, accessibility checks and coverage of the browser modules (D1).
-- Linting and cognitive complexity (C7), mutation testing, Lighthouse, SonarQube Cloud.
+- Linting and cognitive complexity (C7), the analyzer licence check itself (`analyzer-licence-check`), mutation testing, Lighthouse, SonarQube Cloud.
 - Any change to `server.js`, the pages, the browser modules or the stylesheets.
 
 ## Decisions
@@ -159,10 +160,11 @@
   - **Ratchet:** the app's line and branch percentages stay at or above its floor in `coverage-floors.json`, under `projects.landing`.
     - The floors come from the first full run in CI, on Linux, after the upgrades, rounded down. `basis` records the measurement and the platform.
     - A measurement that beats its floor by a whole point fails until the floor is raised (the standard's registry rules, section 3).
-  - **Diff coverage:** on a pull request, the changed lines of measured files reach 90 % line and 80 % branch coverage.
-    - The changed lines come from the merge base of the pull request's base commit and `HEAD`, so a commit of the base branch that this branch has not merged never counts as a change.
+  - **Diff coverage:** on a pull request and on a manual dispatch, the changed lines of measured files reach 90 % line and 80 % branch coverage.
+    - The changed lines come from the base that the module of D14 computes: the merge base of the event's base commit and `HEAD`, so a commit of the base branch that this branch has not merged never counts as a change.
+    - A manual dispatch compares from `origin/main`, so a dispatch never skips a gate that a pull request runs (D14).
   - **Unmeasured code:** a changed line of browser code, or of JavaScript that no scope entry measures, fails the gate. Browser code means a module under `js/`, or a line inside an inline `<script>` of a page. The message names the change that will measure the code.
-  - **No report:** when the `landing` job did not run (nothing it measures changed) or the push was verified, the ratchet and the diff coverage report "not run" with that reason. The unmeasured-code rule needs only the diff, so it always runs.
+  - **No report:** when the `landing` job did not run (nothing it measures changed) or the push was verified, the ratchet and the diff coverage report "not run" with that reason. On a push to `main`, diff coverage reports "not run" too, because the standard defines it on the pull request (the skeleton's `ci-required` comments). When no measured line changed, as on a dispatch on `main`, it reports "not run: no measured changed line". The unmeasured-code rule needs only the diff, so it always runs.
   - **Exclusion check:** the checks of the standard's registry rules, section 5. The tools read no other exclusion list: the gate applies each `file` entry when it reads the `lcov` report. Built-in ignore comments (`node:coverage ignore`) need a matching `inline` entry.
 - **Critical modules:** `scripts/quality/coverage/critical-modules.json` starts empty, under `projects.landing`.
   - A listed module must reach 100 % line and branch coverage, and a negative control proves that rule. Its mutation score of 80 % is measured before a release build.
@@ -196,10 +198,12 @@
 - **Triggers:** every pull request, pushes to `main`, and manual dispatch.
   - The skeleton listens only to pull requests to `main`. This repository stacks pull requests (constitution 6.5), and a stacked pull request would get no evidence until it is retargeted.
   - The extra runs cost nothing on a public repository, and the check is required only on `main`.
+  - A retarget is the pull request's `edited` activity, which the trigger's default activity types leave out, so it starts no run. The strict required check covers that (D12, D14).
   - Never `pull_request_target`: a pull request from a fork runs with a read-only token and no secret.
 - **Jobs:**
   - `changes`:
-    - It runs the tests of its selection script first.
+    - It checks out the full history (`fetch-depth: 0`, as the skeleton does), because the base of D14 needs it.
+    - It runs the tests of its selection script and of the base module first.
     - It selects `landing`, the app's job, when any of these change. The job and its output carry the app's name (`project-structure.md`, section 3.2):
       - the server;
       - the site's files: pages, fragments, modules, stylesheets, assets, `sitemap.xml`, `robots.txt`;
@@ -207,24 +211,26 @@
       - the package files;
       - the workflow, and `.nvmrc` once it exists (D10);
       - the files the server's gates read: the coverage scope and registries, both exclusion registries, the audit baseline.
+    - A manual dispatch selects every job, so a dispatch never runs fewer suites than a pull request (D14).
     - It skips the suites on a verified push. Two conditions must hold:
       - the pushed tree equals the tree of the merged pull request's head commit;
-      - a `ci-required` check run by GitHub Actions passed on that exact commit.
+      - the latest completed run of this workflow that a `pull_request` event started on that exact commit passed `ci-required`. A dispatch's run, or a run of another event, never verifies a push (D14).
       - Both are read through the API, because the branch is deleted after the merge. The token is read-only and is used only on pushes. Any API error runs the suites.
     - Guards run as steps with their own ids: the secret scan and the workflow lint (D11).
     - The skeleton's structure step (id `structure`) runs on every event. Until `scripts/quality/structure/check-structure.mjs` exists, it prints the skeleton's warning and passes. The change `structure-check` adds the check and removes the warning (D13).
+    - The skeleton's step `licences` (id `licences`, name `Analyzer licences`) runs after it, on every event. Until `scripts/quality/licences/check-licences.mjs` exists, it prints the skeleton's warning and passes. The change `analyzer-licence-check` adds the check and removes the warning (D14).
   - `landing`:
     - `npm ci --omit=dev --ignore-scripts`. The suites need no development package, so they run against the packages production installs.
     - The suites with coverage. Only the `lcov` file is uploaded, kept for seven days.
     - The audit gate (D8).
   - `ci-required`:
-    - It always runs. It fails when `changes` did not succeed, when a guard or the structure step did not succeed, or when a job failed or was cancelled.
+    - It always runs. It fails when `changes` did not succeed, when a guard, the structure step or the step `licences` did not succeed, or when a job failed or was cancelled.
     - Then the tests of `scripts/quality/`, so the gates are proven before they judge.
-    - Then the coverage gates (D4).
+    - Then the coverage gates (D4). Their diff gates take the base from the module of D14, so this job also checks out the full history (`fetch-depth: 0`).
     - Then, on every run:
       - the trace check;
       - the registry checks;
-      - the link check of the changed documents;
+      - the link check of the documents changed since the base of D14;
       - `openspec validate --all --strict`, with telemetry off. The CLI is installed as the skeleton installs it, `npm install --global @fission-ai/openspec@2.0.0`, after one check and with two flags:
         - first, `npm view @fission-ai/openspec@2.0.0 dist.integrity` must equal the integrity that the development guide records, which the workflow holds too. If it differs, the step fails: the registry is not serving the package that was vetted (the standard's `spec-toolchain.md`, section 4.1);
         - `--ignore-scripts`: the package has no install script today, and none may run later;
@@ -235,12 +241,16 @@
   - `persist-credentials: false` on every checkout.
   - No `${{ }}` expression of event data inside a `run:` script.
     - Values reach scripts only through `env:`, and only SHAs and the event name.
-    - The selection script reads paths from `git diff -z`, from the merge base of the event's base commit and `HEAD`, and never passes them to a shell. A commit of the base branch that this branch has not merged is never a change of this branch.
+    - Each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`, because a step's `env` reaches no other step: the `filter` step, as in the skeleton; the step `licences`, whose skeleton step has none (D14); and the diff gates and the link check of `ci-required`.
+    - The selection script reads paths from `git diff -z`, from the base of D14 (the merge base of the event's base commit and `HEAD`), and never passes them to a shell. A commit of the base branch that this branch has not merged is never a change of this branch.
     - It writes only booleans and fixed reason codes to `GITHUB_OUTPUT`.
   - Concurrency groups as in the skeleton.
   - Runner `ubuntu-24.04`, and a timeout on every job.
   - `TZ: America/Bogota`, and telemetry off.
-  - Every action is pinned by commit SHA with its version comment, and no third-party action is used (D11).
+  - Every action is pinned by commit SHA with its version comment, its licence is read in the licence file at that commit (constitution 5.8; D14), and no third-party action is used (D11).
+    - The actions are GitHub's own, each under the MIT licence, as its repository states (read on 2026-12-23): `actions/checkout`, `actions/setup-node`, and `actions/upload-artifact` with `actions/download-artifact`, which carry the `lcov` file from `landing` to the coverage gates of `ci-required`.
+    - Each is pinned at implementation to the commit of its latest stable release that is more than five days old. A licence file that differs from this plan stops the task, and the owner decides.
+    - They are new dependencies, so the owner approves them with the plan (constitution 5.8; task 0.2).
   - No secret, and no write permission.
   - A pull request can change its own workflow and gates:
     - The pull-request template asks the author to flag changes to `.github/`, `scripts/ci/`, `scripts/quality/` (the gates, their registries, the audit baseline and the gitleaks files), the app's `coverage-exclusions.json`, `.nvmrc`, and a `.gitleaks.toml` or `.gitleaksignore` anywhere in the tree.
@@ -290,6 +300,7 @@
   - The development guide replaces its "Local endpoint check" section with a section on the HTTP suite and its harness.
   - Step N+2 of the mandatory steps points to that suite: each branch of a changed endpoint becomes a test.
   - The link check of `cleanup-unused-files` moves to `scripts/quality/docs/`, with its tests and its known-gap file, and runs in CI. Its upgrade comparison is replaced by D7's check.
+    - It takes its base from the module of D14. Today it compares a base argument with the working tree, two-dot, which would count a commit of the base branch that this branch has not merged; locally, a stacked branch names its parent's branch.
   - The scripts in that change's `reports/` folder stay there as frozen evidence, and no later change runs them.
 - **Why:** constitution 2.3, one canonical implementation. Every check has tests of its own (the standard's registry rules), and a change's folder moves to the archive.
 
@@ -316,13 +327,13 @@
 
 ### D11. The secret scan and the workflow lint run pinned binaries
 
-- **Choice:** gitleaks and actionlint, both MIT-licensed. Each is downloaded in CI from its GitHub release, and runs only after these checks pass:
+- **Choice:** gitleaks and actionlint, both under the MIT licence, as their repositories state. Each is downloaded in CI from its GitHub release, and runs only after these checks pass:
   - the version is pinned, and was released more than five days before it is adopted;
   - the SHA-256 is taken from the release's checksum file and recorded in the workflow;
   - the signature or attestation is verified where the release publishes one;
-  - only the binary is extracted from the archive.
+  - after the checksum passes, the name and SHA-256 of each licence file in the archive are printed, each hashed as a stream from the archive, and only the binary is extracted.
   - One POSIX `sh` script in `scripts/ci/`, with its tests, downloads and checks both binaries, as `project-structure.md`, section 7, asks of the scripts that CI runs. A negative control proves that a wrong checksum stops it.
-  - Licences, versions and hashes are confirmed at implementation.
+  - Versions and hashes are confirmed at implementation. Each licence is read in its licence file, never in the release's metadata alone (constitution 5.8): the licence file inside the release archive at the pinned version. Nothing is downloaded to the development machine before the owner answers question 5 of task 0.4, so the agent compares each hash that CI printed with the SHA-256 of the licence file of the tool's repository at the release's tag, read through GitHub's API. Where an archive holds no licence file, the repository's file is the one read (D14). A licence that differs from this plan stops the task, and the owner decides; the step may print that licence text, which is public.
 - **gitleaks:**
   - It scans the whole history with `--redact`, because the CI logs of a public repository are public. Its report is never uploaded.
   - Its files sit in `scripts/quality/secrets/`: `.gitleaks.toml`, and `.gitleaksignore` once a finding needs it. The step passes both by path, with the flags of the pinned version (`--config` and `--gitleaks-ignore-path`, confirmed in task 11.3). A repository-wide tool keeps its configuration in `scripts/quality/` (`project-structure.md`, section 2.3), so no gitleaks file sits at the root.
@@ -351,9 +362,11 @@
   - no composite action exists yet, so `/.github/actions/*` matches nothing, and Dependabot's documentation does not say how it treats such a glob: it documents `/`, which covers the workflows and a root `action.yml` (read on 2026-12-23). The monthly review checks the log of the first run, and an error for that entry is fixed in a reviewed change, with its reason in a comment (`docs/infra/README.md`);
   - a monthly run at 06:00 America/Bogota, minor and patch updates grouped, majors ignored, a five-day cooldown;
   - commit prefixes `build` and `ci`.
-- `.github/pull_request_template.md` follows the standard's template, with this project's verification lines and the flag of D6. Its static-gates line names the structure check's recorded gap until `structure-check` lands (D13).
+- `.github/pull_request_template.md` follows the standard's template, with this project's verification lines and the flag of D6. Its static-gates line names the structure check and the analyzer licence check, each with its recorded gap until `structure-check` and `analyzer-licence-check` land (D13, D14).
 - `docs/infra/README.md` records the monthly review of open Dependabot alerts (the standard's configuration, section 7).
 - After the merge, once `ci-required` has run on `main`, the agent makes it a required status check on `main` through the API (decision 6 of 2026-12-22). It reads the current branch protection first, because a write replaces all of it, and it ties the check to the GitHub Actions app.
+  - With the owner's approval (task 0.4, question 4), the check is strict: "Require branches to be up to date before merging" (`strict` in the API), so `ci-required` must have passed on a head that holds `main`'s tip (D14).
+  - By default an administrator can bypass the protection, and the owner is the repository's administrator. So question 4 also asks for "Do not allow bypassing the above settings" (`enforce_admins` in the API). With it, the same rules bind the owner, direct pushes to `main` included; without it, the owner's part never bypasses them.
 - The owner approves the repository security settings:
   - Dependabot alerts;
   - Dependabot security updates;
@@ -382,7 +395,7 @@
 - **The manifest:** the app `landing` sits at the root, so its two new root entries are exceptions, like its other 23 (section 9.3): `test` and `coverage-exclusions.json`.
   - Each has the rule `section 2`, its reason, and the change that removes it, `move-site-to-apps-landing`. `source`, `approvedBy` and `approvedOn` wait for the owner, as for the other 23.
   - Every change to `exceptions` renews the owner's approval of the manifest (section 9.1), so the pull request asks for it (task 0.4, question 7).
-  - The manifest's `rule` says that its approval waits for the pull request of `adopt-standard-1-2-0`. Task 2.2 adds that it waits for this pull request too, and task 18.1 records the approval. When #4's approval reaches this branch, the two edits of `rule` meet in a plain merge, resolved by hand.
+  - The manifest's `rule` says that its approval waits for the pull request of `adopt-standard-1-2-0`. Task 2.2 adds that it waits for this pull request too, and task 18.1 records the approval. When #4's approval reaches this branch, through #5's, the two edits of `rule` meet in a plain merge, resolved by hand.
   - `.nvmrc` is a root entry of the standard (section 2.1), so it needs no exception.
 - **The structure check** does not exist yet; `structure-check` adds it (development guide, gap table). Until then, the workflow carries the skeleton's structure step, which warns (D6), and the pull-request template's static-gates line names the gap (D12).
 - **Work already done:** tasks 2.1 to 3.2 wrote the test command and the harness under `tests/`. Task 2.2 moves them before the next task. The evidence in `reports/`, `mutation-check.cjs` included, keeps the old path, because it records what ran.
@@ -392,6 +405,58 @@
   - Keep the paths of 2026-12-22 until the app moves to `apps/landing/`. Rejected: agents apply the standard at the pinned version (`AGENTS.md`), and the structure check would fail on each of those paths once it exists.
   - The tests in `apps/landing/test/` now. Rejected: the app still sits at the root, and moving it is `move-site-to-apps-landing`.
   - The tooling's registry named `coverage-exclusions.json` inside `scripts/quality/coverage/`. Rejected: two registries with one name, for two applications, invite a mix-up. The scope names each registry (D4).
+
+### D14. Standard 1.3.1
+
+- **Origin:** later on 2026-12-23, pull request #5 (`adopt-standard-1-3-1`), stacked on #4, moved the project to standard 1.3.1. This branch took it with two plain merges made without a checkout: `7fff2ba`, then `de68e9c`, which brought #5's record of the first. That change's design D7 lists what this plan inherits, and constitution 2.5 puts this update before the next task, 4.1. The rules are those of the standard at tag `v1.3.1`. Between `v1.2.0` and `v1.3.1`, its CI skeleton changes only in the step `licences`, its outcome in `ci-required`, the placeholder check and two comments on SonarQube Cloud.
+- **The step `licences`** (D6), from the skeleton's lines 102 to 128:
+  - in the `changes` job, after the structure step, on every event: id `licences`, name `Analyzer licences`, `continue-on-error: true`;
+  - while `scripts/quality/licences/check-licences.mjs` is missing, it prints the skeleton's warning and passes. Otherwise it runs `node --test scripts/quality/licences/check-licences.test.mjs`, then the check. `analyzer-licence-check` writes the check and deletes the warning block, as `structure-check` does for the structure step;
+  - its outcome is the job output `licences`. `ci-required` reads it as `LICENCES_OUTCOME`, and fails with the skeleton's error line when it is not `success`;
+  - its own `env` holds `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA`, as the `filter` step's does, because the check compares from the base below. The skeleton's step has none, so this is an adaptation of the skeleton, recorded here with that reason. The values are SHAs and the event name, which the hygiene rule allows (D6).
+- **One module for the base commit,** `scripts/ci/base-commit.mjs`, with its tests, written in task 6.2. One rule has one implementation (`AGENTS.md`, section 1): the job selection, the diff gates and the link check of the changed documents use it (D4, D6, D9), and the licence check of `analyzer-licence-check` imports it (`adopt-standard-1-3-1`, design D5).
+  - The base is the merge base of the event's base commit and `HEAD`, so a commit of the base branch that the branch has not merged never counts as a change (D4, D6).
+  - On a pull request, `HEAD` is the test merge commit that the default checkout takes, whose first parent is the base branch's tip. Every job checks out that commit, never the pull request's head in one job only, so the coverage report and the diff refer to the same files.
+  - The event's base commit is `PR_BASE_SHA` on a pull request, `PUSH_BEFORE_SHA` on a push to `main`, and `origin/main` on a manual dispatch. In CI the base is never overridden. Locally it is `origin/main` unless `--base` names another; a stacked branch names its parent's branch.
+  - It reads no environment itself: its callers pass `GITHUB_ACTIONS`, `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` as one object, so its tests never depend on the environment of the machine or the runner (constitution 3.7).
+  - It fails closed. In CI (`GITHUB_ACTIONS` is `true`), each of these fails with a message that names the event and the value: a base that is empty, all zeros, not a full commit SHA, or missing from the clone; an empty or unknown event; and a base that has no merge base with `HEAD`.
+  - Its tests cover each event, the stacked base, a `HEAD` that is a merge commit with the base as its first parent, and each failure above.
+  - Both jobs that compute a base check out the full history: `changes`, with the skeleton's `fetch-depth: 0` (line 59), and `ci-required`, where the diff gates and the link check run.
+- **A manual dispatch** runs the diff gates from `origin/main`, so a dispatch never skips a gate that a pull request runs (D4), and it selects every job (D6).
+  - A dispatch is informational. GitHub does not evaluate a `workflow_dispatch` run's checks for a pull request (its documentation, "Checks from some workflow jobs are not evaluated"), so a dispatch never stands in for the pull request's run. "Green" in tasks 11.6 and 18.3 means a run that a `pull_request` event started.
+  - On a branch whose pull request targets `main`, the dispatch's base is that pull request's, so it runs the same comparisons.
+  - On a stacked branch it also counts the parents' commits, so there a dispatch's result can differ from its pull request's.
+  - On `main`, the diff is empty, and diff coverage reports "not run: no measured changed line" (D4).
+- **The placeholder check** of the 1.3.1 skeleton's header (line 7) also finds a leftover `v{{` in a version comment: `grep -nE '^[^#]*[^$]\{\{|#[[:space:]]*v\{\{' .github/workflows/ci.yml` exits 1 and prints nothing. Exit 1 is `grep`'s "no match"; an error exits 2 (task 11.1).
+- **SonarQube Cloud:** the skeleton's comments on its analysis job and its scope guard stay out, because the cloud is not connected (`adopt-standard-1-3-1`, design D8). If the owner connects it, that change adds the job to the `needs` of `ci-required`.
+- **Licences, read in the licence file** (constitution 5.8), never in the release's metadata alone:
+  - gitleaks and actionlint: the licence file inside the release archive at the pinned version, compared in CI as D11 says, because nothing is downloaded to the development machine before the owner answers question 5 of task 0.4 (task 11.3);
+  - each action: the licence file at its pinned commit (task 11.1). D6 names the four actions, which the owner approves with the plan (constitution 5.8; task 0.2);
+  - a licence that differs from this plan stops the task, and the owner decides.
+- **The static gates of Step N+1b** follow the mandatory steps' 1.3.1 wording (task 14.1). The plan no longer gives lint rules to a Sonar plugin: linting goes to `lint-and-complexity-gates`, and the licence check to `analyzer-licence-check`. Sonar's downloadable analyzers never run, SonarQube for IDE included (constitution 5.8).
+- **The pull-request template's** static-gates line names the licence check's recorded gap beside the structure check's (D12). The standard's template is the same at both tags; Step N+1b's item 3 lists the licence check.
+- **The stacked merge:** #5 is this pull request's parent, and the merge order is #1, #2, #4, #5, then this pull request. Each child targets `main` before its parent merges (constitution 6.5): the agent retargets it through the API when the owner asks, or the owner does it in GitHub. The plan no longer waits for GitHub to retarget it after the parent's branch is deleted (Migration Plan; task 18.3).
+- **The strict required check:** with the owner's approval (task 0.4, question 4), the protection also turns on "Require branches to be up to date before merging", so `ci-required` must have passed on a head that holds `main`'s tip (D12; task 18.4).
+  - A retarget alone starts no run (D6), so a child's last result can come from its old base. The strict check closes that gap: after the parent's squash merge, GitHub refuses the child's merge until it holds `main`'s tip, and the push of its guarded merge starts the run that judges it against `main`.
+  - An administrator can bypass the protection unless "Do not allow bypassing the above settings" is on, so question 4 asks for it too (D12). The owner's part never bypasses it.
+  - Until task 18.4 sets the check, as for this pull request, and for good if the owner answers "no", the owner's part asks for the same: before a merge, the head holds `main`'s tip and the latest `ci-required` of a `pull_request` run on it is green (Migration Plan; task 18.3).
+  - When the head holds `main`'s tip, a squash merge's tree equals the merged head's tree, the first condition of the verified push (D6).
+- **A run on `edited`, filtered to a change of base,** was weighed and is not taken:
+  - A filter acts only inside the run, so every edit of a title or a description still starts the workflow. Either `ci-required` is skipped, and a job skipped by a condition counts as passed for a required check (GitHub's documentation, "Handling skipped but required checks"), so an edit would turn a red result green; or it runs and fails on the skipped jobs, so an edit would turn a green result red. Without a filter, every edit reruns the suites and cancels the run in progress.
+  - Even a filtered run joins the workflow's concurrency group, so with `cancel-in-progress: true` a title edit would still cancel the run in progress.
+  - A second workflow that dispatches the CI on a retarget would not help, because GitHub does not evaluate a dispatch's checks for a pull request.
+  - In this stack a child is retargeted before its parent merges, so a run then would also judge the parent's commits.
+  - The strict check, or the owner's part while it is off, already gives the evidence that matters: a run against `main` on the head that merges.
+- **Code tasks:** from task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`, section 8, allows for code: a folder where the development guide records, with its date, that SonarQube for IDE is off, or a session that is not connected to the editor (`adopt-standard-1-3-1`, design D4).
+- **Kept:** the paths and names of D13, and the guards, the structure step and the gates of D6. Task 0.2 gains the four actions of D6, and question 4 of task 0.4 gains the strict check and the setting that keeps an administrator from bypassing it; the other questions stay. Both tasks are open again until this pull request's description asks for them.
+- **The check of this update,** on the plan's three files. The brackets keep each command from matching its own text:
+  - `git grep -n -i 'sonar[j]s' -- openspec/changes/ci-pipeline/{proposal,design,tasks}.md` prints nothing;
+  - the old parent's phrases are gone: `git grep -n -e 'until #[4] merges' -e 'hile #[4] is open' -e "#[4]'s squash" -e "#[4]'s last update" -e "#[4]'s branch" -e "#[4]'s pull request" -e 'merging #[4]' -e 'stacked on pull request #[4]' -e 'targets .feat/adopt-standard-1-2-[0]' -- openspec/changes/ci-pipeline/{proposal,design,tasks}.md` prints nothing. Each mention of #4 that is left is a record, or #4's place in the merge order;
+  - `openspec validate --all --strict` passes.
+- **Alternatives:**
+  - The licence check in this change. Rejected: `adopt-standard-1-3-1` gives it a change of its own (its design D5), and this change already holds 48 tasks.
+  - No step `licences` until the check exists. Rejected: the skeleton carries the step with its warning, so the gap shows on every run, and the aggregate requires its success.
+  - A base computed by each script. Rejected: four scripts would hold one rule, and they could drift apart.
 
 ## Risks / Trade-offs
 
@@ -407,14 +472,20 @@
 | The upgrades change production's packages | Only inside the ranges, after the suite passes, with a five-day release age. The audit and the suite run again after the upgrade |
 | The browser suite's place blocks C3 | The owner answers before C3 is planned (D1) |
 | Production runs a Node.js older than the tools need: the loads guard uses `module.registerHooks`, added in Node.js 22.15 and 23.5, and the OpenSpec CLI declares Node.js 22.12 or later | The merge waits for the owner's answer (D10). An older version reopens this plan before the merge |
+| A retarget starts no run, so a pull request's last result can come from its old base | With the owner's approval (task 0.4, question 4), the strict required check blocks the merge until the head holds `main`'s tip, and the push of the guarded merge starts a run against `main`. Until task 18.4 sets it, or if the owner answers "no", the owner's part asks for the same before each merge (D12, D14, Migration Plan) |
+| A newer commit cancels the run in progress, so a push during a negative control could cancel the run that it needs | Every push of task 11.7 waits until the previous push's run has completed, and nothing else is pushed meanwhile. The pull request is mergeable first, because a pull request with a conflict starts no run (task 11.7) |
 
 ## Migration Plan
 
-- **Stacked branch:** `feat/ci-pipeline` starts from `fix/cleanup-unused-files` (pull request #2), which starts from pull request #1. On 2026-12-23, pull request #4 (`adopt-standard-1-2-0`) came between them: this branch took it with plain merges (`5acf68a`, `31fc645`), and this pull request targets `feat/adopt-standard-1-2-0`.
-  - The merge order is #1, #2, #4, then this pull request. Its diff holds only this change's work, so no browser code of #2 trips the unmeasured-code rule. The gates read the same diff, from the merge base (D4, D6).
-  - While #4 is open, each new commit of its branch comes here with a plain merge.
-  - After #4's squash merge, this branch takes `main` through the guarded merge of the development guide, with P and S read from #4's pull request. GitHub retargets this pull request to `main` when #4's branch is deleted; otherwise the agent retargets it through the API. The verification report records P, S, `main`, the tip, the preconditions, the guards and the checks.
-  - **The owner's part:** before merging #4, its head holds `main`'s tip. From the moment this pull request targets `main` until its guarded merge is pushed, the owner does not use "Update branch", "Resolve conflicts" or "Squash and merge" on it (development guide, "The guarded merge").
+- **Stacked branch:** `feat/ci-pipeline` starts from `fix/cleanup-unused-files` (pull request #2), which starts from pull request #1. On 2026-12-23, pull request #4 (`adopt-standard-1-2-0`) came between them: this branch took it with plain merges (`5acf68a`, `31fc645`), and this pull request targeted `feat/adopt-standard-1-2-0`. Later that day pull request #5 (`adopt-standard-1-3-1`), stacked on #4, came between #4 and this branch: this branch took it with plain merges made without a checkout (`7fff2ba`, `de68e9c`), and this pull request targets `feat/adopt-standard-1-3-1` (D14).
+  - The merge order is #1, #2, #4, #5, then this pull request. Its diff holds only this change's work, so no browser code of #2 trips the unmeasured-code rule. The gates read the same diff, from the merge base (D4, D6).
+  - While #5 is open, each new commit of its branch comes here with a plain merge; #4's commits reach this branch through #5's.
+  - Before #5 merges, this pull request targets `main` (constitution 6.5): the agent retargets it through the API when the owner asks, or the owner does it in GitHub. Until #5 merges, this pull request's diff against `main` also shows #5's commits. The plan does not wait for GitHub to retarget it when #5's branch is deleted.
+  - After #5's squash merge, this branch takes `main` through the guarded merge of the development guide, with P and S read from #5's pull request. The verification report records P, S, `main`, the tip, the preconditions, the guards and the checks.
+  - **The owner's part** (development guide, "The guarded merge"):
+    - before merging #5, its head holds `main`'s tip, and this pull request targets `main`;
+    - from the moment this pull request targets `main` until its guarded merge is pushed, the owner does not use "Update branch", "Resolve conflicts" or "Squash and merge" on it;
+    - before merging this pull request, its head holds `main`'s tip, and the latest `ci-required` of a run that a `pull_request` event started on that head is green. If `main` moved after the guarded merge, the agent merges it with a plain merge, which is safe once S is an ancestor of this branch, and the owner waits for that push's run. Once task 18.4 sets the strict required check, GitHub enforces the same; until then, or if the owner answers "no" to it, this rule holds it (D14).
   - No commit of this branch is rewritten, never a rebase or a force push, so the commit ids that the evidence records stay valid.
 - **Rollout:** the merge adds the workflow. Its first run on `main` shows the verified-push path. Then `ci-required` becomes required on `main`.
 - **Rollback:** revert the squash commit. No data and no production setting changes. The upgraded packages go back with the lockfile.
@@ -469,3 +540,32 @@ Two reviews ran on commit `66da634`: `devops-infrastructure` with `application-s
 | **F10.** A two-dot diff from the base commit would count a commit of #4 that this branch has not merged | Minor | D4 and D6: the merge base; tasks 6.2 and 10.1; Migration Plan |
 | **F11.** The moved link check must be an `.mjs` file with `*.test.mjs` tests, or `npm test` misses them | Minor | Task 8.2 |
 | **F12.** The guide's "floors start at 0", the risk row on the pin, the base of task 16.1, and no home for the binaries' download | Note | Task 17.1; Risks; task 16.1; D11 and task 11.3 |
+
+### Review of the plan update to 1.3.1 (2026-12-23)
+
+`devops-infrastructure` reviewed the update of D14 before any further task, against the standard's copy at tag `v1.3.1` and GitHub's documentation. Each finding was checked in the files before it was folded in. It found no blocker.
+
+| Finding | Severity | What changed |
+|---|---|---|
+| **G1.** The link check of the changed documents also computes a base, from an argument and with a two-dot diff, so on a dispatch it would judge `main`'s commits | Major | D14: the link check is the base module's fourth user; D6: its `env`; D9; tasks 8.2, 11.1 and 17.6; the proposal |
+| **G2.** Task 0.4 stayed ticked although question 4 gained an item that the pull request did not ask yet | Major | D14, "Kept": tasks 0.2 and 0.4 are open again until the description asks for the new items |
+| **G3.** By default an administrator can bypass the protection, and the owner is the repository's administrator | Minor | D12 and D14: question 4 also asks for "Do not allow bypassing the above settings"; tasks 0.4, 17.3 and 18.4; the proposal |
+| **G4.** Nothing required this pull request's own head to hold `main`'s tip when it merges, and the plan had no fallback for a "no" to the strict check | Minor | Migration Plan, the owner's part; Risks; D14; tasks 17.1 and 18.3 |
+| **G5.** Task 18.3 named two targets for the same period | Minor | Task 18.3 |
+| **G6.** A dispatch's checks are not evaluated for a pull request, yet a dispatch's check run could have verified a push | Minor | D6: the verified push reads only a run that a `pull_request` event started; D14: a dispatch is informational; tasks 10.1 and 18.3 |
+| **G7.** The base module would read the runner's environment, and its fail-closed list missed three cases | Minor | D14: the values come in one injected object; a base that is not a full SHA, an empty event and no merge base fail; task 6.2 |
+| **G8.** The plan did not say which commit `HEAD` is on a pull request | Minor | D14: the test merge commit, in every job; task 6.2 |
+| **G9.** The negative controls could cancel each other's runs, a pull request with a conflict starts no run, and the expected evidence was not stated | Minor | Task 11.7; Risks |
+| **G10.** The design named no action, and no task said what happens when a licence file differs from the plan | Minor | D6: the four actions and their licences; D11 and D14; tasks 0.2, 11.1 and 11.3; the proposal, row 5.8 |
+| **G11.** The proposal's row 3.5 left out the static security analyzer and the problems panel's rule | Minor | The proposal, row 3.5 |
+| **G12.** The check of the update read dated evidence and ignored the old parent's wording | Minor | D14, "The check of this update" |
+| **G13.** Two more reasons against a run on `edited`: a filtered run still cancels the run in progress, and a dispatch's checks are not evaluated | Note | D14 |
+| **G14.** D14 pointed at the design of a change that has no folder yet | Note | D14: "(`adopt-standard-1-3-1`, design D5)" |
+| **G15.** D14 read as if a dispatch could override the base | Note | D14: `--base` only on a local run; in CI the base is never overridden |
+| **G16.** Diff coverage had no result when no measured line changed | Note | D4 and D14: "not run: no measured changed line"; task 6.2 |
+| **G17.** The archive is written to disk to be checksummed, and a licence that differs had no next step | Note | D11: only the binary is extracted, and each licence file is hashed as a stream; a licence that differs stops the task; task 11.3 |
+| **G18.** Wording drift: "with its date", the change that may take the security gate, rules kept in 1.3.1 attributed to 1.2.0, and #4's approval, which now comes through #5 | Note | The introduction of `tasks.md` and task 14.1; the proposal; D13 |
+| **G19.** The proposal's lists left out Step N+1b's wording, the code-session rule and the guide's new rows | Note | The proposal, "Standard 1.3.1" and "Documentation" |
+| **G20.** No dispatch run was on record | Note | Task 11.6 |
+| **G21.** Under strict mode, each of Dependabot's grouped pull requests goes out of date when the other merges | Note | Task 17.3: the infra notes |
+| **G22.** The development guide still lists `feat/ci-pipeline` at 1.2.0, and D14 had no review section | Note | Task 17.1; this section |
