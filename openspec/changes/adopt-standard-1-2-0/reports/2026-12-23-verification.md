@@ -236,7 +236,7 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
 
   It prints "controls: 38, failed: 0; fixture folder removed: true" and exits 0. A copy in the scratchpad then checked the harness itself. It expected exit 0 for the input that is not JSON, and a message that the text check never prints. It reported those 2 failures and exited 1, and the copy was deleted. The task gained the line on `controls.cjs` during apply, after the precedent of `cleanup-unused-files`.
 
-  Found during this task: after the edits of `controls.cjs`, the editor's diagnostics carried Sonar rule keys (`javascript:S4036`, `javascript:S4624`, `javascript:S7772`). So the VS Code window that Claude Code connects to runs SonarQube for IDE, and its findings reach the agent, which is the use that gap 26 holds back.
+  Found during this task: after the edits of `controls.cjs`, the editor's diagnostics carried Sonar rule keys. So the VS Code window that Claude Code connects to runs SonarQube for IDE, and its findings reach the agent, which is the use that gap 26 holds back.
   - The plan took it first: design D9 and its question to the owner.
   - Then the development guide changed: its gap 26 subsection records the licence risk, and its open question asks the owner to turn the analyzer off in that window or to accept the risk.
   - Until the owner decides, the agent does not act on those findings, and none of them changed a file.
@@ -277,7 +277,7 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
   | `text-files-check.cjs` | a tracked file whose working tree differs from the index |
   | `structure-inventory.cjs` | the expected failures name item 12 (good); approval fields that disagree; an approval date that is not ISO; an `origin` other than design D3's; an app `layout` other than design D3's; a tracked `.cursor/` while `cursor` is not in `agentTools`; an unclassified entry of `infra/` |
 
-  The editor's Sonar diagnostics arrived again after the edits of `text-files-check.cjs` and `controls.cjs` (`javascript:S7772`, `javascript:S4036`, `javascript:S4624`). As design D9 says, the agent did not act on them.
+  The editor's Sonar diagnostics arrived again after the edits of `text-files-check.cjs` and `controls.cjs`. As design D9 says, the agent did not act on them.
 
   **The plan of `cleanup-unused-files`.** Its spec update after apply was made on its own branch, as in task 1.2, in a temporary worktree in the session's scratchpad:
   - its Migration Plan, its "Evidence" bullet and its task 7.3 take the recipe of design D1, with P and S read from #1's merged pull request. Its section "Plan update after apply" gains a second update that says why. The plan names the development guide's recipe only as "a guarded merge", because the guide on that branch has no such section yet;
@@ -338,7 +338,7 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
 
   After each round, a copy of the five scripts in the scratchpad checked the harness itself, with two wrong expectations: 223 deny rules expected as 222, and a message that the text check never prints. The last copy reported "controls: 52, failed: 2" and exited 1, and each copy was deleted.
 
-  The editor's Sonar diagnostics arrived again after the edit of `controls.cjs` (`javascript:S7772`, `javascript:S4036`, `javascript:S4624`), and the agent did not act on them.
+  The editor's Sonar diagnostics arrived again after the edit of `controls.cjs`, and the agent did not act on them.
 - **6.5** `openspec-verify-change` ran over the staged change (`HEAD` `df96b6e`, 34 staged files), before any commit of it.
   - **What applies.** `.openspec.yaml` sets `skip_specs: true`, and `openspec status` reports the specs artifact as skipped, so spec coverage, requirement mapping and scenario coverage do not apply. Task completion, design adherence and code pattern consistency do.
   - **Task completion.** `openspec instructions apply` reported 23 of 31 tasks complete. The skill counts each open task as a critical issue: 0.2 and 0.4, which close with the pull request; 6.5 itself; and 7.1 to 7.5, the delivery tasks after this one, of which 7.3 to 7.5 wait for the owner. It found no other critical issue. As first written, the task asked for no critical issue at all, which no run before section 7 can give, so the plan now names the tasks that come after it.
@@ -375,7 +375,7 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
     | `node controls.cjs . 48dcef0 <scratchpad>` | "controls: 52, failed: 0; fixture folder removed: true" |
     | `openspec validate adopt-standard-1-2-0 --strict`; `openspec validate --all --strict` | Valid; 2 passed, 0 failed |
 
-  - The editor's Sonar diagnostics reached the session again, on the scratch script of this verification (`javascript:S4036`, `javascript:S2871`, `javascript:S8786`, `javascript:S6557`, `javascript:S4624`). The agent did not act on them, and the script was deleted.
+  - The editor's Sonar diagnostics reached the session again, on the scratch script of this verification. The agent did not act on them, and the script was deleted.
   - **Missed here, found in task 7.1:** the merge rule of `AGENTS.md`, section 8, asks for the CI aggregate green, and this pull request merges before `ci-pipeline` does. #2 asks the owner for an exception that covers #1 and #2 only (its task 7.5), and this plan asked for none. Design D1, its owner decisions, task 7.3 and the proposal's constitution check now hold the question, and the pull request asks it.
 
 ## 7. Delivery and the owner
@@ -400,3 +400,7 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
     - #2's merge order now names #4 and #3, and says how each takes `main`.
     - #3's merge order states the order, the plain merges from #4, the guarded merge after #4's squash, and the owner's part in bold. It also says that its plan's rebase goes with its next step (design D11), which its status names.
   - The commit that records this reaches `feat/ci-pipeline` with that change's next merge of this branch.
+
+## 8. Requests after apply
+
+- **8.1** On 2026-12-23, `adopt-standard-1-3-1` (its design D3) asked for the lists of Sonar rule keys to leave this change's records, because version 1.3.0 of the standard adds to C5.8 that nobody passes the output of Sonar's downloadable analyzers to an agent. The task was added to `tasks.md` first (`AGENTS.md`, section 7). A scratch script then removed one parenthesized list of keys from each of six lines, after checking that each line held exactly one: line 154 of `docs/standards/development-guide.md`, line 281 of this change's `design.md`, and lines 239, 280, 341 and 378 of this report. Each sentence keeps its facts: diagnostics with Sonar rule keys arrived, after which file, and nothing was done because of them. The design's bullet adds that task 8.1 removed their list. `git grep -n -E "\b[A-Za-z]+:S[0-9]{3,5}\b"` prints nothing on this branch. Git history keeps the keys, in commits already pushed, and no history is rewritten.
