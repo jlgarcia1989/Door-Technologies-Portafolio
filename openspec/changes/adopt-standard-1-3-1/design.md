@@ -1,0 +1,288 @@
+# Design
+
+## Context
+
+See proposal.md, "Why". The facts that shape the approach:
+
+- **The standard's diff:** between `v1.2.0` and `v1.3.1` the standard changes 15 files. The project adapts or mirrors these sources:
+  - `constitution.md` (header rows, C3.5, C5.8) → `docs/constitution.md`;
+  - `templates/tasks-mandatory-steps.md` (Step N+1b, item 3) → `docs/standards/openspec-tasks-mandatory-steps.md`;
+  - `stack-profiles.md` (section 10 rewritten, the analyzer cells, gaps 26 to 29), `configuration.md` (sections 1 and 8) and `methodology.md` (step 5) → the development guide's stack profile and Sonar section;
+  - `templates/ci-skeleton.yml` (the step `licences`, the placeholder check) → the CI workflow that `ci-pipeline` writes;
+  - `project-structure.md` (section 7, the folder `scripts/quality/licences/`) → the change that adds the check.
+
+  The other templates that the project takes are unchanged: `project-instructions.md` (`AGENTS.md`), `claude-settings.json`, `pre-push`, `openspec-config.yaml`, the registries, and `dependabot.yml` and `pull-request-template.md`, which `ci-pipeline` takes. The agents and the skills are unchanged too, and so is section 1 of `stack-profiles.md`, the trace tags.
+- **What was already a rule under 1.2.0:** the static security analysis gate of `stack-profiles.md`, section 2.2 (Semgrep CE or Opengrep, or Sonar's security rules). Between the tags only its wording changed, to "SonarQube Cloud's security rules (section 10.3)". No change of this project planned it, and the development guide does not list it. The review before code found it (D8).
+- **This branch** starts at `325489c`, the tip of `feat/adopt-standard-1-2-0` (pull request #4). That pull request waits for the owner, and its base waits on #2 and #1. `feat/ci-pipeline` (#3) already took #4 with plain merges and targets it.
+- **The pins below this branch:** `fix/cleanup-unused-files` (#2) follows 1.1.0, and `feat/adopt-standard-1-2-0` (#4) and `feat/ci-pipeline` (#3) follow 1.2.0. The local copy is now at 1.3.1 (D9).
+- **This repository and Sonar:**
+  - `package.json` and `package-lock.json`, its only package files, name no Sonar package. No tracked file contains `sonar` outside `docs/` and `openspec/`, and none contains `NOSONAR`;
+  - no `.github/`, `.vscode/` or `.nvmrc` is tracked on this branch;
+  - the owner's VS Code window, which Claude Code connects to, runs SonarQube for IDE. Its diagnostics reached the agent after edits of report scripts on 2026-12-23, and the development guide and the records of `adopt-standard-1-2-0` list some of their rule keys (D3).
+- **The product's size:** its tracked JavaScript, HTML and CSS outside tests and `openspec/` is 27 files and 3,878 physical lines, counted on 2026-12-23. That is an upper bound of what SonarQube Cloud would count, far below the Free plan's 50,000 (D8).
+- **Code that no linter reads:** `cv-print.html` holds an inline module (lines 163 to 311), owned by `fix-cv-generation`, and `proyectos.html` an inline script (lines 429 to 441), owned by `content-and-accessibility-fixes`. ESLint and Biome read script files, not HTML (D6).
+- **Docs only:** no page, module, style, server line, package, setting or hook changes. Nothing here touches Airtable, EmailJS or Render.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Every file the project takes from the standard says 1.3.1, and every rule of 1.3.0 and 1.3.1 is applied, or listed as a gap with the change that closes it and the owner's decision.
+- The owner's part on SonarQube for IDE is asked first, and stated where the owner and the agents read it, with a place to record its date.
+- The changes that inherit work from 1.3.x (`ci-pipeline`, `lint-and-complexity-gates`, and the proposed `analyzer-licence-check` and `static-security-analysis`) know exactly what they take.
+
+**Non-Goals:**
+- Writing the analyzer licence check, installing a linter or a security analyzer, or connecting SonarQube Cloud.
+- Changing the CI workflow, which `ci-pipeline` writes on its own branch.
+- Changing the editor: only the owner does.
+
+## Decisions
+
+### D1. A change of its own, stacked on #4
+
+`feat/adopt-standard-1-3-1` starts at `325489c` and its pull request targets `feat/adopt-standard-1-2-0`. After it is opened, `feat/ci-pipeline` takes this branch with a plain merge and its pull request (#3) is retargeted here, as it was for #4. The merge order becomes #1, #2, #4, this pull request, then #3. Each child takes `main` through the guarded merge of the development guide after its parent's squash merge, never a rebase, and the owner's part is that of `adopt-standard-1-2-0`'s design D1: before merging a parent, its head holds `main`'s tip; until a child's guarded merge is pushed, GitHub's "Update branch", "Resolve conflicts" and "Squash and merge" stay unused on that child.
+
+Alternatives:
+- **Fold 1.3.1 into `adopt-standard-1-2-0`.** Rejected: that change is applied and waits for the owner's answers on its own plan. Article 9 makes each move a reviewed change, and the change's name, branch and pull request say 1.2.0.
+- **Start from `main`.** Rejected: the files this change edits (the manifest, the gap table, the constitution copy at 1.2.0) exist only on #4's branch.
+- **Wait until #4 merges.** Rejected: the owner asked for the move now, and `ci-pipeline` needs 1.3.1 before it writes its workflow.
+
+### D2. The version pin and the adapted copies
+
+- **`project-structure.json`:** `standard` becomes `1.3.1`. The field is not an app, package, mapping or exception, so the manifest's approval is not renewed by it (the standard's `project-structure.md`, section 9.1). The approval is still empty anyway.
+- **`docs/constitution.md`:** the tag's text for the Version and Date rows, C3.5 and C5.8. The adaptation rules of `adopt-standard-1-2-0`'s design D2 stay: links to the standard's files are written as text ("the standard's `stack-profiles.md`"), the Project, Standard followed and Adapted rows, the opening paragraph and the "Project adaptation" section are the project's. The Standard followed row names tag `v1.3.1` and commit `5298ac5b7335e67a7a108d03a42830499002dcc5`. The "Project adaptation" section gains one bullet:
+
+  > **Static analysis (Articles 3.5 and 5.8):** this project references none of the tools that C5.8 excludes. The open tools of the standard's `stack-profiles.md`, section 10.2, come with the change that adopts them, and the development guide's gap table lists each gate that waits for one, with the owner's decision. Agents read none of the editor's diagnostics until the owner confirms that SonarQube for IDE is off in every VS Code workspace that an agent connects to for this repository; the development guide records the confirmation with its date.
+
+  A diff against the tag's file then holds only adaptation lines, and each is listed in the report.
+- **`docs/standards/openspec-tasks-mandatory-steps.md`:** item 3 of Step N+1b takes the template's 1.3.1 wording with this project's facts. The template's SonarQube Cloud sentence is copied as written: it applies only to the parts in the cloud's scope, so it asks nothing until a part is there.
+
+  > 3. This project has no build step. The cognitive-complexity and other lint tools (Biome's cognitive-complexity rule, ESLint's core `complexity` and eslint-plugin-regexp) come with `lint-and-complexity-gates`, and the analyzer licence check (`node scripts/quality/licences/check-licences.mjs`) with `analyzer-licence-check`. Until each lands, its gate is reported as missing, and the specialist audit checks by hand, in every file the change touches: every function against a cognitive complexity of 15, every regular expression for super-linear backtracking, and each item that the standard's `stack-profiles.md`, section 10.1, gives the licence check. Never Sonar's downloadable analyzers, SonarQube for IDE included (the standard's `stack-profiles.md`, section 10.1): agents read none of the editor's diagnostics until the owner confirms that SonarQube for IDE is off (`[development guide](development-guide.md#sonars-analyzers)`). SonarQube Cloud's gate and rule check on the pull request too, for the parts in its scope, unless the owner's dated exception sets a weekly cadence (the standard's `stack-profiles.md`, section 10.3, steps 7 and 12). Under a weekly cadence, or until the product has the rule check, the reviewer checks the gates that only the cloud measures in every file the change touches, pre-existing findings included. No part of this project is in SonarQube Cloud's scope yet (`[development guide](development-guide.md#project-structure)`, gap table).
+
+  The other items are unchanged, because the template changed only this one.
+- **`openspec/config.yaml`:** the version in its header comment (line 1) and in its context (line 10), and the quality-gates line of its context (line 18), which becomes:
+
+  > - Quality gates (stack profile in docs/standards/development-guide.md): ESLint at zero warnings with its core complexity rule and eslint-plugin-regexp, and cognitive complexity of 15 or less from Biome, which the change lint-and-complexity-gates adds; the analyzer licence check, which the change analyzer-licence-check adds; never Sonar's downloadable analyzers (constitution C5.8); static security analysis, whose tool the owner decides; coverage ratchet and diff gates; trace check; the structure check of project-structure.json, which the change structure-check adds; npm audit; gitleaks; and one required CI aggregate check. None is installed yet: a gate whose tool is missing is reported as missing, never as passed.
+
+  The text from "coverage ratchet" on is today's. The template is unchanged; the file must stay true.
+- **`AGENTS.md`:** section 8 gains one bullet, because `CLAUDE.md` imports only `AGENTS.md`, and an agent that never opens the constitution must still meet the rule:
+
+  > - **Editor diagnostics:** SonarQube for IDE runs Sonar's analyzers, whose licence excludes use with AI (constitution C5.8). Until the owner confirms that it is off in every VS Code workspace that an agent connects to for this repository, agents read none of the editor's diagnostics, never ask the editor for them, and edit no code file (JavaScript, HTML, CSS or a CI workflow) in a session connected to the editor. A diagnostic that arrives anyway is neither used nor quoted. The `[development guide](docs/standards/development-guide.md#sonars-analyzers)` records the confirmation and its date.
+
+Links inside these quotes are shown as code, because each is relative to the file that receives the text; the file gets the plain link.
+
+Alternatives:
+- **Copy the tag's constitution unchanged.** Rejected: the project's copy has always rewritten links as text, because the links point into a repository that is not here, and it carries the project's facts.
+- **Rewrite the cloud sentence of item 3 for this project.** Rejected: the template's sentence is already conditional on the cloud's scope, so copying it keeps the copy close to the template and stays true the day a part is connected.
+- **Leave `AGENTS.md` unchanged, since the template did not change.** Rejected: the rule binds every agent session now, and `AGENTS.md` is the file every session loads.
+
+### D3. Sonar's analyzers: the licence rule in this repository
+
+- **No transition.** The standard's transition (section 10.1, "A product that already uses them") applies to a product that loads the analyzers. This one loads none: the evidence is the search of the context, run again in the verification.
+- **The development guide's section "Sonar's analyzers (gap 26)"** becomes "Sonar's analyzers". It states the rule, the evidence, the open tools, SonarQube for IDE (D4) and SonarQube Cloud (D8). Its anchor changes from `#sonars-analyzers-gap-26` to `#sonars-analyzers`; the two links to it move along.
+- **The gap table:**
+  - its first column, "Rule of 1.2.0", becomes "Rule of the standard", and its introduction speaks of the version in the manifest, so the table no longer goes stale with each version;
+  - a fifth column, "Approved", holds the date on which the owner approved the row, or the change whose pull request asks for that approval ("Pending, `adopt-standard-1-2-0`" or "Pending, `adopt-standard-1-3-1`"). The introduction says so: `AGENTS.md`, section 8, records the approved rows as a dated exception, and the rows that the manifest's exceptions carry keep the manifest's approval. If #4's approval lands on its own branch first, the merge of #4 into this branch moves its date into the column of each row it covers;
+  - the row "Cognitive complexity without a Sonar analyzer (gap 26)" goes. These rows come in, each pending in this pull request:
+
+  | Rule of the standard | Check item | Change that closes it | Owner's decision |
+  |---|---|---|---|
+  | The static gates of C3.5: lint at zero with ESLint, its core `complexity` and eslint-plugin-regexp, and cognitive complexity of 15 or less with Biome (stack profiles, section 10.2) | None | `lint-and-complexity-gates` | The threshold of ESLint's `complexity`, and the candidates with their licences read (D6) |
+  | Every script reaches the linters (C3.5): the inline scripts of `cv-print.html` and `proyectos.html` | None | `fix-cv-generation` and `content-and-accessibility-fixes`, which move them into modules, or `lint-and-complexity-gates`, which lints them in place | Which of the two (D6) |
+  | The analyzer licence check as a CI guard step (C5.8; `configuration.md`, sections 1 and 8; stack profiles, section 10.1) | None | `analyzer-licence-check`, proposed | Its place in the queue (D5) |
+  | Static security analysis (stack profiles, section 2.2) | None | `static-security-analysis`, proposed, or the change that connects SonarQube Cloud if the owner takes the gate from its security rules | The tool, and the change's place in the queue (D8) |
+  | SonarQube Cloud's Free plan for the parts that fit under its cap, with its rule check (`configuration.md`, section 8; stack profiles, section 10.3) | None | A change of its own, if the owner connects it | Whether to connect it (D8) |
+
+- **The stack profile** names the open tools of section 10.2 for JavaScript linted with ESLint, the licence check with its path, static security analysis, and SonarQube Cloud as an open decision. The cognitive-complexity row no longer waits for SonarQube Cloud.
+- **Sonar's output leaves the documents.** C5.8 says nobody passes an excluded tool's output to an agent, and section 10.1 says an agent that receives it uses it. Lists of the rule keys that the editor sent on 2026-12-23 sit in documents that agents read, all of them on #4's branch: the development guide (line 154), `adopt-standard-1-2-0`'s `design.md` (line 281) and its verification report (lines 239, 280, 341 and 378).
+  - **Where:** on `feat/adopt-standard-1-2-0` itself, so that the keys never reach `main` if #4 merges first. That change is applied and not archived, so this is a request after apply (`AGENTS.md`, section 7): its tasks gain the step first, then each list of keys goes, and its verification check runs again. The commit is pushed to #4, and this branch takes it with a plain merge before the guide's Sonar section is rewritten here, so the two edits do not meet in a conflict.
+  - **What stays:** each sentence keeps its facts: diagnostics with Sonar rule keys arrived, after which file, and nothing was done because of them.
+  - **Git history keeps the keys,** in commits already pushed to this public repository, and no history is rewritten. No agent reads those commits' diffs to recover them.
+  - **The wider search:** any language-prefixed rule id (`[A-Za-z]+:S` and digits), any bare `S` and three to five digits, `NOSONAR` and `sonarlint`, over every branch of the stack. Each match is sorted in the report as one of three kinds:
+    1. a list of the editor's diagnostics: deleted;
+    2. a rule name in a dated record or a design argument, or a term of the standard. It stays. These are `S3776` in the records of `adopt-standard-1-2-0`, where it names the cloud's rule that 1.2.0 planned, and `S1848` in the records of `cleanup-unused-files`, written on 2026-12-22 to argue a design before any code edit of that change and before the first arrival of diagnostics that the records note, and where #4's report quotes it (line 362);
+    3. living text that gives a gate to a Sonar rule: it changes with this change's content. These are `S3776` in the guide and in `openspec/config.yaml`, and `S1848` in the frontend standards.
+
+Alternatives:
+- **Keep the rule keys in the dated records.** Rejected: they are the analyzer's output, and the records are read by agents; the facts they support survive without them.
+- **Delete the keys from this branch only.** Rejected: if #4 merged first, they would reach `main`.
+- **Keep the gap 26 row until SonarQube Cloud is connected.** Rejected: 1.3.0 gives cognitive complexity to Biome. Waiting for the cloud would keep a gate without a holder for no reason.
+- **Approve the new rows with #4's table.** Rejected: #4's pull request shows the owner 1.2.0's rows; the rows of 1.3.1 are reviewed where their reasons are.
+
+### D4. SonarQube for IDE: the owner's part, asked first
+
+- **First:** task 0.5 asks the owner before any other task of this change, in the chat now and at the top of the pull request. 1.3.1 gives the owner two ways, and the plan recommends the first:
+  1. **Turn it off for this workspace:** in VS Code's Extensions view, the gear of SonarQube for IDE, Disable (Workspace), then Developer: Reload Window. The extension stays available in workspaces that no agent reads.
+  2. **Keep it on, and connect no agent to that window.** Claude Code's VS Code connection sends the editor's diagnostics after every edit, so this way means running agents in a session that is not connected to the editor.
+- **The confirmation** names the way chosen, every VS Code workspace (the folder) that an agent connects to for this repository, and the date. The development guide's Sonar section records it. VS Code keeps a workspace's settings by its folder, so after the planned rename of the folder to `DoorPortafolio` the owner checks the extension again and confirms again.
+- **Until the confirmation,** agents read or receive none of this repository's editor diagnostics, as far as an agent can control it:
+  - they never ask the editor for diagnostics;
+  - in a session connected to the editor, they edit no code file: JavaScript, HTML, CSS or a CI workflow. This change edits Markdown, JSON and one YAML configuration file (`openspec/config.yaml`). `ci-pipeline`'s tasks that write code, from its task 4.1 on, and every later code change wait for the confirmation;
+  - a diagnostic that arrives anyway is neither used nor quoted: the report records only that one arrived and after which file, and the agent edits no file of that kind until the confirmation;
+  - the owner alone checks the problems panel (C3.5), and the tasks' static gates say the same (D2).
+- **After the confirmation:** the problems panel is part of the gate again (C3.5), without the tools that C5.8 excludes.
+
+Alternatives:
+- **Uninstall the extension.** Rejected: 1.3.1 says it is not needed, and the owner may keep it elsewhere.
+- **Keep working on code until the owner acts, without using what arrives.** Rejected: 1.3.1 counts receiving the diagnostics as using them, even when the agent only drops them.
+- **Stop all work until the owner acts.** Rejected: documents can move without code edits, and the owner asked for the move now.
+
+### D5. The analyzer licence check: a change of its own
+
+A new change, `analyzer-licence-check`, writes `scripts/quality/licences/check-licences.mjs` with its tests in `check-licences.test.mjs`. That is the folder of the standard's `project-structure.md`, section 7, and a name that matches `check-structure.mjs`. The change wires the check into CI, deleting the warning block of the step `licences` (D7), and into the task steps. Its constraints:
+- **Node's standard library only,** so it runs in the `changes` job without an install (`project-structure.md`, section 7).
+- **What it reads,** as section 10.1 lists it for this stack:
+  - every tracked `package.json` and lockfile, and the Dependabot configuration, for `eslint-plugin-sonarjs`, `SonarAnalyzer.*` and any tool that a legal review puts under the rule;
+  - rules turned off without their reason in the rules files that take comments, as `lint-and-complexity-gates` adds them (the ESLint configuration, `biome.jsonc`). Off means `off` or `0` in ESLint, and `off` or `info` in Biome;
+  - inline suppressions without their reason: ESLint's `-- reason`, Biome's explanation after `biome-ignore`;
+  - a versioned editor file that turns SonarQube for IDE on: a recommendation of it in `.vscode/extensions.json`, or a `sonarlint.*` setting;
+  - `NOSONAR` in tracked source, a cognitive-complexity rule set to a severity that cannot fail or to a threshold above 15, and a Sonar rule named in a rules file. The generated-code markers of section 10.1 are .NET's and do not apply here;
+  - the ratchet of held cognitive-complexity functions, against the list kept next to the check (each entry with its file, its function and its reason).
+- **The base commit for the ratchet:** the skeleton's step passes the check no argument, so the check finds its base itself (the pull request's base in CI, where the job fetches the full history, and the upstream branch locally), and its tests cover both.
+
+Its proposed place is right after the security changes that come first (`secure-airtable-proxy`, `harden-contact-email`) and right before `lint-and-complexity-gates`, so the lint configuration is born under the check. The owner decides the place. Until it lands, CI's step warns, the gap table lists it, and the specialist audit checks its items by hand (D2).
+
+Alternatives:
+- **Add the check to `ci-pipeline`.** Rejected: that change already holds 48 tasks, and half of the check reads lint configuration that does not exist before `lint-and-complexity-gates`.
+- **Add it to `lint-and-complexity-gates`.** Rejected: a guard that keeps that change's configuration honest should exist before it, and two small changes review better than one large one (C2.1).
+- **No check.** Rejected: the standard's `configuration.md`, section 1, makes it an enforced rule.
+
+### D6. `lint-and-complexity-gates` under 1.3.1
+
+The change keeps its place and its name. Its plan follows section 10.2 for JavaScript linted with ESLint, in the section's order:
+1. **The candidates,** each approved by the owner with its licence read in the licence file inside the package, not only in the registry's metadata (C5.8):
+   - ESLint with `--max-warnings 0`, its recommended rules, and its core `complexity` rule, at a threshold the owner sets at adoption and the development guide records;
+   - eslint-plugin-regexp with its `recommended` config. Version 3.x needs ESLint 9.38 or later and Node.js 20.19, 22.13 or 24 and later; 2.x supports ESLint 8.44 or later, with flat config from 2.3.0. The major follows the Node.js version of `.nvmrc`, which `ci-pipeline` adds, and the ESLint version chosen;
+   - Biome with `linter.rules.preset` set to `none`, `noExcessiveCognitiveComplexity` at level `error` with `maxAllowedComplexity` 15, `biome lint --error-on-warnings`, formatter and assist off, and the Biome rules that ESLint already enforces turned off with their reasons in `biome.jsonc`. eslint-plugin-sonarjs was never this project's bug-pattern net, so section 10.2 does not call for Biome's `correctness` and `suspicious` groups; ESLint's recommended rules hold that role, and adding the groups needs a reason in that change's design;
+   - knip stays.
+2. **Measure first,** in a throwaway copy, every rule and threshold over the whole codebase.
+3. **Decide every rule:** keep it and fix every finding, tests first where a fix could change behavior, or leave it off with its reason. A function over 15 is refactored or held by the ratchet of C3.5.
+4. **Prove each gate fails,** with a planted finding on a scratch branch (the standard's `stack-profiles.md`, section 6, step 3).
+5. **Pin each tool,** then delete the trial's downloads and folders.
+
+**The inline scripts:** ESLint and Biome read script files, so the inline scripts of `cv-print.html` and `proyectos.html` would escape every lint gate. Two ways close the gap, and the owner chooses:
+- **Move them into modules in `js/`** (recommended): the frontend standards already forbid inline scripts in new code, and the standard's gap 29 moves the logic of files that the tools cannot read into script modules. `fix-cv-generation` moves the CV page's module, and `content-and-accessibility-fixes` the slider's script.
+- **Lint them in place,** with a plugin that `lint-and-complexity-gates` measures and the owner approves with its licence read.
+
+Until one way lands, the reviewer checks every function and regular expression of those scripts when a change touches them (C3.5).
+
+The base standards name the linters instead of "its Sonar rules". The frontend standards' known gap on `js/main.js` names ESLint's core rule `no-new`, which reports a bare `new X()` statement, instead of a Sonar rule.
+
+Alternatives:
+- **eslint-plugin-sonarjs.** Excluded by C5.8.
+- **oxlint instead of ESLint.** Not proposed: the plan already names ESLint, and section 10.2 says oxlint has no rule against super-linear backtracking (gap 28).
+- **Turn Biome's groups on by default.** Rejected: section 10.2 adds them only where sonarjs was the bug-pattern net, and two tools would then own the same checks.
+
+### D7. What `ci-pipeline` inherits
+
+After the merge, `ci-pipeline` updates its own plan before its next task (C2.5), on its branch:
+- **The step `licences`** in the `changes` job (`Analyzer licences`, `continue-on-error: true`), after the structure step:
+  - while `scripts/quality/licences/check-licences.mjs` is missing, it prints the skeleton's warning and exits 0;
+  - otherwise it runs `node --test scripts/quality/licences/check-licences.test.mjs`, then the check.
+
+  Its outcome is the job output `licences`.
+- **In `ci-required`,** `LICENCES_OUTCOME` from that output, and an error when it is not `success`.
+- **The negative control** of its task 11.7 adds one case: a temporary commit with a licence check that exits 1 turns `ci-required` red, and a new commit reverts it.
+- **The placeholder check** of the 1.3.1 skeleton's header: `grep -nE '^[^#]*[^$]\{\{|#[[:space:]]*v\{\{' .github/workflows/ci.yml` prints nothing.
+- **The skeleton's comments** on a SonarQube Cloud analysis job and its scope guard stay out while the cloud is not connected (D8).
+- **Licences read in the licence file (C5.8):** for gitleaks and actionlint, the licence file inside the release archive at the pinned version, or in the repository at the release's tag, not only the release's metadata; for each action, the licence file at its pinned commit.
+- **Step N+1b's new wording** in its tasks. Its proposal, design and tasks stop naming SonarJS: linting goes to `lint-and-complexity-gates`, and the licence check to `analyzer-licence-check`.
+- **The places to update,** in its files at `f409ac2`:
+  - `proposal.md`: line 42 (the guard steps), line 96 (linting without SonarJS), line 113 (row 3.5, with the panel rule of D4) and line 118 (row 5.8, the licence file);
+  - `design.md`: lines 214 and 215 (the guard steps), line 221 (what `ci-required` fails on), lines 319 and 323 (the tools' licences and what is extracted from each archive) and line 354 (the static-gates line of the pull-request template, with the licence check);
+  - `tasks.md`: line 157 (task 11.1, the step `licences` beside the structure step), line 158 (the new placeholder check), line 163 (task 11.3, the licence file), line 170 (task 11.5, the template), line 177 (task 11.7, the negative control) and line 190 (the static gates reported as missing).
+- **Its JavaScript tasks wait** for the owner's confirmation of D4.
+
+Alternative: **write the CI step in this change.** Rejected: the workflow does not exist on this branch; it is `ci-pipeline`'s deliverable.
+
+### D8. SonarQube Cloud and static security analysis: the owner's decisions
+
+- **SonarQube Cloud.** The standard's `configuration.md`, section 8, uses its Free plan for the parts that fit under the cap, with the rule check, set up by the sixteen steps of `stack-profiles.md`, section 10.3: the legal and privacy review before the first upload, an organization made by hand, a pull-request analysis job in the aggregate's `needs`, the scope guard as that job's first step, and the rule check. This whole product fits (Context). So leaving it unconnected is not neutral, and the plan records it as a gap row with the owner's decision:
+  - **What the open tools hold here:** cognitive complexity (Biome) and unsafe regular expressions (eslint-plugin-regexp).
+  - **What only the cloud would add:** Sonar way as a second gate (section 10.3, step 14): ratings of A, reviewed hotspots, at least 80 % coverage of new code and at most 3 % duplication. It would also be one of the two tools of the static security gate.
+  - **What connecting needs:** the owner's account and organization, and the legal review of step 3. Sonar may train on the analyzed code, and the code sent must hold no personal data. This repository's pages carry the owner's own identifiers, so they would need excluding.
+  - **The decision:** the owner decides whether to connect it, and the date goes into the gap table and the development guide. Connecting it is a planned change of its own.
+- **Static security analysis** (the standard's `stack-profiles.md`, section 2.2) was already a rule under 1.2.0, and no change of this project planned it.
+  - **Its tools:** Semgrep CE or Opengrep with the Semgrep registry rules, read at run time and never copied into this public repository, because the Semgrep Rules License allows internal use only; or SonarQube Cloud's security rules, if the owner connects it.
+  - **The proposal:** a change of its own, `static-security-analysis`, proposed right after `analyzer-licence-check`, with its tool and its place decided by the owner; the change that connects SonarQube Cloud closes the row instead if the owner takes the gate from the cloud.
+  - **Until then:** the `application-security` audit of every change (Step N+1b, item 6) holds it, and the gap table lists it.
+
+Alternatives:
+- **Plan the cloud's connection now.** Rejected: it needs the owner's account, organization and legal review.
+- **Add the security analyzer to `ci-pipeline`.** Rejected: that change already holds 48 tasks, and the tool depends on the owner's decision on the cloud.
+- **Record nothing until the owner decides.** Rejected: a gate is never dropped silently (`stack-profiles.md`, section 11).
+
+### D9. The local copy
+
+`.door-standard/` was refreshed on 2026-12-23 with the development guide's procedure:
+- the annotated tag `v1.3.1` (tag object `e6a8d58a42ff842baced82c29994930818f82cf1`) points to commit `5298ac5b7335e67a7a108d03a42830499002dcc5`;
+- its recursive tree (not truncated) lists 59 blobs. Each was read by its hash through GitHub's API with curl, and its git blob hash was checked: 59 of 59, no file missing or extra;
+- the old folder was replaced and checked again in place, and `git check-ignore` confirms it is ignored.
+
+The development guide records version 1.3.1, the tag, the commit, the 59 files and the refresh date. It also records how a branch that pins an older version reads the standard. Today that is #2 at 1.1.0, and #4 and #3 at 1.2.0. Such a branch reads the files at its own tag through GitHub's API, each checked against that tag's tree, and never from this copy. `AGENTS.md` already says that agents read the standard only at the pinned version's tag.
+
+Alternatives:
+- **One subfolder per tag** (`.door-standard/<tag>/`). Rejected for now: the owner's exception in `AGENTS.md`, section 8, names one folder, and the older pins live only on branches that merge before this one.
+- **Keep the copy at 1.2.0 until #4 merges.** Rejected: this branch, and `ci-pipeline` after it, follow 1.3.1.
+
+### D10. What stays
+
+`CLAUDE.md`, `.claude/settings.json`, `scripts/git-hooks/pre-push`, the registries, the agents and the skills: their sources did not change between the two tags. `AGENTS.md` gains only the bullet of D2; it names no version, because the manifest holds it. The structure check has no lists to update, because it does not exist yet.
+
+## Failure modes, rollout and rollback
+
+- **No runtime effect:** documents only, so no failure mode reaches the product, its data or its users. No Airtable table or field changes.
+- **The real risk is a wrong document:** a stale version number, a broken link or anchor, an adapted copy that drops a rule, or a gate that disappears without a row. The verification checks each: the version search, the link check, the diffs against the tag, and the gap table against the stack profile.
+- **The stack of branches:** the redaction lands on #4 before this branch takes it, and this branch before `ci-pipeline` takes it; each merge is plain, and `openspec validate --all --strict` runs after each.
+- **Rollout:** the documents take effect for agents when this branch is checked out, and for the project when the pull request merges.
+- **Rollback:** a revert commit of this pull request, never a rewrite. The local copy goes back to `v1.2.0` with the same refresh procedure.
+
+## Risks / Trade-offs
+
+- [The editor keeps sending Sonar's diagnostics until the owner acts] → The owner is asked first. Until the confirmation, agents edit no code file in a session connected to the editor, and a diagnostic that arrives anyway is neither used nor quoted (D4). The queue's code work waits, so the confirmation is the owner's first decision.
+- [The stack grows to #4, this pull request, then #3] → Each pull request's diff stays small. #3 is retargeted here, so its diff keeps only its own work. The guarded merge handles each squash merge.
+- [A later change edits the records of an earlier one] → Only the lists of rule keys go, on that change's own branch, as a request after apply. The facts stay, and the report names each edited line.
+- [A Sonar plugin is added before the licence check exists] → A new dependency needs the owner's approval with its licence read (C5.8), CI's step warns on every run, and the specialist audit of Step N+1b checks the items of section 10.1 by hand.
+- [The queue grows by two proposed changes] → Both are small and single-purpose, and the owner places them; until then their gates are rows of the gap table.
+- [Several facts in 1.3.x are marked "(verify)"] → This plan depends on none of them: it references no analyzer, and the owner turns the extension off.
+
+## Owner decisions
+
+Each is pending; the date of each answer goes into the development guide, and into the gap table where a row depends on it.
+
+1. **SonarQube for IDE** (D4), asked first: one of 1.3.1's two ways for every VS Code workspace that an agent connects to for this repository, confirmed in this pull request.
+2. **The new rows of the gap table** (D3): approve them in this pull request.
+3. **SonarQube Cloud** (D8): connect it, as a planned change of its own, or not.
+4. **Static security analysis** (D8): its tool, and the place of `static-security-analysis` in the queue, proposed right after `analyzer-licence-check`.
+5. **The inline scripts** (D6): move them into modules, or lint them in place.
+6. **The place of `analyzer-licence-check`** (D5): proposed after `secure-airtable-proxy` and `harden-contact-email`, right before `lint-and-complexity-gates`.
+7. **CI aggregate:** no CI exists before `ci-pipeline`. As for #1, #2 and #4, the owner decides whether the local checks stand in for it here.
+
+## Review before code
+
+Task 1.1, 2026-12-23. `software-architect` reviewed the whole plan, and `devops-infrastructure` reviewed D5 and D7 and the guide's CI and tool rows. Each finding was checked in the files named, then folded in.
+
+**software-architect:**
+1. **Blocking: D4 let the agent keep receiving diagnostics.** Check: the 1.3.1 tag's `stack-profiles.md`, line 277: "An agent that receives its diagnostics uses its output, even when it only drops them." Change: D4 asks the owner first (task 0.5), offers both of 1.3.1's ways, and the confirmation names every workspace; until then, no code edits in a connected session.
+2. **`AGENTS.md` must carry the rule.** Check: `CLAUDE.md` imports only `AGENTS.md`. Change: D2 adds a bullet to its section 8, D10 says so, and task 2.5 writes it.
+3. **The new gap rows need the owner's dated approval, a SonarQube Cloud row is missing, and the proposal's Precedence claim is wrong.** Check: the guide's line 108 approves the table as a whole; `configuration.md`, line 163, uses the cloud's Free plan for the parts that fit; the product counts 3,878 physical lines; `stack-profiles.md`, line 459, makes Sonar way a second gate. Change: the "Approved" column and the new rows (D3), D8 counts what the cloud would add, owner decisions 2 and 3, and the Precedence row of the proposal is rewritten.
+4. **The local copy at 1.3.1 would mislead work on branches that pin older versions.** Check: #2 pins 1.1.0 in its `AGENTS.md`, constitution and `openspec/config.yaml`; #4 and #3 pin 1.2.0 in `project-structure.json`. Change: D9 and task 3.2 (older pins read at their tag through the API); per-tag subfolders rejected for now.
+5. **Deleting the keys on this branch would let them reach `main` through #4, and the search was too narrow.** Check: the keys sit on #4's branch at the lines D3 names; the wider search found `S3776` and `S1848` in further files. Change: D3 moves the deletion to #4's branch as a request after apply, records that git history keeps the keys, and sorts every match of the wider search; task 3.1 does it first.
+6. **The static security gate is missing.** Check: `stack-profiles.md`, line 89; the row existed at 1.2.0. Change: D8, a gap row and a stack-profile row, owner decision 4, and the proposed `static-security-analysis`.
+7. **Item 3's interim audit must say what it checks.** Check: section 10.1's list and gap 28's handling. Change: D2's item 3 names the complexity of every function, every regular expression and section 10.1's items.
+8. **D5 must read every package file.** Check: `git ls-files` lists `package.json` and `package-lock.json` only. Change: D5 says every tracked `package.json` and lockfile.
+9. **The inline scripts escape ESLint and Biome.** Check: `cv-print.html`, lines 163 to 311; `proyectos.html`, lines 429 to 441. Change: D6, a gap row, and owner decision 5.
+10. **The specialist audit needs `application-security`.** Check: the template's Step N+1b, item 6, names it for every change. Change: task 4.6. `legal-compliance` is not added: this change touches no personal data or legal text, the licence reading is the standard's own, and that agent's scope is Colombian law.
+11. **Suggestions.** The guide's open question "New changes" lists the two proposed changes (task 3.6); D2 gives the exact `openspec/config.yaml` line; item 3 copies the template's cloud sentence. All three taken.
+
+Found sound and kept: D1, D2's link adaptation, the manifest approval not renewed by the version field, no transition, D5's path, D6's settings, D7 against the skeleton, and the hook and the bootstrap skill byte-identical between the tags.
+
+**devops-infrastructure:**
+1. **Static security analysis.** The same as the architect's finding 6, with `configuration.md`, line 163, and the rule that the Semgrep registry rules are never copied into this public repository. Folded into D8.
+2. **C5.8's licence file for `ci-pipeline`'s tools and actions.** Check: `ci-pipeline`'s `design.md`, line 319 ("both MIT-licensed", from the releases) and line 323 (only the binary is extracted). Change: D7.
+3. **Name `ci-pipeline`'s places by line.** Check: each line at `f409ac2`, as D7 lists them. Change: D7's list, with the negative control of task 11.7.
+4. **The inline scripts.** The same as the architect's finding 9.
+5. **D6 must follow section 10.2's order.** Check: section 10.2, steps 1 to 4, and section 6, step 3. Change: D6 in that order, with the planted finding, the trial deleted, a reason for Biome's groups, and eslint-plugin-regexp's major chosen by `.nvmrc`.
+6. **D5's constraints.** Check: `project-structure.md`, line 212 (standard library only); `stack-profiles.md`, line 311 (the held list next to the check); the skeleton's step passes no base. Change: D5, with ESLint's `0` counted as off.
+7. **The unchanged templates.** Check: `dependabot.yml` and `pull-request-template.md` sit in the tag's `templates/` and are not in the diff. Change: the Context names them.
+
+Found sound and kept: D7 against the skeleton, the cloud's comments left out, D6's settings, and the merge in task 5.3, whose conflicts are limited to `project-structure.json` and `openspec/release-scope.json`.

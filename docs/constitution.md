@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| Version | 1.2.0 |
-| Date | 2026-12-22 |
+| Version | 1.3.1 |
+| Date | 2026-12-23 |
 | Applies to | Every product, service, app, script and document built by or for Door Technologies, by any AI coding agent or person |
 | Source | The rules the owner set or approved while building DoorApp (2026-08 to 2026-12), generalized so they hold for any stack and architecture |
 | Amendments | Only with the owner's explicit approval, through a reviewed change to this standard (see Article 9) |
 | Project | DoorPortafolio, the repository `Door-Technologies-Portafolio` |
-| Standard followed | Door Technologies Engineering Standard 1.2.0, tag `v1.2.0`, commit `f5a986be5d81edbcd44c5a6c18cd79129577394e` |
+| Standard followed | Door Technologies Engineering Standard 1.3.1, tag `v1.3.1`, commit `5298ac5b7335e67a7a108d03a42830499002dcc5` |
 | Adapted | 2026-12-23, first on 2026-12-22: links point to the standard, and the project facts are in "Project adaptation" at the end. No rule was removed or loosened (Article 9) |
 
 This file is the top-level rule set. It is this project's copy of the standard's `constitution.md`, linked from [AGENTS.md](../AGENTS.md), which [CLAUDE.md](../CLAUDE.md) imports. Detailed practices live in the standard's `methodology.md`, `engineering-practices.md`, `qa-standard.md`, `configuration.md` and `project-structure.md`; the [development guide](standards/development-guide.md) says where to read the standard. They implement this constitution and never contradict it.
@@ -107,11 +107,11 @@ Where this standard speaks, an agent applies it as written and never substitutes
 
 **3.5 Zero findings in static analysis.**
 - Builds run with warnings as errors.
-- Linters, security analyzers and framework doctors (for example ESLint, the .NET analyzers, React Doctor, and Sonar's rules as far as gap 26 of the standard's `stack-profiles.md` allows) report zero findings on every touched file, pre-existing ones included.
+- Linters, security analyzers and framework doctors (for example ESLint, Biome, the .NET analyzers and React Doctor; the tools per stack are in the standard's `stack-profiles.md`) report zero findings on every touched file, pre-existing ones included.
 - A fix that changes behavior gets its characterization test first.
 - Cognitive complexity of 15 or less is the target for the whole codebase. New and touched code meets it at once. An existing codebase gets there by a ratchet: the number of violations never grows, and a touched file is brought under the limit in the change that touches it.
 - Measure with a non-incremental build: an incremental build skips unchanged files and can report a false zero.
-- The editor's problems panel is part of the gate. When a fix for something visible there waits in an unmerged pull request, say so and ask for the merge at once.
+- The editor's problems panel is part of the gate, without the tools that C5.8 excludes. An agent reads it only where the owner has confirmed that SonarQube for IDE is off and, while the product still references one of those tools, only after their removal merges and the editor reloads (the standard's `stack-profiles.md`, section 10.1). When a fix for something visible there waits in an unmerged pull request, say so and ask for the merge at once.
 
 **3.6 Coverage with real teeth.**
 - **Floors:** line and branch coverage never fall below the recorded floor (a ratchet).
@@ -242,13 +242,14 @@ Never break behavior the owner already confirmed.
 **5.7 Private folders.** Agents do not open, list or write the owner's personal folders. The only exceptions are folders the owner authorized by name, and only for their stated purpose.
 
 **5.8 Dependencies, tools and upgrades ("cutting edge with judgment").**
-- **Before adding:** check the version, licence, maintainer, open issues and transitive dependencies, then pin the exact version.
+- **Before adding:** check the version, licence, maintainer, open issues and transitive dependencies, then pin the exact version. Read the licence in the licence file inside the package, not only in the registry's metadata: the two can differ.
 - **Who approves a new dependency** (library, tool, action, container image, skill, plugin or MCP server): the owner. Name it in the change's design together with that check, so it is approved with the plan. A dependency that comes up later waits for the owner's approval before it is added. Updates inside the pinned policy (for example grouped Dependabot updates) follow the normal pull-request flow.
 - **What to adopt:** the latest stable release, after a cooldown of about 5 days; LTS lines for runtimes; never alpha, beta or RC for anything that ships.
-- **How to upgrade:** read the release notes, run a dry run where one exists, and land the upgrade as a reviewed change with green suites. A major version is its own planned change, never routine maintenance.
+- **How to upgrade:** read the release notes, run a dry run where one exists, and land the upgrade as a reviewed change with green suites. A major version is its own planned change, never routine maintenance. Re-read the licence file at every major version, and whenever the release notes or the registry show a licence change.
 - **What never runs:** no auto-installing commands (`npx --yes`, `@latest`) except entries the owner approved. No software installed on the machine without asking.
 - **Skills and plugins:** every install is vetted first: exact source pinned to a commit, licence, hooks, scripts, network calls, overlap with what exists, value for the stack. The agent recommends; the owner decides.
 - **A new tool feature** that conflicts with a project rule is not adopted.
+- **Licences that exclude AI use:** a tool whose licence leaves its use with AI technology out of the licensed purposes never runs in a build, lint, hook, CI step or agent loop, and nobody passes its output to an agent. Today that covers Sonar's downloadable analyzers, under clause (c) of the SONAR Source-Available License v1.0. The tools that replace them, the repository check that keeps them out, and SonarQube Cloud, whose terms allow using its results with AI coding assistants for internal development (a reading each product's legal review confirms), are in the standard's `stack-profiles.md`, section 10.
 
 ## Article 6. Git and delivery
 
@@ -367,3 +368,4 @@ The facts this project fills in. They add to the articles above and never loosen
 - **Force pushes (Article 6):** never, in any form. This rule is stricter than Article 6, which allows a lease on one's own change branch, and it matches the standard's settings template, which denies every form. A branch whose parent was squash-merged takes `main` through the guarded merge of the [development guide](standards/development-guide.md).
 - **Project structure (Article 7.6):** an inherited product. `project-structure.json` at the root declares its real layout: the one app, `landing`, lives at the repository root with its own layout. Each of the app's root entries, like every other path that departs from the standard's layout, is an exception that names the change removing it. Moving a path to the standard's layout is a planned change that the owner approves. The structure check does not exist yet, and no path can meet some rules yet, such as a missing mandatory entry; the gap table of the [development guide](standards/development-guide.md) records each one with the change that closes it.
 - **Trace tags (Article 3.3):** `// spec: <capability>/<requirement>/<scenario>` before a `node:test` test, and `@spec:<key>` on a Gherkin scenario.
+- **Static analysis (Articles 3.5 and 5.8):** this project references none of the tools that C5.8 excludes. The open tools of the standard's `stack-profiles.md`, section 10.2, come with the change that adopts them, and the development guide's gap table lists each gate that waits for one, with the owner's decision. Agents read none of the editor's diagnostics until the owner confirms that SonarQube for IDE is off in every VS Code workspace that an agent connects to for this repository; the development guide records the confirmation with its date.
