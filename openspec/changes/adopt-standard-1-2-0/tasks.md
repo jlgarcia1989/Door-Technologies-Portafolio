@@ -177,3 +177,8 @@ Each task names its verification. No behavior of the product changes, so no task
   - `AGENTS.md`, section 8, lists the CI exception with this pull request, or the merge waits for the CI aggregate.
 - [ ] 7.4 After #1 and #2 merge, this branch takes `main` with the guarded merge of design D1. Verify: the preconditions, guards A, B and C, and both checks pass, with P, S, `main`'s commit and their output in the report; the push is a fast-forward.
 - [ ] 7.5 After the merge of this pull request: archive the change, remove its release-scope entry, and run `openspec validate --specs --strict`.
+
+## 8. Requests after apply (`AGENTS.md`, section 7)
+
+- [x] 8.1 Sonar's output leaves this change's records, as `adopt-standard-1-3-1` asked on 2026-12-23 (its design D3). Version 1.3.0 of the standard adds to C5.8 that nobody passes the output of Sonar's downloadable analyzers to an agent, and documents that agents read pass it on. Each list of the rule keys that the editor sent goes, and each sentence keeps its facts: diagnostics with Sonar rule keys arrived, after which file, and nothing was done because of them. The places: the development guide (line 154), this change's `design.md` (line 281) and its verification report (lines 239, 280, 341 and 378). Git history keeps the keys, and no history is rewritten. Verify: `git grep -n -E "\b[A-Za-z]+:S[0-9]{3,5}\b"` prints nothing on this branch; `openspec validate --all --strict` passes; the report names each edited line.
+- [ ] 8.2 Before the archive of task 7.5, `openspec-verify-change` runs again over this change, because task 8.1 changed its records after apply (`AGENTS.md`, section 7, step 4). Verify: the report records its result.

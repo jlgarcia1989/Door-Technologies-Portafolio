@@ -151,7 +151,7 @@ Gap 26 of the standard's stack profiles: Sonar's downloadable analyzers (eslint-
 - this project adds no Sonar analyzer. eslint-plugin-sonarjs is out of the plan of `lint-and-complexity-gates`, and ESLint (MIT) stays;
 - cognitive complexity comes from SonarQube Cloud's rule S3776 in CI, once the owner connects the repository. Until then it is a declared gap that the specialist review checks;
 - the repository configures no Sonar analyzer. The licence risk recorded here is the editor's: Claude Code reads the diagnostics of the VS Code window it connects to, and that window runs SonarQube for IDE. Its findings reach the agent, which is the use that gap 26 holds back.
-  - This was seen on 2026-12-23: after the agent edited a report script, diagnostics with Sonar rule keys (`javascript:S4036`, `javascript:S4624`, `javascript:S7772`) reached it.
+  - This was seen on 2026-12-23: after the agent edited a report script, diagnostics with Sonar rule keys reached it.
   - Until the owner decides, the agent does not act on those findings.
 
 ### Web gates
