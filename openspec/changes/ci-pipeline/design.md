@@ -174,7 +174,13 @@
 ### D5. The trace check is a project script
 
 - **Choice:** `scripts/quality/trace/trace-check.mjs` and its tests. It implements the ratchet mode of the standard's registry rules, section 4.
+- **Command:** `node scripts/quality/trace/trace-check.mjs [absolute path of the repository root]`. It exits with 0 when the check passes, with 1 when it fails, and with 2 when it cannot use the root.
+- **Modules:** one for each responsibility, all in that folder, because the standard's layout has no folder for shared code under `scripts/quality/`:
+  - the command line (`trace-check.mjs`), the files of the work tree (`trace-repository.mjs`) and the rules (`trace-rules.mjs`). The rules take a list of files and a function that reads one, so their tests need no disk and no git;
+  - the specs with their deltas (`openspec-specs.mjs`), the keys (`trace-keys.mjs`), the tags (`spec-tags.mjs`), the registries (`trace-registries.mjs`) and the reports (`trace-report.mjs`).
 - **Specs:** the main specs, with the deltas of the changes in scope applied in order. ADDED adds, MODIFIED replaces, REMOVED removes, and RENAMED renames and moves the key. Requirements of out-of-scope changes are listed in the report and never counted.
+  - The reading and the merge follow OpenSpec 2.0.0. What its archive would refuse to merge fails this check, because `openspec validate --strict` reports it only as information. The other form problems of a delta stay the job of `openspec validate`.
+  - The delta of an out-of-scope change is read and not merged. Its keys are defined, so a tag that names one is not stale.
 - **Keys:** built from the titles with the slug rule.
 - **Tags:** `// spec: <key>` on the line before a `node:test` `test`, `it`, `describe` or `suite` call, or at the top of a test file.
 - **Coverage:**
@@ -182,10 +188,12 @@
   - A requirement is covered when a test carries its key, or when all of its scenarios are covered.
 - **Failures:**
   - malformed, detached and stale tags;
-  - an invalid `release-scope.json`, including an active change left unclassified;
+  - an invalid `release-scope.json`, including an active change left unclassified. The check then measures no coverage, because the scope decides what counts;
   - an invalid `manual-uat.json`. No mark is needed while the checklist index does not exist, but a mark needs it;
-  - requirement text over 500 characters;
+  - a spec that cannot be traced: a delta that cannot be read or merged, a title without a letter or a digit, two titles with the same key, or a capability in a nested folder;
+  - requirement text over 500 characters, in the main specs and in every active change, those out of scope included;
   - percentages below `scripts/quality/trace/trace-floors.json`.
+- **Percentages:** cut to two decimals and never rounded up, so 100 % means every one. With nothing in scope, the coverage is 100 %.
 - **Reports:** `artifacts/trace/<date>.md` and `.json` (ignored, D13) and the job summary.
 - **Floors:** the first run measures two requirements and six scenarios, so both floors start at 100 %.
 - **Tooling tests:** the tests of the harness and of the scripts prove the gates, not product behavior. They carry no tag and do not count toward traceability. Constitution 3.3 binds scenarios to tests, and the standard's QA rules, section 7.9, ask the tools to have tests of their own.

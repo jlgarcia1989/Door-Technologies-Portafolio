@@ -8,32 +8,19 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 const { collectInventory } = require('./inventory.cjs');
+const { makeRepository: makeFixtureRepository } = require('./fixture-repository.cjs');
 const { SITE_ORIGIN } = require('./request-helper.cjs');
 
 const NO_OWNED = Object.freeze({ knownMissing: {}, notUrls: {}, runtimeReferences: {} });
 const CASE_NOTE = ", and Render's file system is case-sensitive";
 
 /**
- * Builds a git repository in a new temporary folder, with every given file in its index.
  * @param {import('node:test').TestContext} t
  * @param {Record<string, string>} files repository path -> text
- * @returns {string} the repository root
+ * @returns {string} the root of a fixture repository that holds the files
  */
-function makeRepository(t, files) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'inventory-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  /** @param {...string} args */
-  const git = (...args) => execFileSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd: root, stdio: 'pipe' });
-  git('init', '--quiet');
-  for (const [file, text] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), text);
-  }
-  git('add', '--all');
-  return root;
-}
+const makeRepository = (t, files) => makeFixtureRepository(t, files, 'inventory-');
 
 /** @returns {Record<string, string>} a small site with one reference in each form */
 function baseSite() {

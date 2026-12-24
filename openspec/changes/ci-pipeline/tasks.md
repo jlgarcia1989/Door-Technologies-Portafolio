@@ -87,7 +87,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 ## 4. Trace check (test-first)
 
-- [ ] 4.1 Write the tooling tests of the trace check (design D5), see them fail, then implement `scripts/quality/trace/trace-check.mjs`. The tests cover:
+- [x] 4.1 Write the tooling tests of the trace check (design D5), see them fail, then implement `scripts/quality/trace/trace-check.mjs`. The tests cover:
   - deltas applied in order: ADDED, MODIFIED, REMOVED and RENAMED;
   - the coverage rule for requirements and scenarios;
   - out-of-scope requirements listed and not counted;

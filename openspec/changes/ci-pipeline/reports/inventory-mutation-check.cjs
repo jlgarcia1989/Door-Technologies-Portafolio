@@ -1,7 +1,7 @@
 'use strict';
 // Usage: node inventory-mutation-check.cjs <repository root> <new work folder outside the repository>
 // The mutation check of task 3.3 of ci-pipeline. It creates the work folder, which must not exist
-// yet, and copies the inventory, its tests and the two harness modules they load into it. Then it
+// yet, and copies the inventory, its tests and the support modules they load into it. Then it
 // applies one mutation at a time to inventory.cjs and runs the inventory's tests. The baseline must
 // pass, each mutation must occur exactly once in the source, and the tests must fail for every
 // mutation. The work folder is removed at the end, even when the check stops early, and the check
@@ -12,7 +12,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const USAGE = 'usage: node inventory-mutation-check.cjs <repository root> <new work folder outside the repository>';
-const COPIED = ['inventory.cjs', 'inventory.test.cjs', 'request-helper.cjs', 'loads-guard.cjs'];
+const COPIED = ['inventory.cjs', 'inventory.test.cjs', 'fixture-repository.cjs', 'request-helper.cjs', 'loads-guard.cjs'];
 const RUN_LIMIT_MS = 180000;
 
 /** @type {[string, string, string][]} name, the exact text, its replacement */

@@ -1,0 +1,50 @@
+// Tooling tests of the repository that the trace check reads (design D5). They prove a gate, so they
+// carry no trace tag.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { RootError, openRepository } from './trace-repository.mjs';
+
+const require = createRequire(import.meta.url);
+const { makeRepository } = require('../../../test/support/fixture-repository.cjs');
+
+test('the files are those that git tracks, or would track, in code-unit order', (t) => {
+  const root = makeRepository(t, {
+    '.gitignore': 'ignored/\n',
+    'ignored/tracked-by-nobody.md': 'x',
+    'b/tracked.md': 'x',
+    'B.md': 'x',
+    'deleted.md': 'x',
+    'ñandú y más.md': 'x',
+  }, 'trace-repository-');
+  fs.writeFileSync(path.join(root, 'a new file.md'), 'x');
+  fs.rmSync(path.join(root, 'deleted.md'));
+  assert.deepEqual(openRepository(root).files, ['.gitignore', 'B.md', 'a new file.md', 'b/tracked.md', 'ñandú y más.md']);
+});
+
+test('a file is read with line feeds only and without its byte-order mark, and no other path is read', (t) => {
+  const root = makeRepository(t, {
+    '.gitignore': 'ignored.md\n',
+    'ignored.md': 'x',
+    'windows.md': '\uFEFFone\r\ntwo\rthree\n\uFEFFfour',
+  }, 'trace-repository-');
+  const { read } = openRepository(root);
+  assert.equal(read('windows.md'), 'one\ntwo\nthree\n\uFEFFfour');
+  assert.equal(read('ignored.md'), null);
+  assert.equal(read('ghost.md'), null);
+});
+
+test('a root that is not the top level of a git work tree is refused', (t) => {
+  const refusal = (/** @type {string} */ message) => (/** @type {unknown} */ error) => error instanceof RootError && error.message === message;
+  const root = makeRepository(t, { 'inner/a.md': 'x' }, 'trace-repository-');
+  const inner = path.join(root, 'inner');
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'trace-repository-outside-'));
+  t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
+  assert.throws(() => openRepository('relative/folder'), refusal('relative/folder is not an absolute path'));
+  assert.throws(() => openRepository(inner), refusal(`${inner} is not the top level of a git work tree`));
+  assert.throws(() => openRepository(outside), refusal(`${outside} is not a git work tree`));
+});

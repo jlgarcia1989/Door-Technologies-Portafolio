@@ -1,6 +1,6 @@
 # Verification report: ci-pipeline
 
-The evidence for each task of [tasks.md](../tasks.md) done so far, in task order. The commands ran on 2026-12-22, except where a task gives another date, in Git Bash on Windows 11, with Node.js 26.15.1, npm 11.21.3, Git 2.56.1 and OpenSpec 2.0.0. The mutation check of section 3 sits next to this file, as `mutation-check.cjs`.
+The evidence for each task of [tasks.md](../tasks.md) done so far, in task order. The commands ran on 2026-12-22, except where a task gives another date, in Git Bash on Windows 11, with Node.js 26.15.1, npm 11.21.3, Git 2.56.1 and OpenSpec 2.0.0. The checks that wrote the evidence sit next to this file: `mutation-check.cjs` and `inventory-mutation-check.cjs` of section 3, and `trace-mutation-check.cjs` and `openspec-parity-check.mjs` of section 4.
 
 ## 0. Setup
 
@@ -116,7 +116,7 @@ On 2026-12-23, `test/support/inventory.test.cjs` was written and run first, and 
   - the scan finds `/components/header.html` and `/components/footer.html` as file names in `js/component-loader.js`;
   - it finds `/cv-print.html` and `/index.html` as pages;
   - so this repository's list is empty.
-- **Mutation check:** `inventory-mutation-check.cjs` creates a new work folder outside the repository. It copies into it the inventory, its tests and the two harness modules they load.
+- **Mutation check:** `inventory-mutation-check.cjs` creates a new work folder outside the repository. It copies into it the inventory, its tests and the support modules they load.
   - It runs the tests once without a mutation. Then it applies each of 63 literal mutations to `inventory.cjs`, one at a time; each text must occur exactly once.
   - A mutant is caught when its run exits with a code other than 0, with a failed or cancelled test.
   - The final run, at 17:45: the baseline passed 17 of 17, and 63 of 63 mutations were caught, in 254 s. The work folder was removed.
@@ -141,6 +141,64 @@ On 2026-12-23, `test/support/inventory.test.cjs` was written and run first, and 
   - `node --check` passes on the four scripts.
   - Each new or changed file has LF line endings only, no tab and no trailing space, and `git check-ignore --no-index` matches none of them.
   - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 3 of 3.
+
+## 4. Trace check
+
+### 4.1: the trace check, test-first
+
+The commands ran on 2026-12-24, except where a line gives another date.
+
+- **Red:** 87 tests, all in one file, came before any code. Their runs on 2026-12-23 at 18:12 and on 2026-12-24 at 11:11 failed only because `trace-check.mjs` did not exist.
+- **Green:** 87 of 87 passed with the first version of the code. The code was then split into the modules of design D5, and each module got its own tests.
+- **Tests and mutations**, with the final code:
+
+| Module | Tests | Mutations caught |
+|---|---|---|
+| `openspec-specs.mjs` | 30 | 60 of 60 |
+| `trace-registries.mjs` | 60 | 37 of 37 |
+| `trace-rules.mjs` | 17 | 41 of 41 |
+| `spec-tags.mjs` | 6 | 20 of 20 |
+| `trace-report.mjs` | 3 | 14 of 14 |
+| `trace-repository.mjs` | 3 | 12 of 12 |
+| `trace-check.mjs` | 3 | 8 of 8 |
+| `trace-keys.mjs` | 2 | 10 of 10 |
+| **Total** | **124** | **202 of 202** |
+
+- **The points of the task:**
+  - Deltas in order: one delta applies its RENAMED, REMOVED, MODIFIED and ADDED requirements in that order, and the changes in scope apply in the order of `release-scope.json`. A renamed or removed requirement leaves the tags of its old keys stale.
+  - Coverage: a requirement is covered by its own key or by all of its scenarios, and a scenario only by its own key.
+  - Out of scope: the requirements are listed, their keys are known, and they are never counted.
+  - Negative controls, one or more for each failure rule of design D5:
+    - a malformed, a detached and a stale tag;
+    - the invalid forms of `release-scope.json`, `manual-uat.json` and `trace-floors.json`;
+    - the merges that OpenSpec refuses, a title without a key of its own, and a nested capability folder;
+    - a text of 501 characters, where one of 500 passes;
+    - a percentage under its floor, where one at its floor passes.
+- **Mutation check:** `trace-mutation-check.cjs` applies 202 literal mutations to the eight modules, one at a time, in copies of the code outside the repository.
+  - Each text must occur exactly once in its module, and each mutated module must still parse. So a mutant fails because of a test, not because it cannot load.
+  - The final run took 35 s, with up to six copies at work. Every baseline passed, the tests of the module itself caught each mutation, and the work folder was removed.
+  - Its own refusals were tried too. A work folder that exists, that is inside the repository or that holds it exits with 2 and changes nothing. A mutation that survives exits with 1.
+- **Parity with OpenSpec 2.0.0:** `openspec-parity-check.mjs` writes random specs and deltas, and compares the result of `openspec-specs.mjs` with the functions of the installed OpenSpec package.
+  - Eight runs, seeds 1 to 8 with 1,000 cases each, found no difference in 160,000 readings and 11,570 merges.
+  - OpenSpec merged 5,383 deltas, and the reader merged each into the same requirements.
+  - OpenSpec refused 3,731 merges, and the reader refused them too: 223 for ADDED, 1,345 for MODIFIED, 175 for REMOVED, 1,620 for RENAMED, and 368 for a capability without a spec.
+  - The other 2,456 break the form of a delta or of a spec, which design D5 leaves to `openspec validate`. For each, OpenSpec's strict validator reported an error, or the reader refused it too.
+- **This repository:** `node scripts/quality/trace/trace-check.mjs` exits with 1. It finds 0 of 2 requirements and 0 of 6 scenarios covered, and its only failure is that `trace-floors.json` is missing. The tags come with tasks 5.1 and 5.3, and the floors with the first run of the workflow (task 11.6).
+- **Shared test support:** `test/support/fixture-repository.cjs` builds the small git repositories of the fixtures. It is the builder of task 3.3, moved out of the inventory's tests, with 4 tests of its own. `test/support/spec-fixtures.cjs` holds the texts of the specs and registries.
+  - `inventory-mutation-check.cjs` now copies the shared builder too. It ran again with its mutations split into six parts at the same time, in 136 s: every baseline passed 17 of 17, and 63 of 63 mutations were caught.
+- **Found by the checks and by self-review, and fixed.** Each fix of behavior started with a test seen red:
+  - OpenSpec counts repeated scenario titles, so it refuses a MODIFIED requirement that keeps only one of two equal titles. The reader compared the titles as a set, and accepted it. The parity check found this.
+  - The first mutation run left nine mutations alive, and took 194 s. Nine rules got the tests they lacked. The split between the repository and the rules lets most tests run in memory: the suite of the trace check went from 6.7 s to 1.7 s.
+  - The limit of 500 characters applied only to the requirements in scope. It now applies to every active change, as the standard's registry rules ask.
+  - The fixtures ran git with the environment of the test process. Git gives its hooks variables that name their repository, such as `GIT_DIR`. With `GIT_DIR` set, a fixture replaced the index of the repository it named, or marked that repository as bare, as a probe on throwaway repositories showed. The builder now drops git's variables. Ten mutations of the builder were each caught.
+- **The first suite against the final code:** in a scratch copy, 84 of its 87 tests pass. The other three fail on intended changes: two on the wording that refuses a relative root, and one on the order of two failures. One of the first two also covers a guard on the date of the report, which is gone because only the command line gives that date.
+- **Suite:** `npm test`: 255 tests, 255 passed, 0 failed, 0 cancelled, 0 skipped, in about 6 s: the 127 earlier tests, the 124 of the trace check and the 4 of the fixture builder.
+- **Editor diagnostics:** none of SonarQube for IDE arrived since the owner confirmed, on 2026-12-24, that it is off in this folder. The development guide records that confirmation.
+- **Leftovers:** no temporary folder of the tests, the parity check or the probes remains. `artifacts/trace/`, which git ignores, holds the report of the run on this repository.
+- **Checks before the commit:**
+  - `node --check` passes on each new or changed script.
+  - Each new or changed file has LF line endings only, no tab and no trailing space, and `git check-ignore --no-index` matches none of them.
+  - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4.
 
 ## 11. Workflow and repository files
 
