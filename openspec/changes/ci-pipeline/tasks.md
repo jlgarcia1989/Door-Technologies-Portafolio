@@ -185,8 +185,8 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - gitleaks runs with `--redact` and reads its files from `scripts/quality/secrets/`;
   - the pinned version's source confirms that gitleaks also reads a root `.gitleaksignore`, and the step fails when a `.gitleaks.toml` or a `.gitleaksignore` sits at the root;
   - no step uploads its report.
-- [ ] 11.4 Add `.github/dependabot.yml` (design D12). Verify: it parses as YAML, and its ecosystems, schedule, cooldown, groups, ignores and prefixes match design D12.
-- [ ] 11.5 Add `.github/pull_request_template.md` (design D12). Verify: its sections match the standard's template, with this project's verification lines and the flag of design D6; its static-gates line names the structure check and the analyzer licence check, each with its recorded gap (design D13, D14).
+- [x] 11.4 Add `.github/dependabot.yml` (design D12). Verify: it parses as YAML, and its ecosystems, schedule, cooldown, groups, ignores and prefixes match design D12.
+- [x] 11.5 Add `.github/pull_request_template.md` (design D12). Verify: its sections match the standard's template, with this project's verification lines and the flag of design D6; its static-gates line names the structure check and the analyzer licence check, each with its recorded gap (design D13, D14).
 - [ ] 11.6 First CI run on this pull request. Verify:
   - in the run that the pull request's event started, every job passes, and `ci-required` is green;
   - the coverage report lists `server.js` with lines hit;

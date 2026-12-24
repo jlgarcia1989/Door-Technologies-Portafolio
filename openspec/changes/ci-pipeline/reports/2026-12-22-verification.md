@@ -141,3 +141,42 @@ On 2026-12-23, `test/support/inventory.test.cjs` was written and run first, and 
   - `node --check` passes on the four scripts.
   - Each new or changed file has LF line endings only, no tab and no trailing space, and `git check-ignore --no-index` matches none of them.
   - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 3 of 3.
+
+## 11. Workflow and repository files
+
+Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.
+
+### 11.4: Dependabot
+
+- `.github/dependabot.yml` keeps the two blocks of the standard's template that apply (`templates/dependabot.yml` at tag `v1.3.1`):
+  - GitHub Actions at `/` and `/.github/actions/*`;
+  - npm at `/`, the folder of the app `landing`;
+  - the template's container block is left out, because the repository has no Dockerfile.
+- A script read it with the `yaml` package of the pinned OpenSpec CLI: 0 errors, 0 warnings. It compared each value with design D12:
+  - on both blocks: monthly at 06:00 America/Bogota, a five-day cooldown, and majors ignored, with no other ignore;
+  - one group for the actions, and minor and patch updates grouped for npm;
+  - the prefixes `ci` and `build`;
+  - each block equals the template's, apart from its time zone and, for npm, its folders.
+- The file also passed a check against SchemaStore's `dependabot-2.0.json`, read on 2026-12-24: 0 errors. The check handled every keyword that the schema uses.
+- Negative controls:
+  - broken indentation, a three-day cooldown, a weekly run, and npm majors no longer ignored each failed the value check;
+  - an unknown interval, a misspelt key, an unknown ecosystem and an unknown update type each failed the schema check.
+- Dependabot reads its configuration only from the default branch, so the file acts once this pull request merges. The review of open alerts reads the log of its first monthly run (design D12; task 17.3).
+
+### 11.5: the pull-request template
+
+- `.github/pull_request_template.md` has the five sections of the standard's template (`templates/pull-request-template.md` at tag `v1.3.1`), in its order, with its comments.
+- This project's lines:
+  - **Endpoints** drops "(QA)": there is no QA environment, and the HTTP suite with the test double is the endpoint check (design D3; task 17.2).
+  - **Static gates** names every gate of Step N+1b, and says how a gate is reported until its change lands. The structure check and the analyzer licence check each come with their recorded gap (design D13, D14).
+  - **CI and its gates**, a new line under Status, is the flag of design D6. It names `.github/`, `scripts/ci/`, `scripts/quality/`, the app's `coverage-exclusions.json`, `.nvmrc`, and any `.gitleaks.toml` or `.gitleaksignore`.
+- A script compared it with the standard's template:
+  - the section headings are the same, in the same order;
+  - the bullet labels are the same, apart from the two lines above;
+  - each path of the flag is present.
+- GitHub applies the template to new pull requests once it is on the default branch.
+
+### Checks before the commit
+
+- Both files have LF line endings only, one final newline, no BOM, no tab and no trailing space.
+- On the tree of the commit, exported to a temporary folder that was then removed: `openspec validate --all --strict` passes 4 of 4, `openspec validate ci-pipeline --strict` is valid, and the change is at 12 of 48 tasks.
