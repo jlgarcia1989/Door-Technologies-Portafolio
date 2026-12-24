@@ -332,6 +332,78 @@ The other 37 are of the harness modules that this section added or changed:
 - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4.
 - No temporary folder of the tests or of the checks remains. No diagnostic of SonarQube for IDE arrived.
 
+## 6. Coverage gates
+
+### 6.1: scope, run and ratchet
+
+Done on 2026-12-24. Each part's test file was written and run first, and each red run failed only on the module, or the export, that did not exist yet.
+
+| Part | Module | Tests | Mutations caught |
+|---|---|---|---|
+| What both checks share | `trace/registry-file.mjs` | 9 | 6 of 6 |
+| | `trace/floors.mjs` | 15 | 9 of 9 |
+| | `trace/command-line.mjs` | 4 | 6 of 6 |
+| The trace check, where it changed | `trace/spec-tags.mjs`, `trace-rules.mjs`, `trace-registries.mjs`, `trace-check.mjs` | 76 | 11 of 11 |
+| The report | `coverage/lcov.mjs` | 17 | 14 of 14 |
+| The scope | `coverage/coverage-scope.mjs`, `coverage-scope.json` | 30 | 26 of 26 |
+| The command of the suites | `coverage/test-command.mjs`, `package.json` | 3 | 9 of 9 |
+| The coverage run | `coverage/run-coverage.mjs` | 5 | 6 of 6 |
+| The ratchet | `coverage/coverage-ratchet.mjs` | 4 | 9 of 9 |
+| The rules and the command line | `coverage/coverage-rules.mjs`, `coverage-check.mjs` | 14 | 20 of 20 |
+
+- `reports/coverage-mutation-check.cjs` ran the 116 mutations in 33 s, on temporary copies that it removed: exit 0. `reports/mutation-engine.cjs` holds the part that the checks of the next sections share.
+- The trace check lost no rule. Its shared code moved to the three modules of the first rows, and its own tests passed before and after the move. The tests of the floors moved with their rule.
+
+#### Probes
+
+On two small projects in the session's scratch folder, with Node.js 26.15.1 on Windows:
+
+- With include globs alone, the report leaves out every file under `test/`. With the scope's tests and fixtures as exclude globs, it holds the harness.
+- A file that no test loads appears with each line at 0 hits and with no branch. Its code never runs: a script that ends the process with an error code was listed, and the run passed.
+- The lines that an ignore comment hides have no record of their own, and the totals count them as covered. Their branches keep a record with 0 hits, and the totals count them as covered too.
+- The paths use the separator of the system.
+
+#### Measurement
+
+`npm run test:coverage`, run twice, passed every test in about 13 s (the suite alone takes about 11 s) and gave the same figures for the app both times:
+
+| Project | Lines | Branches |
+|---|---|---|
+| `landing` | 53.36 % (214 of 401) | 88.88 % (40 of 45) |
+| `tooling` | 99.3 % (3741 of 3767) | 97.17 % (1065 of 1096) |
+
+`server.js` has 100 % of its lines and 88.88 % of its branches. The two CV scripts, which no test may load, have the 187 lines that did not run.
+
+#### Negative controls
+
+A script judged the real report in a copy of the repository, with its own floors file:
+
+| Case | Result |
+|---|---|
+| No floors file, as today | Fails: `coverage-floors.json is missing` |
+| Floors of 53 and 88 | Passes |
+| A line floor of 54 | Fails: under the floor |
+| A branch floor of 87 | Fails: a whole point over the floor, and it names the new value |
+| A tests glob that matches nothing | Fails: names the glob, and each test file that no run would include |
+
+- The coverage run stops too when a tests glob matches nothing, with exit code 1 and before any test runs (`run-coverage.test.mjs`).
+- After two files were edited, the check refused the earlier report, because their number of lines no longer matched.
+- The floors file comes with the first full run in CI (task 11.6). Until then, the coverage check fails on its absence, as the trace check does.
+
+#### Found by the checks and by self-review, and fixed
+
+- A test that ended the test runner from outside left an empty folder in the system's temporary folder. The run under test now ends itself as soon as it starts, and leaves nothing.
+- A mutation that breaks the run left such folders too, so the engine gives the tests a temporary folder inside its work folder.
+- A test file outside the globs would never run, and the trace check would still count its tags. The scope's rules now fail on it, and task 6.1 says so.
+
+#### Checks before the commit
+
+- `npm test`: 362 tests, 362 passed, 0 failed, 0 cancelled, 0 skipped. There were 271 before; 102 are new, and 11 tests of the floors, now in the shared module, went away from the trace check.
+- The trace check covers 2 of 2 requirements and 6 of 6 scenarios, and still fails only on the missing `trace-floors.json`.
+- The 33 changed or new files, this report included, have LF line endings only, one final newline, no byte-order mark, no tab, no trailing space, no provider id and no prefixed rule key. Each script parses, and `git check-ignore --no-index` matches none of them.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
+- No diagnostic of SonarQube for IDE arrived.
+
 ## 11. Workflow and repository files
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.

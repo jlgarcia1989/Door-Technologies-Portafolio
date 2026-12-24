@@ -3,6 +3,8 @@
 // returns what it could trust, and one line for each problem.
 
 import path from 'node:path';
+import { readProjectFloors } from './floors.mjs';
+import { isFilledString, isPlainObject, openRegistry } from './registry-file.mjs';
 import { isTraceKey } from './trace-keys.mjs';
 
 const SCOPE_NAME = 'release-scope.json';
@@ -25,22 +27,6 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * @param {unknown} value
- * @returns {value is Record<string, unknown>}
- */
-function isPlainObject(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-/**
- * @param {unknown} value
- * @returns {value is string}
- */
-function isFilledString(value) {
-  return typeof value === 'string' && value.trim() !== '';
-}
-
-/**
- * @param {unknown} value
  * @returns {boolean} whether the value is a day of the calendar, written YYYY-MM-DD
  */
 function isDay(value) {
@@ -50,27 +36,6 @@ function isDay(value) {
   const time = Date.parse(`${value}T00:00:00Z`);
   // A day past the end of its month, such as 2026-02-30, may roll over to the next month.
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
-}
-
-/**
- * @param {string} name the registry's file name
- * @param {string | null} text null when the file does not exist
- * @returns {{ value: Record<string, unknown>, problems: string[] }} an empty value when there is a
- *   problem
- */
-function openRegistry(name, text) {
-  /** @param {string} problem */
-  const unusable = (problem) => ({ value: {}, problems: [problem] });
-  if (text === null) {
-    return unusable(`${name} is missing`);
-  }
-  let value;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    return unusable(`${name} is not valid JSON`);
-  }
-  return isPlainObject(value) && value.version === 1 ? { value, problems: [] } : unusable(`${name}: version must be 1`);
 }
 
 /**
@@ -250,23 +215,5 @@ export function readManualMarks({ read, file, knownKeys }) {
  * @returns {{ floors: Floors | null, problems: string[] }} no floor when there is a problem
  */
 export function readFloors(text) {
-  const { value, problems: unusable } = openRegistry(FLOORS_NAME, text);
-  if (unusable.length > 0) {
-    return { floors: null, problems: unusable };
-  }
-  const project = isPlainObject(value.projects) ? value.projects.traceability : undefined;
-  if (!isPlainObject(project)) {
-    return { floors: null, problems: [`${FLOORS_NAME}: projects.traceability must be an object`] };
-  }
-  const { requirements, scenarios, basis } = project;
-  const problems = Object.entries({ requirements, scenarios })
-    .filter(([, floor]) => !(Number.isInteger(floor) && Number(floor) >= 0 && Number(floor) <= 100))
-    .map(([field]) => `projects.traceability.${field} must be a whole number from 0 to 100`);
-  if (!isFilledString(basis)) {
-    problems.push('projects.traceability.basis must be a non-empty string');
-  }
-  return {
-    floors: problems.length > 0 ? null : /** @type {Floors} */ ({ requirements, scenarios }),
-    problems: problems.map((problem) => `${FLOORS_NAME}: ${problem}`),
-  };
+  return readProjectFloors({ name: FLOORS_NAME, text, project: 'traceability', measures: ['requirements', 'scenarios'] });
 }

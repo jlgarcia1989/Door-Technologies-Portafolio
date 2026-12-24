@@ -168,29 +168,18 @@ test('an invalid mark leaves the valid ones', () => {
 
 const floors = editor(() => ({
   version: 1,
-  projects: { traceability: { requirements: /** @type {unknown} */ (100), scenarios: /** @type {unknown} */ (0), basis: 'Measured in the fixture.' } },
+  projects: { traceability: /** @type {any} */ ({ requirements: 100, scenarios: 0, basis: 'Measured in the fixture.' }) },
 }));
 
-test('valid floors are whole numbers from 0 to 100', () => {
+test('the floors of the trace are those of projects.traceability, for its requirements and scenarios', () => {
   assert.deepEqual(readFloors(floors()), { floors: { requirements: 100, scenarios: 0 }, problems: [] });
-});
-
-const FLOOR_CASES = [
-  ['a missing file', null, 'trace-floors.json is missing'],
-  ['text that is not JSON', 'not json', 'trace-floors.json is not valid JSON'],
-  ['another version', floors((value) => { value.version = 2; }), 'trace-floors.json: version must be 1'],
-  ['no projects', floors((value) => { delete value.projects; }), 'trace-floors.json: projects.traceability must be an object'],
-  ['no traceability project', floors((value) => { delete value.projects.traceability; }), 'trace-floors.json: projects.traceability must be an object'],
-  ['a fractional floor', floors((value) => { value.projects.traceability.requirements = 99.5; }), 'trace-floors.json: projects.traceability.requirements must be a whole number from 0 to 100'],
-  ['a floor written as text', floors((value) => { value.projects.traceability.requirements = '90'; }), 'trace-floors.json: projects.traceability.requirements must be a whole number from 0 to 100'],
-  ['a floor over 100', floors((value) => { value.projects.traceability.scenarios = 101; }), 'trace-floors.json: projects.traceability.scenarios must be a whole number from 0 to 100'],
-  ['a negative floor', floors((value) => { value.projects.traceability.scenarios = -1; }), 'trace-floors.json: projects.traceability.scenarios must be a whole number from 0 to 100'],
-  ['no floor', floors((value) => { delete value.projects.traceability.scenarios; }), 'trace-floors.json: projects.traceability.scenarios must be a whole number from 0 to 100'],
-  ['no basis', floors((value) => { value.projects.traceability.basis = ''; }), 'trace-floors.json: projects.traceability.basis must be a non-empty string'],
-];
-
-for (const [name, text, expected] of FLOOR_CASES) {
-  test(`trace-floors.json with ${name} has a problem, and gives no floor`, () => {
-    assert.deepEqual(readFloors(text), { floors: null, problems: [expected] });
+  assert.deepEqual(readFloors(null), { floors: null, problems: ['trace-floors.json is missing'] });
+  assert.deepEqual(readFloors(floors((value) => { value.projects.traceability = {}; })), {
+    floors: null,
+    problems: [
+      'trace-floors.json: projects.traceability.requirements must be a whole number from 0 to 100',
+      'trace-floors.json: projects.traceability.scenarios must be a whole number from 0 to 100',
+      'trace-floors.json: projects.traceability.basis must be a non-empty string',
+    ],
   });
-}
+});

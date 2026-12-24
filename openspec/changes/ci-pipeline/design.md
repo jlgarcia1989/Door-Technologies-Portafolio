@@ -163,16 +163,30 @@
     - It is no app, so it has no floor: diff coverage and the unmeasured-code rule hold it.
     - Its registry is `scripts/quality/coverage/tooling-coverage-exclusions.json`, with `project` set to `tooling`.
   - Tools live under `scripts/`, each with its tests. A change's `reports/` folder holds evidence only.
+  - One module reads the scope for the coverage run and for the gates, and checks it against the repository. It fails on:
+    - a glob that matches no file, because `node --test` passes with 0 tests then;
+    - a test file that no tests glob matches: no run would include it, and the trace check would still count its tags;
+    - an app of the manifest that has no entry.
+- **Run:** `npm run test:coverage` runs `scripts/quality/coverage/run-coverage.mjs`, which starts the command of `npm test` with the coverage flags added.
+  - Both take the scope's tests globs. A guard test compares the whole text of `npm test` with the command that the scope gives, flags included.
+  - By default, Node.js leaves the whole `test/` folder out of the report. The run replaces that list with the test files and the fixtures of the scope, so the harness is measured (probe of 2026-12-24).
+  - The report is `artifacts/coverage/lcov.info`. The run removes an earlier one first, so a run that stops early leaves the gates none.
 - **Gates:** `scripts/quality/coverage/`, with its own tests. The tests of every gate run in `ci-required` before the gates judge anything.
+  - **Command:** `node scripts/quality/coverage/coverage-check.mjs [absolute path of the repository root]`, with the exit codes of the trace check (D5).
+  - **The report must fit the files:** it holds each source file of the scope, with all of its lines. If not, the check fails and compares nothing. That catches a file left out, a report older than a file, and lines that an ignore comment hides.
+  - The percentages come from the hits of each line and branch, never from the report's totals, where Node.js counts what an ignore comment hides as covered (probe of 2026-12-24).
   - **Ratchet:** the app's line and branch percentages stay at or above its floor in `coverage-floors.json`, under `projects.landing`.
     - The floors come from the first full run in CI, on Linux, after the upgrades, rounded down. `basis` records the measurement and the platform.
     - A measurement that beats its floor by a whole point fails until the floor is raised (the standard's registry rules, section 3).
+    - The projects with a floor are the apps of `project-structure.json`, so no edit of the floors file takes an app out of the ratchet.
+    - A limit: V8 lists the branches of the code that ran only, so a file that no test loads counts its lines and no branch. The first test of such a file can lower the app's branch percentage, and a floor never goes down. `fix-cv-generation` meets this with the CV scripts.
   - **Diff coverage:** on a pull request and on a manual dispatch, the changed lines of measured files reach 90 % line and 80 % branch coverage.
     - The changed lines come from the base that the module of D14 computes: the merge base of the event's base commit and `HEAD`, so a commit of the base branch that this branch has not merged never counts as a change.
     - A manual dispatch compares from `origin/main`, so a dispatch never skips a gate that a pull request runs (D14).
   - **Unmeasured code:** a changed line of browser code, or of JavaScript that no scope entry measures, fails the gate. Browser code means a module under `js/`, or a line inside an inline `<script>` of a page. The message names the change that will measure the code.
   - **No report:** when the `landing` job did not run (nothing it measures changed) or the push was verified, the ratchet and the diff coverage report "not run" with that reason. On a push to `main`, diff coverage reports "not run" too, because the standard defines it on the pull request (the skeleton's `ci-required` comments). When no measured line changed, as on a dispatch on `main`, it reports "not run: no measured changed line". The unmeasured-code rule needs only the diff, so it always runs.
   - **Exclusion check:** the checks of the standard's registry rules, section 5. The tools read no other exclusion list: the gate applies each `file` entry when it reads the `lcov` report. Built-in ignore comments (`node:coverage ignore`) need a matching `inline` entry.
+- **Shared code:** both checks share the work tree, the command line, the reading of a registry file, and the rule of the floors with its percentages. Those modules stay in `scripts/quality/trace/`, and the coverage gates import them: the standard's layout has no folder for shared code under `scripts/quality/`, and one rule has one implementation (`AGENTS.md`, section 1).
 - **Critical modules:** `scripts/quality/coverage/critical-modules.json` starts empty, under `projects.landing`.
   - A listed module must reach 100 % line and branch coverage, and a negative control proves that rule. Its mutation score of 80 % is measured before a release build.
   - The pull request asks the owner to approve the future list. The recommendation is `server.js`, which handles personal data and sends e-mail; the outbound tests of D2 bring it close.
@@ -184,7 +198,8 @@
 - **Command:** `node scripts/quality/trace/trace-check.mjs [absolute path of the repository root]`. It exits with 0 when the check passes, with 1 when it fails, and with 2 when it cannot use the root.
 - **Modules:** one for each responsibility, all in that folder, because the standard's layout has no folder for shared code under `scripts/quality/`:
   - the command line (`trace-check.mjs`), the files of the work tree (`trace-repository.mjs`) and the rules (`trace-rules.mjs`). The rules take a list of files and a function that reads one, so their tests need no disk and no git;
-  - the specs with their deltas (`openspec-specs.mjs`), the keys (`trace-keys.mjs`), the tags (`spec-tags.mjs`), the registries (`trace-registries.mjs`) and the reports (`trace-report.mjs`).
+  - the specs with their deltas (`openspec-specs.mjs`), the keys (`trace-keys.mjs`), the tags (`spec-tags.mjs`), the registries (`trace-registries.mjs`) and the reports (`trace-report.mjs`);
+  - what the coverage gates use too (D4): the arguments and exit codes of a gate (`command-line.mjs`), the reading of a registry file (`registry-file.mjs`), and the floors with their percentages (`floors.mjs`).
 - **Specs:** the main specs, with the deltas of the changes in scope applied in order. ADDED adds, MODIFIED replaces, REMOVED removes, and RENAMED renames and moves the key. Requirements of out-of-scope changes are listed in the report and never counted.
   - The reading and the merge follow OpenSpec 2.0.0. What its archive would refuse to merge fails this check, because `openspec validate --strict` reports it only as information. The other form problems of a delta stay the job of `openspec validate`.
   - The delta of an out-of-scope change is read and not merged. Its keys are defined, so a tag that names one is not stale.

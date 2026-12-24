@@ -3,8 +3,9 @@
 // and to its manual marks, and fail on a tag or a registry that cannot be trusted and on a coverage
 // under its floor.
 
+import { percentOf } from './floors.mjs';
 import { DeltaError, applyDelta, parseDelta, parseSpec, statedBy } from './openspec-specs.mjs';
-import { findTags } from './spec-tags.mjs';
+import { findTags, isTestFile } from './spec-tags.mjs';
 import { slugify } from './trace-keys.mjs';
 import { readFloors, readManualMarks, readReleaseScope } from './trace-registries.mjs';
 
@@ -14,7 +15,6 @@ const SCOPE_FILE = 'openspec/release-scope.json';
 const MARKS_FILE = 'openspec/manual-uat.json';
 const FLOORS_FILE = 'scripts/quality/trace/trace-floors.json';
 const SPEC_NAME = '/spec.md';
-const TEST_FILE = /\.test\.[cm]?js$/;
 const REQUIREMENT_TEXT_LIMIT = 500;
 
 /** @typedef {import('./openspec-specs.mjs').Requirement} Requirement */
@@ -199,7 +199,7 @@ function readTags(repository, knownKeys) {
   const tags = [];
   /** @type {string[]} */
   const problems = [];
-  for (const file of repository.files.filter((name) => TEST_FILE.test(name))) {
+  for (const file of repository.files.filter(isTestFile)) {
     for (const tag of findTags(/** @type {string} */ (repository.read(file)))) {
       const at = `${file}:${tag.line}`;
       const problem = tagProblem(tag, at, knownKeys);
@@ -247,9 +247,7 @@ function traceRequirements(requirements, tags, marks) {
 function totalOf(entries, floor) {
   const covered = entries.filter((entry) => entry.covered).length;
   const total = entries.length;
-  // Cut, never rounded up: 99.999 % must not read as 100 %.
-  const percent = total === 0 ? 100 : Math.floor((covered * 10000) / total) / 100;
-  return { covered, total, percent, floor };
+  return { covered, total, percent: percentOf(covered, total), floor };
 }
 
 /**

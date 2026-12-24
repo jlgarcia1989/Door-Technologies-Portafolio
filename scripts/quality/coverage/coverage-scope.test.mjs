@@ -1,0 +1,170 @@
+// Tooling tests of the coverage scope (design D4 of ci-pipeline), with one negative control for each of
+// its rules, and the guard that applies them to this repository. They prove a gate, so they carry no
+// trace tag.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { openRepository } from '../trace/trace-repository.mjs';
+import { SCOPE_FILE, assignSources, loadScope, readScope } from './coverage-scope.mjs';
+
+const MANIFEST = 'project-structure.json';
+const PROJECTS = {
+  shop: { include: ['server.js', 'lib/**/*.js'], tests: ['test/**/*.test.cjs'], fixtures: [] },
+  tooling: {
+    include: ['scripts/**/*.mjs', 'test/support/**/*.cjs'],
+    tests: ['scripts/**/*.test.mjs'],
+    fixtures: ['test/support/*-fixtures.cjs'],
+  },
+};
+const SHOP = { name: 'shop', ...PROJECTS.shop };
+const TOOLING = { name: 'tooling', ...PROJECTS.tooling };
+const FILES = [
+  'README.md',
+  'lib/cart.js',
+  'lib/deep/er/tax.js',
+  'scripts/check.mjs',
+  'scripts/check.test.mjs',
+  'server.js',
+  'test/shop.test.cjs',
+  'test/support/double.cjs',
+  'test/support/double.test.cjs',
+  'test/support/shop-fixtures.cjs',
+];
+
+/**
+ * @param {(value: any) => void} [edit]
+ * @returns {string} a valid scope after an edit
+ */
+function scope(edit = () => {}) {
+  const value = structuredClone({ version: 1, rule: 'What the gates measure.', projects: PROJECTS });
+  edit(value);
+  return JSON.stringify(value);
+}
+
+test('a valid scope gives its projects, in its order', () => {
+  assert.deepEqual(readScope(scope()), { projects: [SHOP, TOOLING], problems: [] });
+});
+
+const INVALID = [
+  ['a missing file', null, 'coverage-scope.json is missing'],
+  ['text that is not JSON', '{', 'coverage-scope.json is not valid JSON'],
+  ['another version', scope((value) => { value.version = 2; }), 'coverage-scope.json: version must be 1'],
+  ['no rule', scope((value) => { delete value.rule; }), 'coverage-scope.json: rule must be a non-empty string'],
+  ['no projects', scope((value) => { delete value.projects; }), 'coverage-scope.json: projects must be an object with at least one project'],
+  ['an empty list of projects', scope((value) => { value.projects = {}; }), 'coverage-scope.json: projects must be an object with at least one project'],
+  ['a project that is no object', scope((value) => { value.projects.shop = ['server.js']; }), 'coverage-scope.json: projects.shop must be an object'],
+  ['a project without its include globs', scope((value) => { delete value.projects.shop.include; }), 'coverage-scope.json: projects.shop.include must be a list of globs'],
+  ['a glob that is no list', scope((value) => { value.projects.shop.tests = 'test/**'; }), 'coverage-scope.json: projects.shop.tests must be a list of globs'],
+  ['a glob that is no text', scope((value) => { value.projects.shop.fixtures = [1]; }), 'coverage-scope.json: projects.shop.fixtures must be a list of globs'],
+  ['a blank glob', scope((value) => { value.projects.shop.include.push(' '); }), 'coverage-scope.json: projects.shop.include must be a list of globs'],
+  ['a project that measures nothing', scope((value) => { value.projects.shop.include = []; }), 'coverage-scope.json: projects.shop.include must not be empty'],
+  ['an unknown field', scope((value) => { value.projects.shop.exclude = ['lib/tax.js']; }), 'coverage-scope.json: projects.shop has the unknown field exclude'],
+];
+
+for (const [name, text, problem] of INVALID) {
+  test(`a scope with ${name} has a problem, and gives no project`, () => {
+    assert.deepEqual(readScope(/** @type {string | null} */ (text)), { projects: [], problems: [problem] });
+  });
+}
+
+test('every problem of a scope is listed', () => {
+  const text = scope((value) => { value.rule = ''; value.projects = { shop: { notes: '' }, tooling: null }; });
+  assert.deepEqual(readScope(text).problems, [
+    'coverage-scope.json: rule must be a non-empty string',
+    'coverage-scope.json: projects.shop has the unknown field notes',
+    'coverage-scope.json: projects.shop.include must be a list of globs',
+    'coverage-scope.json: projects.shop.tests must be a list of globs',
+    'coverage-scope.json: projects.shop.fixtures must be a list of globs',
+    'coverage-scope.json: projects.tooling must be an object',
+  ]);
+});
+
+test('the source of a project is what its include globs match, without the tests and the fixtures of any project', () => {
+  assert.deepEqual(assignSources([SHOP, TOOLING], FILES), {
+    sources: new Map([
+      ['shop', ['lib/cart.js', 'lib/deep/er/tax.js', 'server.js']],
+      ['tooling', ['scripts/check.mjs', 'test/support/double.cjs']],
+    ]),
+    problems: [],
+  });
+});
+
+test('a glob that matches nothing is a problem, whatever it lists', () => {
+  const shop = { ...SHOP, include: ['server.js', 'app.js'], tests: ['test/**/*.test.cjs', 'e2e/*.test.cjs'], fixtures: ['data/*.cjs'] };
+  assert.deepEqual(assignSources([shop, TOOLING], FILES).problems, [
+    'coverage-scope.json: the glob app.js of shop matches no source file',
+    'coverage-scope.json: the glob e2e/*.test.cjs of shop matches no file',
+    'coverage-scope.json: the glob data/*.cjs of shop matches no file',
+  ]);
+});
+
+test('an include glob that matches only tests or fixtures measures nothing', () => {
+  const shop = { ...SHOP, include: ['server.js', 'test/*.cjs'], fixtures: ['server.js'] };
+  assert.deepEqual(assignSources([shop, TOOLING], FILES).problems, [
+    'coverage-scope.json: the glob server.js of shop matches no source file',
+    'coverage-scope.json: the glob test/*.cjs of shop matches no source file',
+  ]);
+});
+
+test('a glob tells upper case from lower case, as git and Linux do', () => {
+  assert.deepEqual(assignSources([{ ...SHOP, include: ['Server.js'] }, TOOLING], FILES).problems, [
+    'coverage-scope.json: the glob Server.js of shop matches no source file',
+  ]);
+});
+
+test('a test file that no test glob matches is a problem, because npm test never runs it', () => {
+  const files = [...FILES, 'js/form.test.js', 'lib/cart.test.cjs', 'scripts/other.test.cjs'];
+  assert.deepEqual(assignSources([SHOP, TOOLING], files).problems, [
+    'coverage-scope.json: no test glob matches js/form.test.js',
+    'coverage-scope.json: no test glob matches lib/cart.test.cjs',
+    'coverage-scope.json: no test glob matches scripts/other.test.cjs',
+  ]);
+});
+
+/**
+ * @param {Record<string, string>} changes the text of the scope or of the manifest
+ * @returns {import('../trace/trace-repository.mjs').Repository} a shop whose files hold those texts
+ */
+function shopWith(changes) {
+  const texts = { [SCOPE_FILE]: scope(), [MANIFEST]: '{"version":1,"apps":[{"name":"shop"}]}', ...changes };
+  return { files: [...FILES, ...Object.keys(texts)], read: (file) => texts[file] ?? null };
+}
+
+test('the scope of a repository says which projects are apps of the manifest, and holds their source files', () => {
+  assert.deepEqual(loadScope(shopWith({})), {
+    projects: [
+      { ...SHOP, isApp: true, files: ['lib/cart.js', 'lib/deep/er/tax.js', 'server.js'] },
+      { ...TOOLING, isApp: false, files: ['scripts/check.mjs', 'test/support/double.cjs'] },
+    ],
+    problems: [],
+  });
+});
+
+const UNTRUSTED = [
+  ['an invalid scope', { [SCOPE_FILE]: '{}' }, 'coverage-scope.json: version must be 1'],
+  ['a glob that matches nothing', { [SCOPE_FILE]: scope((value) => { value.projects.shop.include.push('app.js'); }) }, 'coverage-scope.json: the glob app.js of shop matches no source file'],
+  ['an app without an entry', { [MANIFEST]: '{"version":1,"apps":[{"name":"shop"},{"name":"admin"}]}' }, 'coverage-scope.json: the app admin of project-structure.json has no entry'],
+  ['a manifest that cannot be read', { [MANIFEST]: '{' }, 'project-structure.json is not valid JSON'],
+  ['a manifest without a list of apps', { [MANIFEST]: '{"version":1,"apps":{}}' }, 'project-structure.json: apps must be a list of apps with their names'],
+  ['a manifest without apps', { [MANIFEST]: '{"version":1,"apps":[]}' }, 'project-structure.json: apps must be a list of apps with their names'],
+  ['a manifest whose app has no name', { [MANIFEST]: '{"version":1,"apps":[{"name":"shop"},{"role":"api"}]}' }, 'project-structure.json: apps must be a list of apps with their names'],
+  ['a manifest whose app is no object', { [MANIFEST]: '{"version":1,"apps":["shop"]}' }, 'project-structure.json: apps must be a list of apps with their names'],
+];
+
+for (const [name, changes, problem] of UNTRUSTED) {
+  test(`with ${name}, the scope of a repository has a problem and gives no project`, () => {
+    assert.deepEqual(loadScope(shopWith(/** @type {Record<string, string>} */ (changes))), { projects: [], problems: [problem] });
+  });
+}
+
+test('the scope of this repository measures the app and the tooling, and each of its globs matches a file', () => {
+  const { projects, problems } = loadScope(openRepository(fileURLToPath(new URL('../../..', import.meta.url))));
+  assert.deepEqual(problems, []);
+  assert.deepEqual(projects.map(({ name, isApp }) => [name, isApp]), [['landing', true], ['tooling', false]]);
+  const [landing, tooling] = projects.map(({ files }) => files);
+  assert.equal(landing.length, 3);
+  assert.ok(landing.includes('server.js'));
+  assert.ok(tooling.includes('scripts/quality/coverage/coverage-scope.mjs'));
+  assert.ok(tooling.includes('test/support/provider-double.cjs'));
+});

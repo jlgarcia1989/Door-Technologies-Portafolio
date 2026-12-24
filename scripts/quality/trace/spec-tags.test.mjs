@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findTags } from './spec-tags.mjs';
+import { findTags, isTestFile } from './spec-tags.mjs';
 
 /**
  * @param {...string} lines
@@ -20,6 +20,12 @@ function text(...lines) {
 function tagsOf(...lines) {
   return findTags(text(...lines)).map(({ line, key, attached }) => [line, key, attached]);
 }
+
+test('a test file ends with .test.js, .test.cjs or .test.mjs', () => {
+  assert.deepEqual(['a.test.js', 'lib/a.test.cjs', 'a.b.test.mjs'].map(isTestFile), [true, true, true]);
+  const others = ['a.js', 'test.js', 'a-test.js', 'atest.js', 'a.test.ts', 'a.test.js.md', 'a.test.xjs', 'test/support/double.cjs'];
+  assert.deepEqual(others.filter(isTestFile), []);
+});
 
 test('a tag attaches to the test, it, describe or suite call on the next line, with its modifiers', () => {
   const calls = [

@@ -4,6 +4,7 @@
 
 import { isTraceKey } from './trace-keys.mjs';
 
+const TEST_FILE = /\.test\.[cm]?js$/;
 const TAG_LIKE = /^\s*\/\/\s*spec\s*:/i;
 const TAG = /^\s*\/\/ spec: (\S+)\s*$/;
 const TEST_CALL = /^\s*(?:await\s+)?(?:test|it|describe|suite)(?:\.(?:only|skip|todo))?\s*\(/;
@@ -16,6 +17,14 @@ const HEADER_LINE = /^\s*(?:\/\/.*|(['"])use strict\1;?\s*)?$/;
  * @property {string | null} key null when the tag is malformed
  * @property {boolean} attached whether it belongs to a test, or to the file
  */
+
+/**
+ * @param {string} file
+ * @returns {boolean} whether its name is the one of a test file, which may hold tags
+ */
+export function isTestFile(file) {
+  return TEST_FILE.test(file);
+}
 
 /**
  * Blanks every block comment that starts a line. One inside a line of code stays, because `/*` may
