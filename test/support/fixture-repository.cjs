@@ -1,6 +1,6 @@
 'use strict';
-// The small git repositories that tooling tests use as fixtures: each lives in a new temporary
-// folder, which the test that made it removes when it ends.
+// The folders and the small git repositories that tooling tests use as fixtures: each lives in a
+// new temporary folder, which the test that made it removes when it ends.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -17,29 +17,40 @@ function environmentWithoutGit() {
 }
 
 /**
- * Builds a git repository in a new temporary folder, with every given file in its index. The
- * folder is removed when the test ends.
- * @param {import('node:test').TestContext} t
- * @param {Record<string, string>} files repository path -> text
+ * Writes the given files in a new temporary folder, which is removed when the test ends.
+ * @param {Pick<import('node:test').TestContext, 'after'>} t a test, or node:test itself for a whole file
+ * @param {Record<string, string>} files path in the folder -> text
  * @param {string} prefix the start of the folder's name, such as `inventory-`
- * @returns {string} the repository root
+ * @returns {string} the folder
  */
-function makeRepository(t, files, prefix) {
+function makeFolder(t, files, prefix) {
   if (!/^[a-z][a-z-]*-$/.test(prefix)) {
     throw new Error(`the folder prefix must be lower-case words that end with a hyphen: ${prefix}`);
   }
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  for (const [file, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
+    fs.writeFileSync(path.join(folder, file), text);
+  }
+  return folder;
+}
+
+/**
+ * Builds a git repository in a new temporary folder, with every given file in its index.
+ * @param {Pick<import('node:test').TestContext, 'after'>} t see makeFolder, like the other parameters
+ * @param {Record<string, string>} files
+ * @param {string} prefix
+ * @returns {string} the repository root
+ */
+function makeRepository(t, files, prefix) {
+  const root = makeFolder(t, files, prefix);
   const env = environmentWithoutGit();
   /** @param {...string} args */
   const git = (...args) => execFileSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd: root, env, stdio: 'pipe' });
   git('init', '--quiet');
-  for (const [file, text] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), text);
-  }
   git('add', '--all');
   return root;
 }
 
-module.exports = { makeRepository };
+module.exports = { makeFolder, makeRepository };

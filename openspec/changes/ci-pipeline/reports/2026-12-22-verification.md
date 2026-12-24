@@ -1,6 +1,6 @@
 # Verification report: ci-pipeline
 
-The evidence for each task of [tasks.md](../tasks.md) done so far, in task order. The commands ran on 2026-12-22, except where a task gives another date, in Git Bash on Windows 11, with Node.js 26.15.1, npm 11.21.3, Git 2.56.1 and OpenSpec 2.0.0. The checks that wrote the evidence sit next to this file: `mutation-check.cjs` and `inventory-mutation-check.cjs` of section 3, and `trace-mutation-check.cjs` and `openspec-parity-check.mjs` of section 4.
+The evidence for each task of [tasks.md](../tasks.md) done so far, in task order. The commands ran on 2026-12-22, except where a task gives another date, in Git Bash on Windows 11, with Node.js 26.15.1, npm 11.21.3, Git 2.56.1 and OpenSpec 2.0.0. The checks that wrote the evidence sit next to this file: `mutation-check.cjs` and `inventory-mutation-check.cjs` of section 3, `trace-mutation-check.cjs` and `openspec-parity-check.mjs` of section 4, and `http-mutation-check.cjs` of section 5.
 
 ## 0. Setup
 
@@ -199,6 +199,138 @@ The commands ran on 2026-12-24, except where a line gives another date.
   - `node --check` passes on each new or changed script.
   - Each new or changed file has LF line endings only, no tab and no trailing space, and `git check-ignore --no-index` matches none of them.
   - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4.
+
+## 5. The product tests
+
+The commands ran on 2026-12-24.
+
+- **Tests:** `test/provider-configuration.test.cjs` holds one test for each of the six scenarios, tagged with its key (tasks 5.1 and 5.3).
+- **Harness:** each test drives a site of `test/support/site-under-test.cjs`, the module that joins the parts of section 3 (design D3).
+  - Its tooling tests came first, and their red run failed only on the missing module. There are 10 now.
+  - `test/support/with-environment.cjs`, which changes the environment of a tooling test while it runs, was written the same way. It has 2 tests.
+- **Tags:** the trace check covers 2 of 2 requirements and 6 of 6 scenarios. Its only failure is that `trace-floors.json` is missing. The floors come with the first run of the workflow (task 11.6).
+
+### 5.2: red on `2d15d41`
+
+The three tests of task 5.1 ran on a temporary worktree of `2d15d41`, which `HARNESS_REPO_ROOT` named. Two failed and one passed:
+
+- "Every path" sent 60 requests: the 59 of this branch, and `/cv-template.html`, which that commit still had. "Former route" sent 2.
+  - Both failed on `GET /api/emailjs-config` and on no other request. Its body held the values of `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID` and `EMAILJS_PUBLIC_KEY`.
+- "Missing configuration" passed, as design D2 says. Its red runs are four mutations of the next section.
+- Neither the output nor the list of requests holds a canary value.
+- The link to the packages was removed first, and then the worktree.
+
+### 5.4: red on single mutations
+
+`http-mutation-check.cjs` applied 62 mutations, one at a time, in copies of the repository outside it. The baselines passed, and 62 of 62 were caught, in 55 s. The copies and their work folder were removed.
+
+The 25 mutations of `server.js`, by the scenario that must fail:
+
+| Scenario | Mutations |
+|---|---|
+| Every path | the former configuration route is back; every response has the base id in a header; an e-mail error answers with the request; a failed read answers with its address; a failed save answers with its headers; a sent message answers with its payload; the site is not served |
+| Former route | the former configuration route is back |
+| Missing configuration | a read without the API key goes on; a message without the public key goes on; a refusal reveals the base id; a refusal reveals the service id |
+| Reading a table | a wrong Airtable host; no `Authorization` header; another table; the configured base is ignored; an EmailJS value goes to Airtable |
+| Saving a record | a wrong Airtable host; no `Authorization` header; the body of the client is lost |
+| Contact message | no `accessToken` in the notification; no `accessToken` in the confirmation; the confirmation has the template of the notification; a wrong EmailJS endpoint; no confirmation; an Airtable value goes to EmailJS |
+
+The other 37 are of the harness modules that this section added or changed:
+
+| Module in `test/support/` | Tests | Mutations caught |
+|---|---|---|
+| `site-under-test.cjs` | 10 | 27 of 27 |
+| `fixture-repository.cjs` | 4 | 5 of 5 |
+| `with-environment.cjs` | 2 | 4 of 4 |
+| `server-environment.cjs`, its changed rule | 15 | 1 of 1 |
+
+### 5.5: green on this branch
+
+- The six tests pass. They passed too in 24 more runs, four at a time.
+- The double refused no request. The harness fails a test when it refuses one, and the mutations with a wrong host or endpoint show it.
+- The run listed 68 requests, and none of them holds a canary value. The tables give the first 12 characters of each SHA-256.
+- Each of the 30 files answered 200 with the bytes of the file on disk:
+
+| File | Bytes | SHA-256 | File | Bytes | SHA-256 |
+|---|---|---|---|---|---|
+| `/` | 5191 | `f06acac70601` | `/filosofia.html` | 3979 | `f8f26e534221` |
+| `/assets/apple-touch-icon.png` | 85708 | `001f7b37641d` | `/habilidades.html` | 6495 | `a3630026a6e6` |
+| `/assets/favicon.png` | 85708 | `001f7b37641d` | `/index.html` | 5191 | `f06acac70601` |
+| `/assets/profile.png` | 2217961 | `57f03b826613` | `/js/component-loader.js` | 2147 | `94e1468d026e` |
+| `/certificaciones.html` | 5973 | `fb4cfd71127a` | `/js/config.js` | 577 | `21e6059ba692` |
+| `/components/footer.html` | 2356 | `71f9d1724ef9` | `/js/contact.js` | 5992 | `ce1c64566617` |
+| `/components/header.html` | 1060 | `6ce561ac7fba` | `/js/cv-generator.js` | 4122 | `190d49e32ec6` |
+| `/contacto.html` | 8283 | `28b1a2fd4488` | `/js/main.js` | 868 | `6c129d0c3eea` |
+| `/css/base.css` | 1407 | `35275cbc9ea7` | `/js/navigation.js` | 2398 | `86afb5b89f73` |
+| `/css/components.css` | 5988 | `0f3bcc76467a` | `/js/scrollEffect.js` | 2385 | `8465db59c170` |
+| `/css/layout.css` | 3686 | `68144a3d376b` | `/js/services/email-service.js` | 2541 | `591f06e1bbde` |
+| `/css/sections.css` | 7722 | `c22b9a175bf6` | `/proyectos.html` | 23568 | `7bc2cfc02953` |
+| `/css/variables.css` | 793 | `e3fdbae8f7d5` | `/robots.txt` | 140 | `065399f3e508` |
+| `/cv-print.html` | 14039 | `13afbfdd5ff4` | `/sitemap.xml` | 1274 | `323202d45509` |
+| `/experiencia.html` | 21461 | `54bb54ab2225` | `/sobre-mi.html` | 6177 | `ac4803e1c1eb` |
+
+- The other 38 requests:
+
+| Scenario | Request | Case | Status | Bytes | SHA-256 |
+|---|---|---|---|---|---|
+| Every path | `GET /assets/og-image.png` | a file that is known to be missing: the home page | 200 | 5191 | `f06acac70601` |
+|  | `GET /no-such-page` | an unknown page: the home page | 200 | 5191 | `f06acac70601` |
+|  | `POST /no-such-page` | an unknown page: the home page | 200 | 5191 | `f06acac70601` |
+|  | `GET /api/unknown` | an unknown API path: the home page | 200 | 5191 | `f06acac70601` |
+|  | `GET /api/emailjs-config` | the former configuration route: the home page | 200 | 5191 | `f06acac70601` |
+|  | `DELETE /api/airtable/Profile` | a method that the route does not take: the home page | 200 | 5191 | `f06acac70601` |
+|  | `GET /css` | a folder without its final slash: a redirect | 301 | 153 | `82568e5f4732` |
+|  | `OPTIONS /api/send-email` | a preflight request of a browser | 204 | 0 | no body |
+|  | `POST /api/airtable/Contact%20Form%20Submissions` | a malformed JSON body | 400 | 1193 | `51530b9a8b5f` |
+|  | `POST /api/send-email` | a malformed JSON body | 400 | 1193 | `51530b9a8b5f` |
+|  | `POST /api/send-email` | no name | 400 | 36 | `42263f9a93d8` |
+|  | `POST /api/send-email` | no e-mail address | 400 | 36 | `42263f9a93d8` |
+|  | `POST /api/send-email` | no message | 400 | 36 | `42263f9a93d8` |
+|  | `POST /api/airtable/Contact%20Form%20Submissions` | a body over the limit of the JSON parser | 413 | 1380 | `35d908680c35` |
+|  | `POST /api/send-email` | a body over the limit of the JSON parser | 413 | 1380 | `35d908680c35` |
+|  | `POST /api/send-email` | no body | 500 | 84 | `5ec1721c6cf3` |
+|  | `POST /api/send-email` | a name that is not a string | 500 | 45 | `762efd528f8d` |
+|  | `GET /api/airtable/Profile` | the answer of the provider | 200 | 99 | `e3298f0ac712` |
+|  | `HEAD /api/airtable/Profile` | the answer of the provider | 200 | 0 | no body |
+|  | `POST /api/airtable/Contact%20Form%20Submissions` | the answer of the provider | 200 | 99 | `e3298f0ac712` |
+|  | `POST /api/send-email` | the answer of the provider | 200 | 56 | `92a363739c3c` |
+|  | `GET /api/airtable/Profile` | the error of the provider | 429 | 46 | `d3ceab910d40` |
+|  | `HEAD /api/airtable/Profile` | the error of the provider | 429 | 0 | no body |
+|  | `POST /api/airtable/Contact%20Form%20Submissions` | the error of the provider | 429 | 43 | `b337de98a333` |
+|  | `POST /api/send-email` | the error of the provider | 429 | 29 | `e542bd804314` |
+|  | `GET /api/airtable/Profile` | a refused connection | 500 | 46 | `d3ceab910d40` |
+|  | `HEAD /api/airtable/Profile` | a refused connection | 500 | 0 | no body |
+|  | `POST /api/airtable/Contact%20Form%20Submissions` | a refused connection | 500 | 43 | `b337de98a333` |
+|  | `POST /api/send-email` | a refused connection | 500 | 26 | `4d1d7df9658f` |
+| Former route | `GET /api/emailjs-config` | the former configuration route: the home page | 200 | 5191 | `f06acac70601` |
+|  | `HEAD /api/emailjs-config` | the former configuration route: the home page | 200 | 0 | no body |
+| Missing configuration | `GET /api/airtable/Profile` | no API key of Airtable, no public key of EmailJS | 500 | 58 | `447236359cb3` |
+|  | `HEAD /api/airtable/Profile` | no API key of Airtable, no public key of EmailJS | 500 | 0 | no body |
+|  | `POST /api/airtable/Contact%20Form%20Submissions` | no API key of Airtable, no public key of EmailJS | 500 | 58 | `447236359cb3` |
+|  | `POST /api/send-email` | no API key of Airtable, no public key of EmailJS | 500 | 54 | `4a342ea70f52` |
+| Reading a table | `GET /api/airtable/Profile` | the records of the provider | 200 | 99 | `e3298f0ac712` |
+| Saving a record | `POST /api/airtable/Contact%20Form%20Submissions` | the answer of the provider | 200 | 99 | `e3298f0ac712` |
+| Contact message | `POST /api/send-email` | the answers of the provider to both e-mails | 200 | 56 | `92a363739c3c` |
+
+- The bodies of 400 with 1193 bytes and of 413 are Express's error pages. They hold paths of the machine, so another one gives another hash (backend standards, section 9).
+- One run measured the coverage of these tests and of the harness's tests of the server, and collected it from the server's own process: 100 % of the lines and functions of `server.js`, and 88.89 % of its branches.
+  - By the code, the branches left are optional values: the default port, the fallback of the Airtable base id in both routes, the fallback of the auto-reply template, and a phone in the message. None of them is an outcome that a scenario names.
+
+### Found by the checks and by self-review, and fixed
+
+- The first mutation run caught 62 of 63. The survivor was the line that passed the coverage folder to the server, because Node.js gives `NODE_V8_COVERAGE` to every child process by itself.
+  - The line is gone, and so is the option of the server's start, which only its own tests still used. The check of the server's environment now allows the name that Node.js adds, and the test of that rule was seen red first.
+- The cleanup test of the fixture builder counted folders in the system's temporary folder, so a folder of another run made it fail. It now uses a temporary folder of its own. With a foreign folder present, it failed before the fix and passes after it.
+- That first run also left 20 folders in the temporary folder, because a mutation can skip a cleanup. Each run of the check now has a temporary folder inside the work folder.
+- Node.js skips the cleanups of a test that follow a failed one. So a site registers one cleanup, which ends the server and the double first and judges afterwards.
+
+### Checks before the commit
+
+- `npm test`: 271 tests, 271 passed, 0 failed, 0 cancelled, 0 skipped, in about 9 s: 255 before this section, 18 new ones, and 2 fewer for the option that went away.
+- `node --check` passes on each new or changed script.
+- Each new or changed file has LF line endings only, no tab and no trailing space, and `git check-ignore --no-index` matches none of them.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4.
+- No temporary folder of the tests or of the checks remains. No diagnostic of SonarQube for IDE arrived.
 
 ## 11. Workflow and repository files
 

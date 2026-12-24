@@ -12,6 +12,7 @@ const { makeCanaries } = require('./canaries.cjs');
 const { startProviderDouble } = require('./provider-double.cjs');
 const { createRequester } = require('./request-helper.cjs');
 const { PRELOAD, startServer } = require('./server-process.cjs');
+const { withEnvironment } = require('./with-environment.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const UNUSED_PROXY = 'http://127.0.0.1:9';
@@ -89,24 +90,21 @@ test('stopping twice waits for the same stop', LIMITS, async () => {
   assert.equal(fs.existsSync(server.workFolder), false);
 });
 
-test('the server writes its coverage on a clean stop', LIMITS, async () => {
-  const coverageDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'server-coverage-'));
+test('the server writes its coverage on a clean stop, in the folder where the run collects it', LIMITS, async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'server-coverage-'));
   try {
-    const server = await startServer({
-      repoRoot: REPO_ROOT,
-      proxyUrl: UNUSED_PROXY,
-      providerVariables: makeCanaries(),
-      coverageDirectory,
-    });
+    // Node.js gives NODE_V8_COVERAGE to every child process, so the harness adds nothing.
+    const server = await withEnvironment({ NODE_V8_COVERAGE: folder }, () =>
+      startServer({ repoRoot: REPO_ROOT, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() }));
     await server.stop();
     const scripts = fs
-      .readdirSync(coverageDirectory)
+      .readdirSync(folder)
       .filter((file) => file.endsWith('.json'))
-      .flatMap((file) => JSON.parse(fs.readFileSync(path.join(coverageDirectory, file), 'utf8')).result)
+      .flatMap((file) => JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8')).result)
       .map((script) => script.url);
     assert.ok(scripts.some((url) => /[\\/]server\.js$/.test(url)), 'server.js is in the coverage');
   } finally {
-    fs.rmSync(coverageDirectory, { recursive: true, force: true });
+    fs.rmSync(folder, { recursive: true, force: true });
   }
 });
 

@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const http = require('node:http');
 const { SITE_ORIGIN, createRequester, describeResponse } = require('./request-helper.cjs');
+const { withEnvironment } = require('./with-environment.cjs');
 
 const FIXED_ORIGIN = 'http://127.0.0.1:43210';
 
@@ -190,12 +191,7 @@ test('the helper stops when NODE_USE_ENV_PROXY is set in the test process', () =
     (request, response) => response.end(),
     async (serverOrigin, seen) => {
       const { send } = createRequester({ serverOrigin });
-      process.env.NODE_USE_ENV_PROXY = '1';
-      try {
-        await assert.rejects(send('/index.html'), /NODE_USE_ENV_PROXY/);
-      } finally {
-        delete process.env.NODE_USE_ENV_PROXY;
-      }
+      await withEnvironment({ NODE_USE_ENV_PROXY: '1' }, () => assert.rejects(send('/index.html'), /NODE_USE_ENV_PROXY/));
       assert.deepEqual(seen, []);
     },
   ));

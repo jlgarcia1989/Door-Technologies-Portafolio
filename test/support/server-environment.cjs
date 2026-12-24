@@ -4,11 +4,14 @@
 // process can reach the server. The server's preload reports the names it got, never the
 // values, and checkEnvironmentNames compares them with the built ones.
 
-const path = require('node:path');
 const { assertProviderVariables } = require('./canaries.cjs');
 
-/** Names Node.js adds for the IPC channel. It removes them before the server's code runs. */
-const IPC_VARIABLES = Object.freeze(['NODE_CHANNEL_FD', 'NODE_CHANNEL_SERIALIZATION_MODE']);
+/**
+ * Names Node.js adds itself: two for the IPC channel, which it removes before the server's code
+ * runs, and the folder of the coverage, which it gives to every child process of a run that
+ * measures it.
+ */
+const NODE_ADDED_VARIABLES = Object.freeze(['NODE_CHANNEL_FD', 'NODE_CHANNEL_SERIALIZATION_MODE', 'NODE_V8_COVERAGE']);
 
 /**
  * Names libuv copies from the parent on Windows when the given environment lacks them: its
@@ -26,7 +29,6 @@ const HIGHEST_PORT = 65535;
  * @typedef {object} ServerEnvironmentOptions
  * @property {string} proxyUrl the test double's address, http://127.0.0.1:<port>
  * @property {Record<string, string>} providerVariables canary values of provider variables
- * @property {string} [coverageDirectory] an absolute folder for V8 coverage, when the run measures it
  * @property {Record<string, string | undefined>} [parentEnvironment] where PATH and SystemRoot come from
  * @property {string} [platform] the platform the server runs on
  */
@@ -58,7 +60,6 @@ function readParentVariable(environment, name, platform) {
 function buildServerEnvironment({
   proxyUrl,
   providerVariables,
-  coverageDirectory,
   parentEnvironment = process.env,
   platform = process.platform,
 }) {
@@ -67,9 +68,6 @@ function buildServerEnvironment({
     throw new Error('the proxy must be the test double, at http://127.0.0.1:<port>');
   }
   assertProviderVariables(providerVariables);
-  if (coverageDirectory !== undefined && (typeof coverageDirectory !== 'string' || !path.isAbsolute(coverageDirectory))) {
-    throw new Error('the coverage folder must be an absolute path');
-  }
   /** @type {Record<string, string>} */
   const environment = { PATH: readParentVariable(parentEnvironment, 'PATH', platform) };
   if (platform === 'win32') {
@@ -78,9 +76,6 @@ function buildServerEnvironment({
   environment.PORT = '0';
   environment.HTTP_PROXY = proxyUrl;
   environment.HTTPS_PROXY = proxyUrl;
-  if (coverageDirectory !== undefined) {
-    environment.NODE_V8_COVERAGE = coverageDirectory;
-  }
   return { ...environment, ...providerVariables };
 }
 
@@ -99,7 +94,7 @@ function checkEnvironmentNames(reportedNames, environment, platform = process.pl
   const keyOf = platform === 'win32' ? (name) => name.toUpperCase() : (name) => name;
   const builtNames = Object.keys(environment);
   const expected = new Set(builtNames.map(keyOf));
-  const allowed = new Set([...IPC_VARIABLES, ...(platform === 'win32' ? WINDOWS_ADDED_VARIABLES : [])].map(keyOf));
+  const allowed = new Set([...NODE_ADDED_VARIABLES, ...(platform === 'win32' ? WINDOWS_ADDED_VARIABLES : [])].map(keyOf));
   const reported = new Set(reportedNames.map(keyOf));
   /** @type {string[]} */
   const problems = [];

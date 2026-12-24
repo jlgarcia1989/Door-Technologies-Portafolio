@@ -61,9 +61,11 @@
 
 - **Choice:** the capability `provider-configuration` lands with two requirements, and the HTTP tests that prove their six scenarios.
   - **No response reveals provider configuration:** a canary in every provider variable, and every path and branch requested, including the provider branches answered by the test double of D3. A third scenario covers the branches where configuration is missing.
-    - Its tests are red on a temporary worktree of `2d15d41`, the commit of `cleanup-unused-files` that still serves `/api/emailjs-config`, and green on this branch.
+    - The tests of the first two scenarios are red on a temporary worktree of `2d15d41`, the commit of `cleanup-unused-files` that still serves `/api/emailjs-config`, and green on this branch.
+    - The third scenario holds on `2d15d41` too. Its red runs come from single mutations of `server.js`: a key that is no longer checked, so the double gets a request, and a refusal that reveals a value.
   - **Provider configuration goes only to its provider:** the three outbound calls.
-    - They characterize behavior that already holds, so their red runs come from three single mutations of `server.js` on a temporary worktree: a wrong Airtable host, a missing `Authorization` header, a missing `accessToken`. Each mutation must make its scenario fail.
+    - They characterize behavior that already holds, so their red runs come from single mutations of `server.js` too, among them a wrong Airtable host, a missing `Authorization` header and a missing `accessToken`. Each mutation must make its own scenario fail.
+  - The mutations run on temporary copies of the repository's files, which `reports/http-mutation-check.cjs` makes and removes. So no run changes the working copy.
   - The backend standards' row "`harden-contact-email` owns the requirement" changes to say that this change adds it. C3 and C4 modify the requirements when they change the routes.
 - **Why now, although `cleanup-unused-files` declared no spec** (its design D1 left the requirement to C4):
   - Constitution 3.3: an untagged test is tagged in the same change, and the trace check fails on a tag that names no requirement. So the requirements must exist when their tests do.
@@ -73,6 +75,7 @@
 - **Limits, stated in the requirement and recorded as known gaps:**
   - The requirement covers values that the server reads from its environment. `GET /server.js` returns the source file, with its hard-coded Airtable base id, which a canary cannot reveal. When production's base id equals that fallback, the file reveals it. C3 owns both gaps (the fallback and the static root), and adds the scenario "no served file holds a provider identifier".
   - The double sees only clients that honor the proxy variables. The preconditions of D3 keep any other client out of the server.
+  - The double's answers hold no configured value, so the tests do not show what a client gets when a provider repeats one. The server passes a provider's answer on, EmailJS's error body included (base standards, section 13). `secure-airtable-proxy` and `harden-contact-email` own those answers, and add that case for their routes.
 - **Alternatives:**
   - An untagged characterization test. Rejected: constitution 3.3.
   - Leave the requirement to C4, and the axios upgrade to C3 under a waiver. Rejected: the tests would stay untraced for three changes, and the 28 axios advisories would stay open with them.
@@ -93,10 +96,10 @@
     - `PATH`, and `SystemRoot` on Windows;
     - `PORT=0`;
     - `HTTP_PROXY` and `HTTPS_PROXY`;
-    - `NODE_V8_COVERAGE` when the run measures coverage;
     - the test's canary values.
   - The preload reports the names of the server's environment, never the values, and the harness compares them with the built ones. Beyond the built names, the check allows only:
     - `NODE_CHANNEL_FD` and `NODE_CHANNEL_SERIALIZATION_MODE`, which Node.js adds for the IPC channel. Node.js removes them before the server's code runs, so they are allowed, not required.
+    - `NODE_V8_COVERAGE`, which Node.js gives to every child process of a run that measures coverage.
     - On Windows, the variables that libuv copies from the parent when the given environment lacks them: `HOMEDRIVE`, `HOMEPATH`, `LOGONSERVER`, `SYSTEMDRIVE`, `TEMP`, `USERDOMAIN`, `USERNAME`, `USERPROFILE` and `WINDIR` (its required variables, seen by the probe of 2026-12-22). None of them names a proxy or a provider. On Windows the names are compared in any letter case, as Windows does.
   - A test may set only the seven provider variables that `server.js` reads: `AIRTABLE_BASE_ID`, `AIRTABLE_API_KEY`, `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_AUTOREPLY_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY`. No canary can name a proxy variable or `PORT`, in any letter case, and redirect the calls.
   - Each value is generated for the run and matches `^canary_[a-z0-9_]+$`. No file holds it, because `express.static` also serves `test/`.
@@ -105,7 +108,7 @@
   - It refuses and records everything else: another host or path, a `CONNECT` tunnel, or a request with no absolute URL. Any such record fails the test.
   - A test can also make it refuse the provider calls, to drive the refused-connection branch.
   - It never forwards anything. The process holds only canary values, so even a call that escaped the double could not read or send anything real. The positive control and the preconditions keep calls from escaping.
-- **Positive control:** once per test process, before the first server starts, a child with the same kind of environment sends one `https://` and one `http://` request to `positive-control.invalid` through the repository's axios. The double must record exactly two, or the suite stops.
+- **Positive control:** once per test process and repository, before its first server starts, a child with the same kind of environment sends one `https://` and one `http://` request to `positive-control.invalid` through the repository's axios. The double must record exactly two, or the suite stops.
 - **Port and readiness:**
   - The server starts with `PORT=0`, so the operating system chooses a free port. A preload of the harness, loaded with `--require`, reports over IPC the port the server really bound. So there is no race, and the harness never trusts another process that holds a port (probe of 2026-12-22).
   - The harness waits for that report. Its limit is ten times the slowest start measured by the probe test on the development machine and in CI, rounded up to a second, with the measurement recorded (constitution 3.7).
@@ -134,6 +137,10 @@
     - strings that are not URLs, such as the PDF's download file name in `js/cv-generator.js`;
     - references built at run time.
   - A served file passes only when its body equals the file on disk. That proves the request reached the real file, because the fallback answers every unknown path with `index.html` and status 200. The tagged THEN is the canary scan.
+- **A site for each test:** `site-under-test.cjs` joins these parts for an HTTP test: a server with new canary values, a double, the request helper and the scan. The server and the double end with the test.
+  - The rules hold without the test's help. When it ends, the test fails if a response held a configured value, if the double refused a request, or if the server did not end cleanly. The test cannot clear the record of a finding or of a refused request.
+  - `HARNESS_REPO_ROOT` names another repository to test, such as the worktree of a red run. Each test then says so in its output, and an empty value fails.
+  - The requests of a test file's last run are listed in `artifacts/http/<test file>.md`, which git ignores: method, path, status, length and the body's SHA-256. A configured value in a path appears as the name of its variable.
 - **What the test processes may load:** a tooling test fails when any test file, harness module or gate script loads `dotenv`, `server.js` or either CV script. `scripts/scrape-to-airtable.js` starts its sync as soon as it loads.
   - The rule holds at load time. The `npm test` script loads `test/support/loads-guard.cjs` into every test process with `--require`. Its resolve hook (`module.registerHooks`) throws before any of those modules loads, for `require` and `import` alike. A gate script is covered when its tests load it.
   - A scan of the source text would fail on the tests themselves, which hold `require('dotenv')` as text: the sources of fake servers, and the inputs of the precondition tests.
@@ -145,7 +152,7 @@
 
 ### D4. Coverage uses the platform, with a recorded scope
 
-- **Tool:** Node.js's built-in V8 coverage (`--experimental-test-coverage`, `--test-coverage-include-all`, the `lcov` reporter). The harness passes `NODE_V8_COVERAGE` to the server, and the probes of 2026-12-22 showed that the child's coverage is collected. No package is added (base standards, section 11: prefer the platform).
+- **Tool:** Node.js's built-in V8 coverage (`--experimental-test-coverage`, `--test-coverage-include-all`, the `lcov` reporter). Node.js gives `NODE_V8_COVERAGE` to every child process, so the server's coverage is collected without help from the harness, as a tooling test proves. No package is added (base standards, section 11: prefer the platform).
   - The flag is still experimental, so a Node.js upgrade repeats the probes before it lands.
 - **Scope:** `scripts/quality/coverage/coverage-scope.json` records what each measured unit covers: its include globs, and the globs of its test files and fixtures, which are not source code. The scope says what is measured; it is not an exclusion, so the exclusion registries stay the only way to leave source out. An app's key is its name in `project-structure.json` (`project-structure.md`, section 3.2, and the registries' README).
   - `landing`, the app:

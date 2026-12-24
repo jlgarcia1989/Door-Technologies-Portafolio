@@ -75,12 +75,6 @@ test('on Linux a variable named in another letter case is not PATH', () => {
   assert.throws(() => buildServerEnvironment(options({ parentEnvironment: { Path: '/usr/bin' } })), /PATH/);
 });
 
-test('the coverage folder is set only when the run measures coverage', () => {
-  assert.equal('NODE_V8_COVERAGE' in buildServerEnvironment(options()), false);
-  const coverageDirectory = path.join(os.tmpdir(), 'coverage-of-a-run');
-  assert.equal(buildServerEnvironment(options({ coverageDirectory })).NODE_V8_COVERAGE, coverageDirectory);
-});
-
 test('the proxy must be a plain http address on 127.0.0.1 with a port', () => {
   const refused = [
     'http://example.com:8080',
@@ -110,12 +104,6 @@ test('the provider variables must be canary values of provider variables', () =>
   );
 });
 
-test('the coverage folder must be an absolute path', () => {
-  for (const coverageDirectory of ['coverage/tmp', '', 42]) {
-    assert.throws(() => buildServerEnvironment(options({ coverageDirectory })), /absolute/, String(coverageDirectory));
-  }
-});
-
 test('a parent environment without PATH, or on Windows without SystemRoot, stops the harness', () => {
   assert.throws(() => buildServerEnvironment(options({ parentEnvironment: { HOME: '/home/runner' } })), /PATH/);
   assert.throws(
@@ -129,9 +117,9 @@ test('the environment check accepts exactly the built names', () => {
   assert.deepEqual(checkEnvironmentNames(Object.keys(environment), environment, 'linux'), []);
 });
 
-test('the environment check allows the two names Node.js adds for the IPC channel', () => {
+test('the environment check allows the names Node.js adds for the IPC channel and for the coverage', () => {
   const environment = buildServerEnvironment(options());
-  const reported = [...Object.keys(environment), 'NODE_CHANNEL_FD', 'NODE_CHANNEL_SERIALIZATION_MODE'];
+  const reported = [...Object.keys(environment), 'NODE_CHANNEL_FD', 'NODE_CHANNEL_SERIALIZATION_MODE', 'NODE_V8_COVERAGE'];
   assert.deepEqual(checkEnvironmentNames(reported, environment, 'linux'), []);
 });
 

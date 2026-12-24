@@ -5,30 +5,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { makeRepository } = require('./fixture-repository.cjs');
+const { fakeTest } = require('./fake-test.cjs');
+const { makeFolder, makeRepository } = require('./fixture-repository.cjs');
+const { withEnvironment } = require('./with-environment.cjs');
 
 /**
  * @param {string} root
  * @returns {Buffer[]} what a command of git meant for another repository could change
  */
 const gitStateOf = (root) => ['config', 'HEAD', 'index'].map((file) => fs.readFileSync(path.join(root, '.git', file)));
-
-/**
- * Stands in for the context of a test, whose end the test decides.
- * @returns {{ context: import('node:test').TestContext, end: () => void }}
- */
-function fakeTest() {
-  /** @type {(() => void)[]} */
-  const cleanups = [];
-  const context = { after: (/** @type {() => void} */ cleanup) => cleanups.push(cleanup) };
-  return {
-    context: /** @type {import('node:test').TestContext} */ (/** @type {unknown} */ (context)),
-    end: () => cleanups.splice(0).forEach((cleanup) => cleanup()),
-  };
-}
 
 test('a fixture holds every given file in its index, byte for byte', (t) => {
   const root = makeRepository(t, { 'windows.txt': 'one\r\ntwo\r\n', 'a/deep/file.txt': 'x' }, 'fixture-');
@@ -39,37 +26,28 @@ test('a fixture holds every given file in its index, byte for byte', (t) => {
   assert.equal(fs.readFileSync(path.join(root, 'windows.txt'), 'utf8'), 'one\r\ntwo\r\n');
 });
 
-test('the repository that the environment names, as in a git hook, stays as it was', (t) => {
+test('the repository that the environment names, as in a git hook, stays as it was', async (t) => {
   const named = makeRepository(t, { 'kept.txt': 'kept' }, 'fixture-named-');
   const before = gitStateOf(named);
-  const { GIT_DIR, GIT_INDEX_FILE } = process.env;
   const gitFolder = path.join(named, '.git').replaceAll(path.sep, '/');
-  let root;
-  Object.assign(process.env, { GIT_DIR: gitFolder, GIT_INDEX_FILE: `${gitFolder}/index` });
-  try {
-    root = makeRepository(t, { 'other.txt': 'other' }, 'fixture-other-');
-  } finally {
-    for (const [name, value] of Object.entries({ GIT_DIR, GIT_INDEX_FILE })) {
-      if (value === undefined) {
-        delete process.env[name];
-      } else {
-        process.env[name] = value;
-      }
-    }
-  }
+  const root = await withEnvironment({ GIT_DIR: gitFolder, GIT_INDEX_FILE: `${gitFolder}/index` }, () =>
+    makeRepository(t, { 'other.txt': 'other' }, 'fixture-other-'));
   assert.deepEqual(gitStateOf(named), before);
   assert.notDeepEqual(gitStateOf(root), before);
 });
 
-test('the folder is removed when its test ends, even when the fixture cannot be built', (t) => {
+test('the folder is removed when its test ends, even when the fixture cannot be built', async (t) => {
   const { context, end } = fakeTest();
   t.after(end);
-  const leftovers = () => fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith('fixture-ended-'));
-  makeRepository(context, { 'a.txt': 'x' }, 'fixture-ended-');
-  assert.throws(() => makeRepository(context, { 'a.txt': 'x', 'a.txt/b.txt': 'x' }, 'fixture-ended-'));
-  assert.equal(leftovers().length, 2);
-  end();
-  assert.deepEqual(leftovers(), []);
+  // A temporary folder of its own, because other runs could leave folders in the shared one.
+  const temporary = makeFolder(t, {}, 'fixture-temporary-');
+  await withEnvironment({ TEMP: temporary, TMP: temporary, TMPDIR: temporary }, () => {
+    makeRepository(context, { 'a.txt': 'x' }, 'fixture-ended-');
+    assert.throws(() => makeRepository(context, { 'a.txt': 'x', 'a.txt/b.txt': 'x' }, 'fixture-ended-'));
+  });
+  assert.equal(fs.readdirSync(temporary).length, 2);
+  await end();
+  assert.deepEqual(fs.readdirSync(temporary), []);
 });
 
 test('the start of the folder name must be lower-case words that end with a hyphen', (t) => {

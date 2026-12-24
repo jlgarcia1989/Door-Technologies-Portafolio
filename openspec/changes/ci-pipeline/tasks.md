@@ -96,7 +96,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 ## 5. The product tests (red, then green)
 
-- [ ] 5.1 Write the tests of the three scenarios of "No response reveals provider configuration", each tagged with its key. The requests:
+- [x] 5.1 Write the tests of the three scenarios of "No response reveals provider configuration", each tagged with its key. The requests:
   - every page, and every file the pages reference;
   - `GET` and `POST /api/airtable/<table>`: the double's answer, its error, a refused connection, and the API key missing;
   - `POST /api/send-email`:
@@ -106,10 +106,10 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - unknown paths, including an unknown `/api/` path;
   - `GET` and `HEAD /api/emailjs-config`.
   - Verify: the trace check (4.1) finds the three tags attached.
-- [ ] 5.2 Red: run 5.1 on a temporary worktree of `2d15d41`, through the harness's repository-root parameter. Verify: the scenarios fail on `/api/emailjs-config`, which returns the EmailJS canary values, and on no other request. The worktree, and any directory link inside it, are removed afterwards.
-- [ ] 5.3 Write the tests of the three scenarios of "Provider configuration goes only to its provider", each tagged with its key. Verify: the trace check finds the three tags attached.
-- [ ] 5.4 Red: on a temporary worktree of this branch, apply three single mutations to `server.js`, one at a time: a wrong Airtable host, no `Authorization` header, no `accessToken`. Verify: each mutation fails its own scenario; the worktree is removed afterwards.
-- [ ] 5.5 Green on this branch. Verify:
+- [x] 5.2 Red: run 5.1 on a temporary worktree of `2d15d41`, which `HARNESS_REPO_ROOT` names (design D3). Verify: the first two scenarios fail on `/api/emailjs-config`, which returns the EmailJS canary values, and on no other request. The third holds there too, so its red runs are single mutations of `server.js`, made with those of 5.4 (design D2): a key that is no longer checked, and a refusal that reveals a value. The worktree, and any directory link inside it, are removed afterwards.
+- [x] 5.3 Write the tests of the three scenarios of "Provider configuration goes only to its provider", each tagged with its key. Verify: the trace check finds the three tags attached.
+- [x] 5.4 Red: on temporary copies of this branch, `reports/http-mutation-check.cjs` applies single mutations to `server.js`, one at a time, among them a wrong Airtable host, no `Authorization` header and no `accessToken`. It does the same with the harness modules that this section adds or changes. Verify: each mutation of `server.js` fails its own scenario, and each one of a module fails the test that guards its rule; the copies are removed afterwards.
+- [x] 5.5 Green on this branch. Verify:
   - the six scenarios pass;
   - the double records no refused request;
   - the evidence lists each request's method, path, status, length and body hash, and never an environment value.
@@ -241,7 +241,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - the list of the branches that read an older tag of the standard no longer names `feat/ci-pipeline`, which took 1.3.1 (design D14);
   - open questions: Render's Node.js version, the local tools, the repository settings.
   - Verify: no row says "Planned: `ci-pipeline`" for a gate this change installs; each moved row names its new owner; the gap table names `ci-pipeline` only in the `.nvmrc` row, until task 18.2 deletes it.
-- [ ] 17.2 Step N+2 of `docs/standards/openspec-tasks-mandatory-steps.md` points to the HTTP suite. Verify: no document tells a later change to run the endpoint-check driver.
+- [ ] 17.2 Step N+2 of `docs/standards/openspec-tasks-mandatory-steps.md` points to the HTTP suite, and section 7 of the backend standards names the harness and its request helper, in place of `fetch` (design D3). Verify: no document tells a later change to run the endpoint-check driver, or to call the server with `fetch`.
 - [ ] 17.3 `docs/infra/README.md`: the CI section covers the workflow, its jobs and permissions, the absence of secrets, Dependabot and its monthly alert review, the repository settings, the required check with its strict mode and the setting that keeps an administrator from bypassing it (design D12, D14), and the step `licences`, which warns until `analyzer-licence-check` lands. Under strict mode, each of Dependabot's grouped pull requests goes out of date when the other merges, and needs an update and a new run; "Update branch" is safe there, because those branches start from `main`, and the guarded merge's restriction binds only a stacked child. The monthly review also audits the OpenSpec CLI's tree in a scratch folder (design D6), and once checks the first Dependabot run's log for `/.github/actions/*` (design D12). The section records production's Node.js version and its source (design D10). Verify: the section matches `ci.yml` and `dependabot.yml`.
 - [ ] 17.4 The documents that say no gate is installed: the quality-gates line of `openspec/config.yaml`, and the "Tests" line of the `software-architect` agent. The `qa-test-architect` and `devops-infrastructure` agents describe the workflow, the gates and the harness. The reports go to `artifacts/`, which `.gitignore` already ignores, with the root `/coverage/` (design D13). Verify: each document matches the code at the end of this change; `git check-ignore --no-index` matches each report path and none of the versioned paths of design D13.
 - [ ] 17.5 Known gaps:
