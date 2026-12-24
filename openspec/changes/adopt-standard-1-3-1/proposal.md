@@ -23,7 +23,7 @@ Article 9 makes the move to a newer version a reviewed change in the project. Th
 - **Development guide:**
   - the standard's local copy: version 1.3.1, 59 files, and how a branch that pins an older version reads the standard (design D9);
   - the gap table: its rules named for the standard's version in the manifest, a column for the owner's approval of each row, the gap 26 row gone, and seven rows in. The rows cover the static gates of C3.5, the inline scripts that no linter reads, the analyzer licence check, static security analysis, SonarQube Cloud, a formatter and the API contract (design D3);
-  - the stack profile: the open tools of section 10.2, the licence check, static security analysis, SonarQube Cloud as the owner's decision, the formatter, the API contract and load, and the gates that do not apply, each with its reason (design D3, D6, D8);
+  - the stack profile: the open tools of section 10.2, the licence check, static security analysis, SonarQube Cloud as the owner's decision, the formatter, the API contract, load and the structure check, the gates that do not apply, each with its reason, and where the rest of the gate map goes (design D3, D6, D8);
   - the Sonar section, rewritten: the licence rule, how this project meets it, and the owner's part on SonarQube for IDE with the standing rule per folder (design D3, D4);
   - the OpenSpec pin, which reads OpenSpec's licence again at a major version or a licence change, and the section on MCP servers, which names the editor connection's diagnostics tools (design D3, D4);
   - the open questions (design D4, D5, D6, D8).

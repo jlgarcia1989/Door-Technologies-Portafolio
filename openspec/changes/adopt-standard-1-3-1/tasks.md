@@ -17,10 +17,10 @@ The change is documentation only (proposal; design, Context), so its steps have 
 ## 2. Version pin and adapted copies (design D2)
 
 - [x] 2.1 `project-structure.json`: `standard` becomes `1.3.1`. Verify: the file parses, and `git diff -U0 325489c -- project-structure.json` shows that one line.
-- [ ] 2.2 `docs/constitution.md`: the tag's Version and Date rows, C3.5 and C5.8, with links written as text; the Standard followed row names `v1.3.1` and its commit; the "Project adaptation" bullet of design D2. Verify: `git diff --no-index` of `.door-standard/constitution.md` against the copy shows only adaptation lines, each listed in the report, and the copy has no CR byte.
-- [ ] 2.3 `docs/standards/openspec-tasks-mandatory-steps.md`: item 3 of Step N+1b takes design D2's text. Verify: the diff against `325489c` is that item, and the standard's diff between the tags changes only that line of the template.
-- [ ] 2.4 `openspec/config.yaml`: the version in the header comment (line 1) and in the context (line 10), and the quality-gates line of the context (line 18), which takes design D2's text. Verify: `git diff -U0 325489c -- openspec/config.yaml` shows those three lines; `openspec instructions proposal --change adopt-standard-1-3-1 --json` returns the new context, and `openspec validate --all --strict` passes.
-- [ ] 2.5 `AGENTS.md`: the bullet of design D2 on the editor's diagnostics, in section 8. Verify: the diff against `325489c` is that bullet, and the link check of task 4.5 resolves its link.
+- [x] 2.2 `docs/constitution.md`: the tag's Version and Date rows, C3.5 and C5.8, with links written as text; the Standard followed row names `v1.3.1` and its commit; the "Project adaptation" bullet of design D2. Verify: `git diff --no-index` of `.door-standard/constitution.md` against the copy shows only adaptation lines, each listed in the report, and the copy has no CR byte.
+- [x] 2.3 `docs/standards/openspec-tasks-mandatory-steps.md`: item 3 of Step N+1b takes design D2's text. Verify: the diff against `325489c` is that item, and the standard's diff between the tags changes only that line of the template.
+- [x] 2.4 `openspec/config.yaml`: the version in the header comment (line 1) and in the context (line 10), and the quality-gates line of the context (line 18), which takes design D2's text. Verify: `git diff -U0 325489c -- openspec/config.yaml` shows those three lines; `openspec instructions proposal --change adopt-standard-1-3-1 --json` returns the new context, and `openspec validate --all --strict` passes.
+- [x] 2.5 `AGENTS.md`: the bullet of design D2 on the editor's diagnostics, in section 8. Verify: the diff against `325489c` is that bullet, and the link check of task 4.5 resolves its link.
 
 ## 3. Development guide, standards and agents (design D3 to D6, D8 to D10)
 
@@ -29,27 +29,28 @@ The change is documentation only (proposal; design, Context), so its steps have 
   - the merge commit has both parents;
   - every match of design D3's wider search is sorted in the report, which also names each edited line and states that git history keeps the keys.
 - [x] 3.2 The guide's section on the standard's local copy: version 1.3.1, the annotated tag `v1.3.1` on commit `5298ac5b7335e67a7a108d03a42830499002dcc5`, 59 files, the refresh of 2026-12-23, and how a branch that pins an older version reads the standard (design D9). Verify: the section names the tag, the commit and the count, no longer names `v1.2.0` or 58 files, and states the rule for older pins.
-- [ ] 3.3 The guide's gap table (design D3, D5, D6, D8):
+- [x] 3.3 The guide's gap table (design D3, D5, D6, D8):
   - its first column becomes "Rule of the standard", and its introduction speaks of the version in the manifest and explains the new column;
   - a fifth column, "Approved", holds a date or the change whose pull request asks for the approval;
   - the gap 26 row goes, and the seven rows of design D3 come in.
 
   Verify: every row has five cells; each change it names is in the queue or proposed in design D5 or D8; each "Approved" cell holds a date or a pending change.
-- [ ] 3.4 The guide's stack profile (design D3, D6, D8):
+- [x] 3.4 The guide's stack profile (design D3, D6, D8):
   - lint with ESLint's core `complexity` and eslint-plugin-regexp, and cognitive complexity with Biome;
   - the analyzer licence check with its path, static security analysis, and SonarQube Cloud as the owner's decision;
-  - the formatter, the API contract with OpenAPI lint and fuzzing, and load;
-  - one sentence for the gates that do not apply, each with its reason.
+  - the formatter, the API contract with OpenAPI lint and fuzzing, load, and the structure check;
+  - a short list after the table of the gates that do not apply, each with its reason;
+  - a paragraph after the list for the rest of the Node.js column: its TypeScript tools and its rows of formats.
 
-  Verify: no row gives a gate to a Sonar analyzer or waits for SonarQube Cloud; every gate that the gap table lists has its row; and each gate of the stack profiles' Node.js column and cross-stack tools is in the table, in the web gates, or in that sentence.
-- [ ] 3.5 The guide's section "Sonar's analyzers (gap 26)" becomes "Sonar's analyzers" (design D3, D4, D8). It holds:
+  Verify: no row gives a gate to a Sonar analyzer or waits for SonarQube Cloud; every gate that the gap table lists has its row; each gate of the stack profiles' Node.js column and cross-stack tools is in the table, in the web gates, or in that list; and each other row or tool of the Node.js column is in that paragraph.
+- [x] 3.5 The guide's section "Sonar's analyzers (gap 26)" becomes "Sonar's analyzers" (design D3, D4, D8). It holds:
   - the rule and the evidence;
   - the open tools;
   - SonarQube for IDE, with 1.3.1's two ways, the standing rule per folder and a confirmation line that reads "pending";
   - SonarQube Cloud, with the facts of the public repository.
 
   The two links to its old anchor move to `#sonars-analyzers`. Verify: `git grep -n "sonars-analyzers-gap-26" -- . ':!openspec/changes/adopt-standard-1-3-1'` prints only dated records of `adopt-standard-1-2-0` (this plan names the old anchor on purpose), and the link check of task 4.5 resolves the new anchor.
-- [ ] 3.6 The guide's open questions (design D4, D5, D6, D8):
+- [x] 3.6 The guide's open questions (design D4, D5, D6, D8):
   - SonarQube Cloud is reworded as the owner's decision, a "no" being a standing exception;
   - "Gap 26" gives way to "SonarQube for IDE", which also asks about document edits and the deny rule;
   - static security analysis (with CodeQL as a possible amendment), the inline scripts and the CI aggregate before `ci-pipeline` (#1, #2, #4 and this change) come in;
@@ -57,9 +58,9 @@ The change is documentation only (proposal; design, Context), so its steps have 
   - "New changes" adds `analyzer-licence-check`, `static-security-analysis` and `api-contract-check`, with the proposed order.
 
   Verify: no open question names gap 26, and each owner decision of the design has its open question or its gap row.
-- [ ] 3.7 The base standards name the linters and the static security analyzer instead of "its Sonar rules", and state C5.8 whole; the frontend standards' known gap on `js/main.js` names ESLint's core rule `no-new` (design D6). Verify: `git grep -n -i sonar -- docs/standards/base-standards.md docs/standards/frontend-standards.md` prints nothing.
-- [ ] 3.8 The gate lines of `ai-specs/agents/backend-developer.md` and `ai-specs/agents/frontend-developer.md` point to the static gates of Step N+1b of the mandatory task steps (design D10). Verify: each line names Step N+1b, and `bash scripts/link-agent-artifacts.sh --check` passes.
-- [ ] 3.9 The guide's OpenSpec pin reads the licence file again at a major version or a licence change (design D3), and its section on MCP servers names the editor connection's two diagnostics tools, with the owner's decision on a deny rule (design D4). Verify: both texts are in the guide, and the link check of task 4.5 passes.
+- [x] 3.7 The base standards name the linters and the static security analyzer instead of "its Sonar rules", and state C5.8 whole; the frontend standards' known gap on `js/main.js` names ESLint's core rule `no-new` (design D6). Verify: `git grep -n -i sonar -- docs/standards/base-standards.md docs/standards/frontend-standards.md` prints nothing.
+- [x] 3.8 The gate lines of `ai-specs/agents/backend-developer.md` and `ai-specs/agents/frontend-developer.md` point to the static gates of Step N+1b of the mandatory task steps (design D10). Verify: each line names Step N+1b, and `bash scripts/link-agent-artifacts.sh --check` passes.
+- [x] 3.9 The guide's OpenSpec pin reads the licence file again at a major version or a licence change (design D3), and its section on MCP servers names the editor connection's two diagnostics tools, with the owner's decision on a deny rule (design D4). Verify: both texts are in the guide, and the link check of task 4.5 passes.
 
 ## 4. Verification (Steps N to N+5)
 

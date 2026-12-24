@@ -125,7 +125,9 @@ Run it as `node endpoint-check.cjs <repository> <work folder outside the reposit
 | Every script reaches the linters (C3.5): the inline scripts of `cv-print.html` and `proyectos.html` | None | `fix-cv-generation` and `content-and-accessibility-fixes`, which move them into modules, or `lint-and-complexity-gates`, which lints them in place | Which of the two | Pending, `adopt-standard-1-3-1` |
 | The analyzer licence check as a CI guard step (constitution C5.8; the standard's `configuration.md`, sections 1 and 8; stack profiles, section 10.1) | None | `analyzer-licence-check`, proposed | Its place in the queue | Pending, `adopt-standard-1-3-1` |
 | Static security analysis (stack profiles, section 2.2) | None | `static-security-analysis`, proposed, or the change that connects SonarQube Cloud if the owner takes the gate from its security rules | The tool, and the change's place in the queue | Pending, `adopt-standard-1-3-1` |
-| SonarQube Cloud's Free plan for the parts that fit under its cap, with its rule check (the standard's `configuration.md`, section 8; stack profiles, section 10.3) | None | A change of its own, if the owner connects it | Whether to connect it: the whole product fits under the cap ([Sonar's analyzers](#sonars-analyzers)) | Pending, `adopt-standard-1-3-1` |
+| SonarQube Cloud's Free plan for the parts that fit under its cap, with its rule check (the standard's `configuration.md`, section 8; stack profiles, section 10.3) | None | A change of its own, if the owner connects it | Whether to connect it: the whole product fits under the cap ([Sonar's analyzers](#sonars-analyzers)); a "no" is a standing exception in `AGENTS.md`, section 8 | Pending, `adopt-standard-1-3-1` |
+| A formatter (stack profiles, section 2: Prettier, or the linter's formatter) | None | `lint-and-complexity-gates` | The tool, with its licence read, and whether that change reformats the existing code | Pending, `adopt-standard-1-3-1` |
+| The API contract: [api-spec.yml](../reference/api-spec.yml) checked against the code, with OpenAPI lint and fuzzing (stack profiles, sections 2 and 2.2) | None | `api-contract-check`, proposed | Its place in the queue, and its tools with their licences read | Pending, `adopt-standard-1-3-1` |
 
 ## Stack profile
 
@@ -138,17 +140,29 @@ The tool for each quality gate, from the standard's stack profiles (Node.js colu
 | Browser behavior (BDD) | Playwright with playwright-bdd and page objects | Planned: the browser suite ([Web gates](#web-gates)) |
 | Accessibility | `@axe-core/playwright` (WCAG 2.2 AA) | Planned: the browser suite ([Web gates](#web-gates)) |
 | Trace check | A project script with its own tests, reading the OpenSpec specs and the `// spec:` and `@spec:` tags | Planned: `ci-pipeline` |
+| Structure check | `scripts/quality/structure/check-structure.mjs`, against [project-structure.json](../../project-structure.json) (the standard's `project-structure.md`, section 10) | Planned: `structure-check` ([Project structure](#project-structure)) |
 | Dependency audit | `npm audit` | Planned: `ci-pipeline` |
 | Secret scan | gitleaks | Planned: `ci-pipeline` |
 | Static security analysis | Semgrep CE or Opengrep with the Semgrep registry rules, read at run time and never copied into this repository, or SonarQube Cloud's security rules | A gap until the owner chooses the tool: `static-security-analysis`, proposed. Until then, the `application-security` audit of every change |
 | Workflow lint | actionlint | Planned: `ci-pipeline` |
+| API contract | [api-spec.yml](../reference/api-spec.yml) checked against the code, with OpenAPI lint and fuzzing (Spectral and Schemathesis, each marked "verify" in the stack profiles). Fuzzing runs only against the local server, with Airtable and EmailJS replaced | A gap: `api-contract-check`, proposed. Until then, the reviewer of a change that touches a route checks the document against it |
 | Analyzer licences | The repository check of the stack profiles, section 10.1: `scripts/quality/licences/check-licences.mjs`, a CI guard step | Planned: `analyzer-licence-check`, proposed. Until then, CI's step warns and the specialist audit checks its items by hand |
 | Lint at zero | ESLint with `--max-warnings 0`: its recommended rules, its core `complexity` rule at a threshold the owner sets at adoption, and eslint-plugin-regexp with its `recommended` config | Planned: `lint-and-complexity-gates`. The inline scripts of two pages are outside its reach, a row of the gap table |
 | Cognitive complexity of 15 or less | Biome's `noExcessiveCognitiveComplexity` at level `error` with `maxAllowedComplexity` 15, run with `biome lint --error-on-warnings` | Planned: `lint-and-complexity-gates`. Until then, the specialist audit checks every function of each touched file |
 | Dead code | knip, as a pinned development dependency | Planned: `lint-and-complexity-gates` |
+| Formatter | Prettier; Biome's formatter stays off (the stack profiles, section 10.2) | A gap until the owner approves it: `lint-and-complexity-gates` |
 | Static quality platform | SonarQube Cloud's Free plan, by parts (the stack profiles, section 10.3) | The owner's decision ([Sonar's analyzers](#sonars-analyzers)), a row of the gap table |
 | Mutation score on critical modules | StrykerJS | Later, with the list of critical modules |
 | Web performance budgets | Lighthouse CI | Planned: the browser suite ([Web gates](#web-gates)) |
+| Load | k6 with a Service Object Model (the standard's `qa-standard.md`, section 9) | Later: it runs only against a QA API, which does not exist ([Open questions](#open-questions), QA data) |
+
+The stack profiles' other gates do not apply here:
+- integration on a real database engine, and migrations: the only data store is Airtable, a hosted service that tests replace at the HTTP boundary;
+- the container image scan: no container image is built, and the repository holds no Dockerfile;
+- OSV-Scanner: `package-lock.json` is the only lockfile, and `npm audit` reads it;
+- mobile binary security: there is no mobile app.
+
+The rest of the Node.js column holds no gate of its own. Its TypeScript tools, typescript-eslint and `tsc --noEmit`, have no TypeScript to check: the code is JavaScript with no compiler ([AGENTS.md](../../AGENTS.md), section 1). Its rows of formats go with the checks they feed, as `ci-pipeline` plans them (pull request #3, design D4 and D5): coverage is written as LCOV, and the test results that the trace check reads in release mode come with the release gate. Sonar's coverage parameter would come with the change that connects SonarQube Cloud.
 
 ### Sonar's analyzers
 
@@ -157,17 +171,21 @@ Constitution C5.8, since version 1.3.0 of the standard: a tool whose licence exc
 - **No analyzer in the repository.** `package.json` and `package-lock.json` name no Sonar package, no tracked file outside the documents mentions Sonar, and no `.vscode/` folder or Dependabot configuration exists yet. So the standard's transition for a product that loads the analyzers does not apply.
 - **The open tools** take the gates those analyzers would hold, with `lint-and-complexity-gates` ([Stack profile](#stack-profile)): ESLint's core `complexity` and eslint-plugin-regexp, and Biome's cognitive-complexity rule at 15. Each is approved by the owner with its licence read in the licence file inside the package (C5.8), measured first, and proven with a planted finding.
 - **The analyzer licence check** keeps them out once `analyzer-licence-check` adds it. Until then, CI's step `licences` warns, and the specialist audit checks its items by hand ([gap table](#project-structure)).
-- **SonarQube for IDE** runs the same analyzers in the editor. Claude Code's VS Code connection sends the editor's diagnostics after every edit, and an agent that receives them uses them, even when it only drops them. So, until the owner's confirmation below, agents read none of this repository's editor diagnostics and never ask the editor for them. They also edit no code file (JavaScript, HTML, CSS or a CI workflow) in a session connected to the editor, and a diagnostic that arrives anyway is neither used nor quoted ([AGENTS.md](../../AGENTS.md), section 8). The owner chooses one of two ways (1.3.1):
-  1. turn it off for every workspace that an agent connects to: in VS Code's Extensions view, the gear of SonarQube for IDE, Disable (Workspace), then Developer: Reload Window. VS Code keeps the setting per folder, so a renamed folder needs it again;
-  2. keep it on, and run agents only in sessions that are not connected to that window.
+- **SonarQube for IDE** runs the same analyzers in the editor, in connected mode too *(verify)*. Claude Code's VS Code connection sends the editor's diagnostics to the session, and an agent that receives them uses them, even when it only drops them. The owner chooses one of two ways (1.3.1) for each workspace whose diagnostics an agent can read, which here means each folder opened in a VS Code window that Claude Code connects to:
+  1. turn it off for that workspace: in VS Code's Extensions view, the gear of SonarQube for IDE, Disable (Workspace), then Developer: Reload Window. VS Code keeps the setting per workspace, so a renamed or new folder (a worktree, another clone, the planned `DoorPortafolio`) needs it again;
+  2. keep it on there, and no agent ever reads that workspace's diagnostics: the owner alone checks its problems panel and never passes its findings to an agent, and agents work only in sessions that are not connected to that window.
 
-  **The owner's confirmation:** pending. It names the way, the workspaces (their folders), the date, and where it was given.
+  The standing rule ([AGENTS.md](../../AGENTS.md), section 8): agents read editor diagnostics only in a folder that the confirmation below lists as off. Elsewhere they never ask the editor for diagnostics, and in a session connected to the editor they edit no code file (JavaScript, HTML, CSS, a shell script or a CI workflow, scratch scripts included); documents are still edited there until the owner decides otherwise. A diagnostic of SonarQube for IDE that arrives anyway is neither used nor quoted: the agent stops editing in that session, records only that one arrived and after which file, and that folder's confirmation is void until the owner renews it. The tools that fetch diagnostics are named under [MCP servers, plugins and connectors](#mcp-servers-plugins-and-connectors).
 
-  Diagnostics with Sonar rule keys reached the agent on 2026-12-23, after edits of report scripts. The records say so without the keys, and nothing was done because of them.
-- **SonarQube Cloud** stays for the parts of a product that fit its Free plan (the standard's `configuration.md`, section 8, and `stack-profiles.md`, section 10.3). This whole product fits: 27 tracked JavaScript, HTML and CSS files, 3,878 physical lines on 2026-12-23, against a cap of 50,000.
+  **The owner's confirmation:** pending. It names the way, each folder, the date, and where it was given.
+
+  Diagnostics with Sonar rule keys reached the agent on 2026-12-23, after edits of report scripts and of a scratch script, never after a document edit. The records say so without the keys, and nothing was done because of them.
+- **SonarQube Cloud** stays for the parts of a product that fit its Free plan (the standard's `configuration.md`, section 8, and `stack-profiles.md`, section 10.3). This whole product fits: 27 tracked JavaScript, HTML and CSS files, 3,878 physical lines on 2026-12-23, against a cap of 50,000 lines of private code.
   - The open tools hold cognitive complexity and unsafe regular expressions. The cloud would add Sonar way as a second gate (ratings of A, reviewed hotspots, at least 80 % coverage of new code, at most 3 % duplication), and it could hold the static security gate.
   - Connecting it needs the owner's account and organization, and a legal and privacy review before the first upload, because the pages carry the owner's own identifiers.
-  - Whether to connect it is the owner's decision, a row of the gap table; the connection would be a change of its own.
+  - This repository is public, but the project in SonarQube Cloud would be private: a public project's results are visible to anyone *(verify)*, and they would list the live site's weaknesses.
+  - The Free plan analyzes `main` and the pull requests into `main` only (the stack profiles, gap 22). This project stacks its pull requests, so only the one that targets `main` would be analyzed.
+  - Whether to connect it is the owner's decision, a row of the gap table; the connection would be a change of its own. A "no" leaves a rule of the standard unapplied for good, so it is a standing exception, recorded with its date in [AGENTS.md](../../AGENTS.md), section 8 (constitution, Article 9).
 
 ### Web gates
 
@@ -184,7 +202,7 @@ The stack profiles' web gates, each with the change that owns it or the reason i
 
 ## OpenSpec
 
-- **Pin:** 2.0.0, the version of the standard's spec toolchain (section 2). An upgrade is a reviewed change: read the release notes, run `openspec update --dry-run` first, and update this guide in the same pull request.
+- **Pin:** 2.0.0, the version of the standard's spec toolchain (section 2). An upgrade is a reviewed change: read the release notes, run `openspec update --dry-run` first, and update this guide in the same pull request. At a major version, or when the release notes or the registry show a licence change, read its licence file again (constitution C5.8).
 - **Machine configuration** (once per machine): `openspec config set telemetry.enabled false`; profile `custom` with the twelve workflows propose, explore, new, continue, apply, update, ff, sync, archive, bulk-archive, verify and onboard. `openspec config list` shows them as `explicit`.
 - **Project:** initialized on 2026-12-22 with `openspec init --tools claude --no-animation`. Claude Code is the only agent tool.
 - **Tool-managed skills:** the twelve `.agents/skills/openspec-*` folders and `.agents/skills/.openspec-target` are versioned and never edited by hand; `openspec update` regenerates them. `.claude/skills/` holds links to them.
@@ -299,20 +317,22 @@ Limits:
 
 The standard's `configuration.md`, section 4, allow-lists MCP servers and plugins per project and reviews them like dependencies, which the owner approves (constitution C5.8). None is allow-listed for this project, so agents use none for its work. A session can still load servers from the owner's own settings, and the rules above do not reach them: only a rule on the tool's own name (`mcp__<server>__<tool>`) does. The owner decides each server: allow-list it here, with its review, or deny it with such a rule ([Open questions](#open-questions)).
 
+Claude Code's connection to the editor is such a server too. Its tool that returns the editor's diagnostics is `mcp__ide__getDiagnostics` in the command line's IDE integration and `mcp__claude-vscode__getDiagnostics` in the VS Code extension. Agents never call either ([Sonar's analyzers](#sonars-analyzers)); a deny rule on both names would enforce it, and the owner decides it.
+
 ## Open questions
 
 - **Render:** the build and start commands (including whether the build runs any script of `scripts/`, whether it installs from the lockfile, and whether it leaves out development dependencies), the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), whether `NODE_ENV` is `production` (otherwise Express's error pages show stack traces), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render.
 - **QA data:** whether to create a QA Airtable base with anonymized data (constitution 5.2). Until one exists, tests replace Airtable at the HTTP boundary.
 - **Legacy documents:** whether `README.md`, `DOCUMENTACION.md` and `CHANGELOG.md`, written in Spanish before the standard, are kept, translated or replaced by `docs/`. The change `legacy-documents` carries out the answer.
 - **Package name:** `package.json` is still named `julian-garcia-portfolio`.
-- **SonarQube for IDE:** one of 1.3.1's two ways for every VS Code workspace that an agent connects to for this repository, confirmed with its date ([Sonar's analyzers](#sonars-analyzers)). Until then, agents edit no code file in a session connected to the editor, so the queue's code work waits.
-- **SonarQube Cloud:** whether to connect it by parts, as the standard's `stack-profiles.md`, section 10.3, describes: the owner's account, an organization made by hand, and the legal and privacy review before the first upload ([Sonar's analyzers](#sonars-analyzers)). The whole product fits under the Free plan's cap, and a row of the gap table waits for the decision.
-- **Static security analysis:** its tool, Semgrep CE or Opengrep with the registry rules read at run time, or SonarQube Cloud's security rules ([Stack profile](#stack-profile)), and with it the change that adds the gate.
+- **SonarQube for IDE:** one of 1.3.1's two ways for each folder that an agent connects to, confirmed with its date ([Sonar's analyzers](#sonars-analyzers)). With it: whether agents keep editing documents in a session connected to the editor until then, and whether `.claude/settings.json` denies the two tools that fetch the editor's diagnostics. Until a folder is confirmed off, agents edit no code file in a session connected to the editor, so the queue's code work waits for a session that the rule allows.
+- **SonarQube Cloud:** whether to connect it by parts, as the standard's `stack-profiles.md`, section 10.3, describes: the owner's account, an organization made by hand, and the legal and privacy review before the first upload ([Sonar's analyzers](#sonars-analyzers)). The whole product fits under the Free plan's cap, and a row of the gap table waits for the decision. A "no" is a standing exception in `AGENTS.md`, section 8.
+- **Static security analysis:** its tool, Semgrep CE or Opengrep with the registry rules read at run time, or SonarQube Cloud's security rules ([Stack profile](#stack-profile)), and with it the change that adds the gate. Also whether to propose CodeQL as an amendment to the standard: code scanning is free on a public repository, but the stack profiles do not name it as a tool of this gate.
 - **The inline scripts** of `cv-print.html` and `proyectos.html`: move them into modules with the changes that own those pages, or lint them in place with `lint-and-complexity-gates` (the gap table).
-- **The CI aggregate before `ci-pipeline`:** whether the local checks stand in for it on the pull requests that come before CI exists (#2, #4 and that of `adopt-standard-1-3-1`), as a dated exception in `AGENTS.md`, section 8.
+- **The CI aggregate before `ci-pipeline`:** whether the local checks stand in for it on the pull requests that come before CI exists (#1, #2, #4 and that of `adopt-standard-1-3-1`), as a dated exception in `AGENTS.md`, section 8.
 - **The manifest and the gap table** ([Project structure](#project-structure)): the owner's approval, with its date, in the pull request of `adopt-standard-1-2-0`; the gap rows that 1.3.1 adds, in the pull request of `adopt-standard-1-3-1`.
 - **The exception for the standard's local copy:** the owner confirms its wording in `AGENTS.md`, section 8.
-- **MCP servers, plugins and connectors** ([MCP servers, plugins and connectors](#mcp-servers-plugins-and-connectors)): for each server the sessions load, allow-list it for the project or deny it.
+- **MCP servers, plugins and connectors** ([MCP servers, plugins and connectors](#mcp-servers-plugins-and-connectors)): for each server the sessions load, allow-list it for the project or deny it, the editor connection's diagnostics tools included.
 - **GitHub:** a ruleset that blocks force pushes and deletions on every branch, which no command rule can do fully, and secret scanning with push protection for the repository. Only the owner changes the repository's settings.
 - **Backups:** the folder, outside the repository, that holds the exports of the real database, which `AGENTS.md` asks for before any write to the base. The owner authorizes it by name (constitution 5.7); until then, none exists.
 - **Token for the standard:** optionally, a read-only fine-grained token limited to the standard's repository, instead of the credential git uses ([The standard's local copy](#the-standards-local-copy)).
@@ -322,6 +342,6 @@ The standard's `configuration.md`, section 4, allow-lists MCP servers and plugin
   - the force-push wording of the constitution (Article 6) and of the project-instructions template, which allow a lease, while the settings template denies every form;
   - a check in the hook's install step, in `configuration.md`, section 6, and in the template's comment, that git runs hooks from the folder they copy to ([After every clone](#after-every-clone)).
 - **The owner's part of the guarded merge** ([The guarded merge](#the-guarded-merge)): a parent's head holds `main`'s tip before its merge, and GitHub's "Update branch", "Resolve conflicts" and "Squash and merge" stay unused on a child until its guarded merge is pushed.
-- **New changes:** where `structure-check`, `move-site-to-apps-landing`, `move-link-script-to-scripts-dev` and `legacy-documents` go in the queue, and `analyzer-licence-check`, proposed after `secure-airtable-proxy` and `harden-contact-email` and right before `lint-and-complexity-gates`, and `static-security-analysis`, proposed right after it.
+- **New changes:** where `structure-check`, `move-site-to-apps-landing`, `move-link-script-to-scripts-dev`, `legacy-documents` and `api-contract-check` go in the queue. `analyzer-licence-check` and `static-security-analysis` are proposed in this order after `ci-pipeline`: `secure-airtable-proxy`, `harden-contact-email`, `contact-data-consent`, `fix-cv-generation`, `analyzer-licence-check`, `static-security-analysis`, `lint-and-complexity-gates`, `content-and-accessibility-fixes`, `light-theme-and-tokens`.
 - **Developer Mode:** Windows Developer Mode is off (checked on 2026-12-22), so the link script needs an elevated shell until the owner turns it on ([After every clone](#after-every-clone)).
 - **`code-auditing`:** its original author and licence ([Third-party origin inside Specboot](#third-party-origin-inside-specboot)).
