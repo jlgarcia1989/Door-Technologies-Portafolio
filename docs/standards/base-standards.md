@@ -72,7 +72,7 @@ The code is JavaScript with no type checker, so types are guarded by hand ([AGEN
 - Small functions with one reason to change; cognitive complexity of 15 or less per function; SOLID where it reduces coupling, never as ceremony.
 - One canonical implementation per rule (C2.3): the validation rules, the e-mail template and the Airtable client each live in one place.
 - No dead code, no commented-out code.
-- Zero findings from the linter and its Sonar rules (C3.5).
+- Zero findings from the linters, ESLint and Biome, which `lint-and-complexity-gates` adds (C3.5). No analyzer whose licence excludes use with AI runs (C5.8).
 
 ## 11. Dependencies
 

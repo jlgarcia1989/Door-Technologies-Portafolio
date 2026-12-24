@@ -24,51 +24,51 @@ The change is documentation only (proposal; design, Context), so its steps have 
 
 ## 3. Development guide and standards (design D3 to D6, D8, D9)
 
-- [ ] 3.1 Sonar's output leaves the records, on #4's branch first (design D3). With this branch's work committed, switch to `feat/adopt-standard-1-2-0`. As a request after apply (`AGENTS.md`, section 7), that change's `tasks.md` gains the step and its check first. Then each list of rule keys goes: the guide's line 154, its `design.md` line 281, and its report's lines 239, 280, 341 and 378, each sentence keeping its facts. Its check runs, then commit, push to #4, switch back, and merge `feat/adopt-standard-1-2-0` into this branch with a plain merge. Verify:
+- [x] 3.1 Sonar's output leaves the records, on #4's branch first (design D3). With this branch's work committed, switch to `feat/adopt-standard-1-2-0`. As a request after apply (`AGENTS.md`, section 7), that change's `tasks.md` gains the step and its check first. Then each list of rule keys goes: the guide's line 154, its `design.md` line 281, and its report's lines 239, 280, 341 and 378, each sentence keeping its facts. Its check runs, then commit, push to #4, switch back, and merge `feat/adopt-standard-1-2-0` into this branch with a plain merge. Verify:
   - on both branches, `git grep -n -E "\b[A-Za-z]+:S[0-9]{3,5}\b"` prints nothing;
   - the merge commit has both parents;
   - every match of design D3's wider search is sorted in the report, which also names each edited line and states that git history keeps the keys.
-- [ ] 3.2 The guide's section on the standard's local copy: version 1.3.1, the annotated tag `v1.3.1` on commit `5298ac5b7335e67a7a108d03a42830499002dcc5`, 59 files, the refresh of 2026-12-23, and how a branch that pins an older version reads the standard (design D9). Verify: the section names the tag, the commit and the count, no longer names `v1.2.0` or 58 files, and states the rule for older pins.
-- [ ] 3.3 The guide's gap table (design D3, D5, D6, D8):
+- [x] 3.2 The guide's section on the standard's local copy: version 1.3.1, the annotated tag `v1.3.1` on commit `5298ac5b7335e67a7a108d03a42830499002dcc5`, 59 files, the refresh of 2026-12-23, and how a branch that pins an older version reads the standard (design D9). Verify: the section names the tag, the commit and the count, no longer names `v1.2.0` or 58 files, and states the rule for older pins.
+- [x] 3.3 The guide's gap table (design D3, D5, D6, D8):
   - its first column becomes "Rule of the standard", and its introduction speaks of the version in the manifest and explains the new column;
   - a fifth column, "Approved", holds a date or the change whose pull request asks for the approval;
   - the gap 26 row goes, and the five rows of design D3 come in.
 
   Verify: every row has five cells; each change it names is in the queue or proposed in design D5 or D8; each "Approved" cell holds a date or a pending change.
-- [ ] 3.4 The guide's stack profile: lint with ESLint's core `complexity` and eslint-plugin-regexp, cognitive complexity with Biome, the analyzer licence check with its path, static security analysis, and SonarQube Cloud as the owner's decision (design D3, D6, D8). Verify: no row gives a gate to a Sonar analyzer or waits for SonarQube Cloud, and every gate that the gap table lists has its row.
-- [ ] 3.5 The guide's section "Sonar's analyzers (gap 26)" becomes "Sonar's analyzers" (design D3, D4, D8). It holds:
+- [x] 3.4 The guide's stack profile: lint with ESLint's core `complexity` and eslint-plugin-regexp, cognitive complexity with Biome, the analyzer licence check with its path, static security analysis, and SonarQube Cloud as the owner's decision (design D3, D6, D8). Verify: no row gives a gate to a Sonar analyzer or waits for SonarQube Cloud, and every gate that the gap table lists has its row.
+- [x] 3.5 The guide's section "Sonar's analyzers (gap 26)" becomes "Sonar's analyzers" (design D3, D4, D8). It holds:
   - the rule and the evidence;
   - the open tools;
   - SonarQube for IDE, with 1.3.1's two ways and a confirmation line that reads "pending";
   - SonarQube Cloud.
 
-  The two links to its old anchor move to `#sonars-analyzers`. Verify: `git grep -n "sonars-analyzers-gap-26"` prints only dated records of `adopt-standard-1-2-0`, and the link check of task 4.5 resolves the new anchor.
-- [ ] 3.6 The guide's open questions (design D4, D5, D6, D8):
+  The two links to its old anchor move to `#sonars-analyzers`. Verify: `git grep -n "sonars-analyzers-gap-26" -- . ':!openspec/changes/adopt-standard-1-3-1'` prints only dated records of `adopt-standard-1-2-0` (this plan names the old anchor on purpose), and the link check of task 4.5 resolves the new anchor.
+- [x] 3.6 The guide's open questions (design D4, D5, D6, D8):
   - SonarQube Cloud is reworded as the owner's decision;
   - "Gap 26" gives way to "SonarQube for IDE";
   - static security analysis and the inline scripts come in;
   - "New changes" adds `analyzer-licence-check` and `static-security-analysis`.
 
   Verify: no open question names gap 26, and each owner decision of the design has its open question or its gap row.
-- [ ] 3.7 The base standards name the linters instead of "its Sonar rules", and the frontend standards' known gap on `js/main.js` names ESLint's core rule `no-new` (design D6). Verify: `git grep -n -i sonar -- docs/standards/base-standards.md docs/standards/frontend-standards.md` prints nothing.
+- [x] 3.7 The base standards name the linters instead of "its Sonar rules", and the frontend standards' known gap on `js/main.js` names ESLint's core rule `no-new` (design D6). Verify: `git grep -n -i sonar -- docs/standards/base-standards.md docs/standards/frontend-standards.md` prints nothing.
 
 ## 4. Verification (Steps N to N+5)
 
-- [ ] 4.1 Existing tests and full suites (Steps N and N+1): this branch holds no test, because the harness lives on `feat/ci-pipeline`. Verify: `git ls-files` finds no test file; the report says so instead of giving a count.
-- [ ] 4.2 Static gates (Step N+1b): no linter is installed, and the analyzer licence check and static security analysis do not exist yet, so each is reported as missing. The rest are checked:
+- [x] 4.1 Existing tests and full suites (Steps N and N+1): this branch holds no test, because the harness lives on `feat/ci-pipeline`. Verify: `git ls-files` finds no test file; the report says so instead of giving a count.
+- [x] 4.2 Static gates (Step N+1b): no linter is installed, and the analyzer licence check and static security analysis do not exist yet, so each is reported as missing. The rest are checked:
   - the JSON files parse;
   - the changed text files have LF endings, no tab, no trailing space and a final newline;
   - `bash scripts/link-agent-artifacts.sh --check` passes;
   - the structure check is still a gap.
 
   The agent reads no editor diagnostics (design D4); the report records whether any arrived after this change's edits, never their content. Verify: each command and its result is in the report.
-- [ ] 4.3 Endpoint and UI verification (Steps N+2 and N+3): no server, page or module changes. Verify: `git diff --stat 325489c` is empty over the pages, `server.js`, `js/`, `css/`, `components/`, `assets/`, `scripts/`, `package.json` and `package-lock.json`.
-- [ ] 4.4 The searches of the old version and of Sonar's rule ids, after every edit:
+- [x] 4.3 Endpoint and UI verification (Steps N+2 and N+3): no server, page or module changes. Verify: `git diff --stat 325489c` is empty over the pages, `server.js`, `js/`, `css/`, `components/`, `assets/`, `scripts/`, `package.json` and `package-lock.json`.
+- [x] 4.4 The searches of the old version and of Sonar's rule ids, after every edit:
   - the version: `git grep -n -F "1.2.0" -- . ':!openspec/changes/archive'`;
   - the rule ids: design D3's wider search, run again.
 
   Verify: every line of the first is a dated record, a package version in the lockfile, or the name of the change `adopt-standard-1-2-0`; every match of the second is of design D3's second kind; the report sorts them.
-- [ ] 4.5 The link check: `cleanup-unused-files`'s `reports/link-check.cjs` over the Markdown files that differ from `325489c`, staged by path first. Verify: 0 problems.
+- [x] 4.5 The link check: `cleanup-unused-files`'s `reports/link-check.cjs` over the Markdown files that differ from `325489c`, staged by path first. Verify: 0 problems.
 - [ ] 4.6 Specialist audit of the diff (Step N+1b, item 6): `software-architect`, `application-security`, and `devops-infrastructure` for the guide's CI and tool rows. Each finding is checked, then folded into the plan before the files it changes. Verify: `design.md`, section "Review after code", lists each finding and what changed.
 - [ ] 4.7 `openspec-verify-change` over this change. Verify: no critical issue is left open other than the tasks this plan puts after it (0.2, 0.5 and section 5), and each warning is fixed or listed with the change that owns it.
 
@@ -81,7 +81,7 @@ The change is documentation only (proposal; design, Context), so its steps have 
   - the request after apply of task 3.1 is listed.
 
   Verify: reading #4 back shows all three.
-- [ ] 5.3 Merge this branch into `feat/ci-pipeline` with a plain merge, keeping every release-scope entry in queue order; push; retarget #3 to this branch; update #3's merge order. Verify: the merge commit has both parents, #3's base is this branch, and `openspec validate --all --strict` passes on `feat/ci-pipeline`.
+- [ ] 5.3 Merge this branch into `feat/ci-pipeline` with a plain merge, keeping every release-scope entry in queue order; push; retarget #3 to this branch; update #3's merge order. Verify: the merge commit has both parents, #3's base is this branch, `openspec validate --all --strict` passes on `feat/ci-pipeline`, and design D3's prefixed search (`git grep -n -E "\b[A-Za-z]+:S[0-9]{3,5}\b"`) prints nothing there, because the merge brings the redaction of task 3.1.
 - [ ] 5.4 After #1, #2 and #4 merge, this branch takes `main` with the guarded merge of the development guide. Verify: the guards pass and the push is a fast-forward, with their output in the report.
 
 ## Workflow follow-up
