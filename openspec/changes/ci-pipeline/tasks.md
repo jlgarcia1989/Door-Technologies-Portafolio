@@ -202,12 +202,13 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 ## 10. Job selection and verified push (test-first)
 
-- [ ] 10.1 Write the tooling tests of `scripts/ci/ci-changes.mjs` (design D6), see them fail, then implement it. Its API reads are injected, so no test calls GitHub. The tests cover:
-  - each path class, including the site files and the registries, and the output `landing`, named after the app;
-  - the workflow, the package files and `.nvmrc` selecting everything;
+- [x] 10.1 Write the tooling tests of `scripts/ci/ci-changes.mjs` and of its modules (design D6), see them fail, then implement them. The API reads are injected, or answered by a server of the test on the same machine, so no test calls GitHub. The tests cover:
+  - each class of path that selects the output `landing`, named after the app: the server, the site files, the scripts, the tests, the registries, the package files, the workflow, `.nvmrc` and a path that no rule names; and each class that the rule leaves out;
+  - every file of the site's inventory, which must select the job (design D3, D6);
   - a manual dispatch selecting everything (design D14);
   - a base branch that gained a commit after this branch forked: that commit is not a change of this branch, whose base comes from the module of task 6.2 (design D6, D14);
-  - a verified push, a push whose tree differs, a push whose merged head passed `ci-required` only in a manual dispatch's run, which is not verified (design D6, D14), and an API error, which runs the suites.
+  - a verified push, and each push that is not verified and runs the suites whatever it changed: no merged pull request, a tree that differs, no completed run, a merged head that passed `ci-required` only in a manual dispatch's run (design D6, D14), a later run that did not pass it, and an API error;
+  - the outputs that the workflow reads, and a log with neither the name of a changed file nor the token.
   - Verify: red, then green.
 
 ## 11. Workflow and repository files
@@ -311,5 +312,5 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - `ci-required` is green again, in the run that a `pull_request` event started on the pushed head; a dispatch's run never counts (design D14);
   - before this pull request merges, `git merge-base --is-ancestor origin/main <head>` exits 0, and the latest `ci-required` of a `pull_request` run on that head is green. If `main` moved, a plain merge of `main` and a new run come first (Migration Plan);
   - the verification report records P, S, `main`, the tip, the preconditions, the guards and the checks.
-- [ ] 18.4 After the merge, once `ci-required` has run on `main`: it becomes a required status check on `main`, tied to the GitHub Actions app, after reading the current protection, strict ("Require branches to be up to date before merging") and binding administrators ("Do not allow bypassing the above settings") as the owner answered question 4 of task 0.4 (design D12, D14). Verify: the protection read back through the API names `ci-required`, its `strict` and `enforce_admins` values match the owner's answers, and nothing else in it changed.
+- [ ] 18.4 After the merge, once `ci-required` has run on `main`: it becomes a required status check on `main`, tied to the GitHub Actions app, after reading the current protection, strict ("Require branches to be up to date before merging") and binding administrators ("Do not allow bypassing the above settings") as the owner answered question 4 of task 0.4 (design D12, D14). Verify: the protection read back through the API names `ci-required`, its `strict` and `enforce_admins` values match the owner's answers, and nothing else in it changed. The run of the merge's push says whether the push was verified and why, and the reason fits the merge (design D6).
 - [ ] 18.5 Every task above is ticked with its evidence, and the release-scope entry is current. Verify: `openspec status --change ci-pipeline` shows every artifact done, and `openspec validate ci-pipeline --strict` exits 0.

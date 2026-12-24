@@ -263,19 +263,21 @@
 - **Jobs:**
   - `changes`:
     - It checks out the full history (`fetch-depth: 0`, as the skeleton does), because the base of D14 needs it.
-    - It runs the tests of its selection script and of the base module first.
-    - It selects `landing`, the app's job, when any of these change. The job and its output carry the app's name (`project-structure.md`, section 3.2):
-      - the server;
-      - the site's files: pages, fragments, modules, stylesheets, assets, `sitemap.xml`, `robots.txt`;
-      - the scripts and the tests;
-      - the package files;
-      - the workflow, and `.nvmrc` once it exists (D10);
-      - the files the server's gates read: the coverage scope and registries, both exclusion registries, the audit baseline.
+    - It runs the tests of `scripts/ci/` first.
+    - It selects `landing`, the app's job, for every change but one of the files that no suite reads and no page shows. The job and its output carry the app's name (`project-structure.md`, section 3.2).
+      - The rule lists those files: the folders `docs/`, `openspec/`, `ai-specs/`, `.agents/` and `.claude/`; at the root, the Markdown documents and the licence; and in `.github/`, `dependabot.yml` and the pull-request template. The gates that read them, such as the link check, run in `ci-required` on every run.
+      - So the server, the site's files, the scripts, the tests, the registries, the package files, the workflow and `.nvmrc` (D10) select the job, and so does a path that nobody thought of.
+      - The first plan listed what selects the job instead. A run of the suites that recorded the files they open (2026-12-24) found one that the list lacked: `project-structure.json`, which the coverage scope reads. Such a list fails in silence, because a change of a file that it lacks runs no suite.
+      - A page can start to show a file of those folders, so a test fails when a file of the inventory (D3) would not select the job.
     - A manual dispatch selects every job, so a dispatch never runs fewer suites than a pull request (D14).
-    - It skips the suites on a verified push. Two conditions must hold:
-      - the pushed tree equals the tree of the merged pull request's head commit;
+    - A push to `main` runs no suite when it is verified, and every job when it is not, whatever it changed. Two conditions verify it:
+      - the pushed tree equals the tree of the head of the pull request that was merged;
       - the latest completed run of this workflow that a `pull_request` event started on that exact commit passed `ci-required`. A dispatch's run, or a run of another event, never verifies a push (D14).
-      - Both are read through the API, because the branch is deleted after the merge. The token is read-only and is used only on pushes. Any API error runs the suites.
+    - The script reads both through the API, because the branch is deleted after the merge: the pull requests of the pushed commit, the two commits, the runs on the head, and the jobs of the latest one.
+      - The token is read-only and is used only on pushes. Any API error, an answer that takes over ten seconds included, runs the suites.
+      - It asks for version `2026-03-10` of the API, the latest on 2026-12-24. The API answers an unknown version with an error (probe of that day), so once GitHub retires this one, the suites run on every push until the version moves.
+      - No test calls GitHub, so the first push after the merge shows whether these reads work there (task 18.4).
+      - A limit: the run tested the head merged into the tip that `main` had then. That is the head's own tree when the head holds that tip, as the strict check asks (D12, D14). Without that check, a commit that `main` gained and undid before the merge could have been part of what the run tested.
     - Guards run as steps with their own ids: the secret scan and the workflow lint (D11).
     - The skeleton's structure step (id `structure`) runs on every event. Until `scripts/quality/structure/check-structure.mjs` exists, it prints the skeleton's warning and passes. The change `structure-check` adds the check and removes the warning (D13).
     - The skeleton's step `licences` (id `licences`, name `Analyzer licences`) runs after it, on every event. Until `scripts/quality/licences/check-licences.mjs` exists, it prints the skeleton's warning and passes. The change `analyzer-licence-check` adds the check and removes the warning (D14).
@@ -297,13 +299,13 @@
         - `--before=<date>`: npm resolves every package of the tree from the versions published by that date, so the tree is fixed without a lockfile. The date is five days before the day the step is written, the cooldown of D7, and never earlier than the publication of 2.0.0 (2026-11-11), or npm finds no version. It moves with the CLI's pin, or alone, in a reviewed change, to take a fix for an advisory.
       - Nothing reports advisories in the CLI's tree: Dependabot does not see a global install, and `npm audit` reads a lockfile. So the monthly review audits it: a lockfile written in a scratch folder outside the repository, with the same version and date, then `npm audit` there (`docs/infra/README.md`).
 - **Hygiene:**
-  - `permissions: {}` at the top. Each job asks for `contents: read`. `changes` also asks for read access to pull requests, checks and actions, for the verified push.
+  - `permissions: {}` at the top. Each job asks for `contents: read`. `changes` also asks for read access to pull requests and actions, for the verified push. The skeleton asks for `checks` too, which the script does not read: a check does not say which event started it, so the script finds `ci-required` among the jobs of a run.
   - `persist-credentials: false` on every checkout.
   - No `${{ }}` expression of event data inside a `run:` script.
     - Values reach scripts only through `env:`, and only SHAs and the event name.
     - Each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`, because a step's `env` reaches no other step (GitHub itself sets `GITHUB_ACTIONS` and `GITHUB_SHA` in every step): the `filter` step, as in the skeleton; the step `licences`, whose skeleton step has none (D14); and the diff gates of `ci-required`.
-    - The selection script reads paths from `git diff -z`, from the base of D14 (the merge base of the event's base commit and `HEAD`), and never passes them to a shell. A commit of the base branch that this branch has not merged is never a change of this branch.
-    - It writes only booleans and fixed reason codes to `GITHUB_OUTPUT`.
+    - The selection script reads paths from `git diff-tree -z`, from the base of D14 (the merge base of the event's base commit and `HEAD`), and never passes them to a shell. A commit of the base branch that this branch has not merged is never a change of this branch.
+    - It writes only booleans and fixed reasons to `GITHUB_OUTPUT`. It prints how many paths changed and never a path, because the runner obeys the commands that it finds anywhere in a line that a step prints (`ActionCommand.cs` of `actions/runner`, read on 2026-12-24). So the name of a file could set an output.
   - Concurrency groups as in the skeleton.
   - Runner `ubuntu-24.04`, and a timeout on every job.
   - `TZ: America/Bogota`, and telemetry off.

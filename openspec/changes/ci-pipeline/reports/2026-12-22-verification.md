@@ -1048,6 +1048,99 @@ The 56 broken answers that gave 200 with the upgrade alone give 500 again, as be
 - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
 - No diagnostic of SonarQube for IDE arrived.
 
+## 10. Job selection and verified push
+
+### 10.1: the job selection, test-first
+
+Done on 2026-12-24, on top of 9.2 (`49b6308`). The command is `scripts/ci/ci-changes.mjs`, and the job `changes` of the workflow will run it (task 11.1). It decides whether the job `landing` runs:
+
+| Event | `landing` runs |
+|---|---|
+| A pull request, or a local run | When a path that changed is of the app |
+| A manual dispatch | Always |
+| A push to `main` that is not verified | Always |
+| A verified push to `main` | Never |
+
+#### The rule is now the other way round
+
+The plan listed the paths that select `landing`. To check that list, a recorder noted every file of the repository that the 1,048 tests of 9.2 opened. Outside `scripts/` and `test/`, they are the pages, `components/`, `css/`, `js/`, `assets/`, `robots.txt`, `sitemap.xml`, `server.js`, the two package files, `coverage-exclusions.json` and `project-structure.json`. The list lacked the last one, so a change of the manifest would have run no suite, and nothing would have said so.
+
+- So the rule lists what does not select the job: `docs/`, `openspec/`, `ai-specs/`, `.agents/`, `.claude/`, the documents and the licence at the root, and the two files of `.github/` that only GitHub reads. Any other path runs the suites. The design and the tasks say so.
+- The recorder saw no test open a file of that list. It ran again with the 70 new tests, with the same result.
+- A page can start to show one of those files. So a test takes every file that the site shows from the inventory, and fails when one of them would not select the job.
+- With the recorder loaded, one test of `tunnel-client.cjs` fails, because the recorder replaces `execFile` and `promisify` then gives the test one output in the place of two. Without the recorder, every test passes.
+
+#### Test-first
+
+| Part | Module | Tests |
+|---|---|---|
+| Which paths and events select the job | `scripts/ci/job-selection.mjs` | 25 |
+| Whether a push is verified | `scripts/ci/verified-push.mjs` | 20 |
+| The reads of GitHub's API | `scripts/ci/github-api.mjs` | 9 |
+| The command, its outputs and its log | `scripts/ci/ci-changes.mjs` | 10 |
+| A double of the API, for the tests | `test/support/github-double.cjs` | 6 |
+
+Each test file was seen red before its module existed. `base-commit.mjs` now exports its pattern of a full SHA, so the rule stays in one place.
+
+#### What verifies a push
+
+| The API says | The push |
+|---|---|
+| The commit's pull request was merged into `main`, its head holds the same tree, and its latest `pull_request` run passed `ci-required` | Is verified |
+| No pull request, one that is open, or one that was merged into another branch | Runs the suites |
+| Another tree | Runs the suites |
+| No completed run on that head, or only one of a manual dispatch, of another commit, or that goes on | Runs the suites |
+| `ci-required` failed or was cancelled, or the run has no such job | Runs the suites |
+| A later run did not pass, in whatever order the API gives the runs | Runs the suites |
+| An error, no answer in ten seconds, or an answer that lacks a field | Runs the suites, and the log says which read failed |
+
+#### The same reads against GitHub
+
+No test calls GitHub. So a script outside the repository ran the check with the real reader, which only reads, on seven merges of a public repository (`vitejs/vite`) and on the tip of this repository's `main`. The script also worked out each answer on its own, from the older version of the API and a field that the new version no longer has. The eight answers are equal:
+
+| Commits | Answer |
+|---|---|
+| 2 | Verified |
+| 1 | The latest run did not pass |
+| 4 | Another tree |
+| 1, this repository's | No pull request |
+
+That repository gives its aggregate another name, which the script replaced. With a wrong token the API answered 401, and the push was not verified.
+
+#### The log names no path
+
+A runner obeys a command such as `##[set-output name=landing]true` at any place of a line that a step prints (`ActionCommand.cs` and `ActionCommandManager.cs` of `actions/runner`, read on 2026-12-24). A file can have that name. So the command prints how many paths changed, and never a path. One test gives a file that name, and another one checks that the log of a failed read holds no token.
+
+#### The mutations, and repeated runs
+
+- 120 of 120 mutants of the five new modules are killed. The script is not kept.
+- The five test files passed 10 of 10 times, two runs at a time.
+- On this branch, compared with `origin/feat/adopt-standard-1-3-1`, the command finds 183 changed paths, 158 of them of the app, and selects `landing`.
+
+#### Limits
+
+- On GitHub, the reads need the permissions that the workflow gives its token. No run can prove them before the merge. The first push to `main` does (task 18.4), and until then the only risk is that the suites run when they need not.
+- These tests ran on Windows. The first CI run repeats them on Linux (task 11.6).
+
+#### Measurement
+
+| Project | Lines | Branches |
+|---|---|---|
+| `landing` | 58.89 % (182 of 309) | 88.37 % (38 of 43) |
+| `tooling` | 99.34 % (3963 of 3989) | 98.44 % (1963 of 1994) |
+
+- The five new modules reach 100 % of their lines and branches. No unmeasured code changed.
+- The check still fails only on the missing `coverage-floors.json` (task 11.6).
+
+#### Checks before the commit
+
+- `npm test`: 1,118 tests, 1,118 passed, 0 failed, 0 cancelled, 0 skipped. There were 1,048 after 9.2.
+- The trace check covers 3 of 3 requirements and 12 of 12 scenarios. It fails only on the missing `trace-floors.json` (task 11.6).
+- The link check passes: 78 documents, 169 links to the repository, 42 of them to a heading or an id.
+- The 14 changed or new files, this report included, have LF line endings only, one final newline, no byte-order mark, no tab, no trailing space, no provider id and no prefixed rule key. Each script parses, and `git check-ignore --no-index` matches none of them.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
+- No diagnostic of SonarQube for IDE arrived.
+
 ## 11. Workflow and repository files
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.

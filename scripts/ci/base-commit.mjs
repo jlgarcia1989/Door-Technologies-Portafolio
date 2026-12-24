@@ -8,7 +8,7 @@ import { InputError } from '../quality/trace/input-error.mjs';
 
 // The full name, because a tag called origin/main would come before the branch.
 const ORIGIN_MAIN = 'refs/remotes/origin/main';
-const FULL_SHA = /^(?!0{40}$)[0-9a-f]{40}$/;
+export const FULL_SHA = /^(?!0{40}$)[0-9a-f]{40}$/;
 
 /**
  * @typedef {object} RunEnvironment the variables of a run that tell its base
