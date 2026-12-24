@@ -86,7 +86,7 @@ The change is documentation only (proposal; design, Context), so its steps have 
 ## 5. Delivery and the owner
 
 - [x] 5.1 Commit, push, and open the pull request against `feat/adopt-standard-1-2-0`, as a draft. Its description opens with the question of task 0.5, then lists the owner's decisions of the design. Its merge order is #1, #2, #4, this pull request, then #3, with the owner's part of design D1: each child retargeted to `main` before its parent merges. Verify: the remote branch equals the local one; the pull request's base and draft state are right; its first section is the question of task 0.5, and its merge order names the retarget.
-- [ ] 5.2 Update #4's description:
+- [x] 5.2 Update #4's description:
   - the gap 26 question is settled by 1.3.0;
   - the merge order includes this pull request, with each child retargeted to `main` before its parent merges (design D1);
   - the request after apply of task 3.1 is listed;
