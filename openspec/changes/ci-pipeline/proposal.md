@@ -34,7 +34,7 @@ This change gives the project what every later change needs:
 - **Trace check:** a project script with its own tests. It reads the OpenSpec specs with their deltas, the release scope, the manual marks and the `// spec:` tags, and runs in ratchet mode. Its floors live in a new trace-floors registry (design D5).
 - **Dependency audit:** runtime advisories fail the gate. A development advisory fails unless the owner approved it, with an expiry, in a baseline (design D8).
 - **Runtime upgrades:** within the current version ranges, after the suite is green, with a five-day release age, for six packages: `axios`, `body-parser`, `follow-redirects`, `form-data`, `proxy-addr` and `qs`. A new lockfile check judges the upgrade, and `npm audit --omit=dev` must report no advisory (design D7).
-- **Live tools under `scripts/`**, each with its tests: the gates above, the lockfile check and the link check of `cleanup-unused-files`, which moves here, under `scripts/quality/`; the job selection, and the base commit that it shares with the diff gates and the link check, under `scripts/ci/` (design D9, D13 and D14).
+- **Live tools under `scripts/`**, each with its tests: the gates above, the lockfile check and the link check of `cleanup-unused-files`, which moves here, under `scripts/quality/`; the job selection, and the base commit that it shares with the diff gates, under `scripts/ci/` (design D9, D13 and D14).
 - **CI workflow** (`.github/workflows/ci.yml`), from the standard's skeleton (design D6):
   - a `changes` job, which selects jobs by path and skips the suites on a verified push;
   - a `landing` job, named after the app as the standard asks (design D13), which runs the suites with coverage and the audit;
@@ -46,7 +46,7 @@ This change gives the project what every later change needs:
 - **Paths and names from standard 1.2.0, kept in 1.3.1** (design D13, from `adopt-standard-1-2-0`): the tests that span modules in `test/`, the gates and their registries under `scripts/quality/`, local reports in the ignored `artifacts/`, and the app's name, `landing`, for its CI job and its coverage keys. The app's two new root entries, `test/` and `coverage-exclusions.json`, are manifest exceptions, so the owner renews the manifest's approval in this pull request.
 - **Standard 1.3.1** (design D14, from `adopt-standard-1-3-1`):
   - the step `licences` and its outcome in `ci-required`, with the event name and the base commits in its own `env`;
-  - one module for the base commit, which the job selection, the diff gates, the link check and the future licence check share, and a manual dispatch that selects every job and runs the diff gates from `origin/main`, informational only, because it never stands in for the pull request's run;
+  - one module for the base commit, which the job selection, the diff gates and the future licence check share, and a manual dispatch that selects every job and runs the diff gates from `origin/main`, informational only, because it never stands in for the pull request's run;
   - the full history on the jobs that compute a base, and the placeholder check of the 1.3.1 skeleton;
   - each tool's and each action's licence read in its licence file (constitution 5.8);
   - the static gates of Step N+1b as the 1.3.1 mandatory steps word them: the missing linters, security analyzer and licence check are reported with their owners, and the specialist audit checks by hand what they would check (task 14.1);
@@ -58,6 +58,7 @@ This change gives the project what every later change needs:
   - the mandatory steps (Step N+2);
   - the infrastructure notes: the CI section, with the strict required check and the setting that keeps an administrator from bypassing it;
   - `openspec/config.yaml` and the agents that say no gate is installed;
+  - `README.md`, without its preview image, which never existed, and three skill documents where GitHub showed code as text and text as code, with their record in the development guide. The link check found both (design D9);
   - the known-gap rows this change closes or changes, in the base, backend and frontend standards.
 
 ## Capabilities
@@ -112,7 +113,7 @@ None. `openspec/specs/` is empty.
 | Article | How this change meets it |
 |---|---|
 | 2.1 Small steps | One concern: the gates every later change needs. The browser suite, linting and mutation testing are left to their own changes |
-| 2.3 One canonical implementation | One harness starts the server for every HTTP test. The safeguards of the endpoint check move into it, and its link check moves to `scripts/quality/docs/`. The scripts left in that change's folder are frozen evidence. One module computes the base commit for the job selection, the diff gates, the link check and the future licence check |
+| 2.3 One canonical implementation | One harness starts the server for every HTTP test. The safeguards of the endpoint check move into it, and its link check moves to `scripts/quality/docs/`. The scripts left in that change's folder are frozen evidence. One module computes the base commit for the job selection, the diff gates and the future licence check |
 | 2.4 Evidence | Each gate is a script with its own tests and negative controls. Two probes on 2026-12-22 proved that the built-in coverage measures the server's process, and that the server stops cleanly and reports its port |
 | 2.5 Spec first | This plan comes before code. The owner's go-ahead on the Phase 2 queue names this change (task 0.2) |
 | 2.7 Findings | Each gap this change finds and does not fix is a known-gap row with its owner |

@@ -274,7 +274,7 @@
     - Then, on every run:
       - the trace check;
       - the registry checks;
-      - the link check of the documents changed since the base of D14;
+      - the link check of every document (D9);
       - `openspec validate --all --strict`, with telemetry off. The CLI is installed as the skeleton installs it, `npm install --global @fission-ai/openspec@2.0.0`, after one check and with two flags:
         - first, `npm view @fission-ai/openspec@2.0.0 dist.integrity` must equal the integrity that the development guide records, which the workflow holds too. If it differs, the step fails: the registry is not serving the package that was vetted (the standard's `spec-toolchain.md`, section 4.1);
         - `--ignore-scripts`: the package has no install script today, and none may run later;
@@ -285,7 +285,7 @@
   - `persist-credentials: false` on every checkout.
   - No `${{ }}` expression of event data inside a `run:` script.
     - Values reach scripts only through `env:`, and only SHAs and the event name.
-    - Each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`, because a step's `env` reaches no other step (GitHub itself sets `GITHUB_ACTIONS` and `GITHUB_SHA` in every step): the `filter` step, as in the skeleton; the step `licences`, whose skeleton step has none (D14); and the diff gates and the link check of `ci-required`.
+    - Each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`, because a step's `env` reaches no other step (GitHub itself sets `GITHUB_ACTIONS` and `GITHUB_SHA` in every step): the `filter` step, as in the skeleton; the step `licences`, whose skeleton step has none (D14); and the diff gates of `ci-required`.
     - The selection script reads paths from `git diff -z`, from the base of D14 (the merge base of the event's base commit and `HEAD`), and never passes them to a shell. A commit of the base branch that this branch has not merged is never a change of this branch.
     - It writes only booleans and fixed reason codes to `GITHUB_OUTPUT`.
   - Concurrency groups as in the skeleton.
@@ -376,10 +376,26 @@
 - **Choice:**
   - The development guide replaces its "Local endpoint check" section with a section on the HTTP suite and its harness.
   - Step N+2 of the mandatory steps points to that suite: each branch of a changed endpoint becomes a test.
-  - The link check of `cleanup-unused-files` moves to `scripts/quality/docs/`, with its tests and its known-gap file, and runs in CI. Its upgrade comparison is replaced by D7's check.
-    - It takes its base from the module of D14. Today it compares a base argument with the working tree, two-dot, which would count a commit of the base branch that this branch has not merged; locally, a stacked branch names its parent's branch.
+  - The link check of `cleanup-unused-files` moves to `scripts/quality/docs/`, with its tests, and runs in CI. Its upgrade comparison is replaced by D7's check.
   - The scripts in that change's `reports/` folder stay there as frozen evidence, and no later change runs them.
 - **Why:** constitution 2.3, one canonical implementation. Every check has tests of its own (the standard's registry rules), and a change's folder moves to the archive.
+- **The link check,** `link-check.mjs`, takes at most one argument, the absolute path of the repository root, with the exit codes of the trace check (D5). The rules:
+  - Every run reads every Markdown document of the repository, so the check needs no base.
+  - A link or an image, whether inline, by reference or in HTML, names a file or a folder that git tracks or would track, in the same letter case. A path that starts with `/` starts at the root of the repository, as on GitHub.
+  - A `#fragment` names a heading of a Markdown document, by the anchor that GitHub gives it, or an explicit `id` or `name`. Any other fragment fails, such as a line of a code file, because nothing proves that the line still holds the same code.
+  - A link without a target fails, and so does an address that GitHub does not link, such as `file:` or a path with a drive letter.
+  - Code and comments hold no link. A code fence or a comment that never ends fails. So does a code fence inside another one that is not longer, or below an HTML tag without a blank line between them, because GitHub then shows code as text, or text as code.
+  - No exception: a broken link is fixed or removed.
+- **Why every document, and not only those that the change touches:**
+  - When a file or a heading moves, the links that break are in documents that the change did not touch. The standard asks that same change to update them (C7.4; `configuration.md`, section 3), and three changes that wait for their place in the queue move files.
+  - It brings no debt. On 2026-12-24 the 77 documents held 170 links to the repository, and 1 was broken: the preview image of `README.md`, which never existed. This change removes it, because an exception would be a waiver, which only the owner signs (Article 8). `content-and-accessibility-fixes`, which creates the image, can show it again. The check also reported six code fences in three skill documents, and this change corrects them.
+  - The first version of this plan judged the documents that differ from the base of D14, with a list of known gaps. It would have missed those links, and the gap of `README.md` would have looked stale in every change that does not touch that file.
+- **Alternative left out:** a Markdown parser. It would be a new dependency, which needs the owner's approval (constitution 5.8), and it would not give GitHub's anchors. The readers of the check find every link that GitHub shows in the project's documents (verification report, section 8.2).
+- **Limits of the link check:**
+  - It requests no address outside the repository, and prints how many it left out.
+  - It can judge a link that GitHub shows as text, such as one in an indented block of code, in an HTML block or around another link.
+  - It knows no anchor of an underlined heading, nor of one written in HTML or inside a quote or a list, so a link to one fails.
+  - It can give a heading another anchor than GitHub when the heading holds a link or an image by reference, and one that GitHub does not give when the heading is right below an HTML tag. The documents have no heading like these, nor like those of the point before.
 
 ### D10. The Node.js version is production's, in `.nvmrc` once the owner states it
 
@@ -491,7 +507,7 @@
   - while `scripts/quality/licences/check-licences.mjs` is missing, it prints the skeleton's warning and passes. Otherwise it runs `node --test scripts/quality/licences/check-licences.test.mjs`, then the check. `analyzer-licence-check` writes the check and deletes the warning block, as `structure-check` does for the structure step;
   - its outcome is the job output `licences`. `ci-required` reads it as `LICENCES_OUTCOME`, and fails with the skeleton's error line when it is not `success`;
   - its own `env` holds `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA`, as the `filter` step's does, because the check compares from the base below. The skeleton's step has none, so this is an adaptation of the skeleton, recorded here with that reason. The values are SHAs and the event name, which the hygiene rule allows (D6).
-- **One module for the base commit,** `scripts/ci/base-commit.mjs`, with its tests, written in task 6.2. One rule has one implementation (`AGENTS.md`, section 1): the job selection, the diff gates and the link check of the changed documents use it (D4, D6, D9), and the licence check of `analyzer-licence-check` imports it (`adopt-standard-1-3-1`, design D5).
+- **One module for the base commit,** `scripts/ci/base-commit.mjs`, with its tests, written in task 6.2. One rule has one implementation (`AGENTS.md`, section 1): the job selection and the diff gates use it (D4, D6), and the licence check of `analyzer-licence-check` imports it (`adopt-standard-1-3-1`, design D5).
   - The base is the merge base of the event's base commit and `HEAD`, so a commit of the base branch that the branch has not merged never counts as a change (D4, D6).
   - On a pull request, `HEAD` is the test merge commit that the default checkout takes, whose first parent is the base branch's tip. Every job checks out that commit, never the pull request's head in one job only, so the coverage report and the diff refer to the same files.
     - The base is that first parent, not `PR_BASE_SHA`, which can be older than the tip that GitHub merged. In a sample of 12 open pull requests of a public repository, read on 2026-12-24, it was 6 to 298 commits behind in 7. From it, all of those commits would count as changes of the pull request.
@@ -500,7 +516,7 @@
   - It reads no environment itself: its callers pass `GITHUB_ACTIONS`, `GITHUB_SHA`, `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` as one object, so its tests never depend on the environment of the machine or the runner (constitution 3.7).
   - It fails closed. In CI (`GITHUB_ACTIONS` is `true`), each of these fails with a message that names the event and the value: a base that is empty, all zeros, not a full commit SHA, or missing from the clone; an empty or unknown event; and a base that has no merge base with `HEAD`.
   - Its tests cover each event, the stacked base, a `HEAD` that is a merge commit with the base as its first parent, and each failure above.
-  - Both jobs that compute a base check out the full history: `changes`, with the skeleton's `fetch-depth: 0` (line 59), and `ci-required`, where the diff gates and the link check run.
+  - Both jobs that compute a base check out the full history: `changes`, with the skeleton's `fetch-depth: 0` (line 59), and `ci-required`, where the diff gates run.
 - **A manual dispatch** runs the diff gates from `origin/main`, so a dispatch never skips a gate that a pull request runs (D4), and it selects every job (D6).
   - A dispatch is informational. GitHub does not evaluate a `workflow_dispatch` run's checks for a pull request (its documentation, "Checks from some workflow jobs are not evaluated"), so a dispatch never stands in for the pull request's run. "Green" in tasks 11.6 and 18.3 means a run that a `pull_request` event started.
   - On a branch whose pull request targets `main`, the dispatch's base is that pull request's, so it runs the same comparisons.
@@ -626,7 +642,7 @@ Two reviews ran on commit `66da634`: `devops-infrastructure` with `application-s
 
 | Finding | Severity | What changed |
 |---|---|---|
-| **G1.** The link check of the changed documents also computes a base, from an argument and with a two-dot diff, so on a dispatch it would judge `main`'s commits | Major | D14: the link check is the base module's fourth user; D6: its `env`; D9; tasks 8.2, 11.1 and 17.6; the proposal |
+| **G1.** The link check of the changed documents also computes a base, from an argument and with a two-dot diff, so on a dispatch it would judge `main`'s commits | Major | D14, D6, D9, tasks 8.2, 11.1 and 17.6 and the proposal made it the base module's fourth user. On 2026-12-24, task 8.2 made it read every document, so it needs no base (D9) |
 | **G2.** Task 0.4 stayed ticked although question 4 gained an item that the pull request did not ask yet | Major | D14, "Kept": tasks 0.2 and 0.4 are open again until the description asks for the new items |
 | **G3.** By default an administrator can bypass the protection, and the owner is the repository's administrator | Minor | D12 and D14: question 4 also asks for "Do not allow bypassing the above settings"; tasks 0.4, 17.3 and 18.4; the proposal |
 | **G4.** Nothing required this pull request's own head to hold `main`'s tip when it merges, and the plan had no fallback for a "no" to the strict check | Minor | Migration Plan, the owner's part; Risks; D14; tasks 17.1 and 18.3 |

@@ -237,7 +237,7 @@ Each skill was vetted in isolation before the first commit (the standard's skill
 | Skill | Use | Changes from the pinned commit |
 |---|---|---|
 | `adversarial-review` | Independent review of an OpenSpec change before it is archived | The ticket-id example names an OpenSpec change |
-| `code-auditing` | Audit of existing code: quality, security, debt, dead code, dependencies | New description. knip runs only as a pinned development dependency (`npx --no-install`). Python and plugin-only steps removed; the TypeScript checks became the project's JSDoc and boundary-validation rules. Network lookups and fixes need approval; the report stays in chat |
+| `code-auditing` | Audit of existing code: quality, security, debt, dead code, dependencies | New description. knip runs only as a pinned development dependency (`npx --no-install`). Python and plugin-only steps removed; the TypeScript checks became the project's JSDoc and boundary-validation rules. Network lookups and fixes need approval; the report stays in chat. Four backticks around an example that holds code blocks, so GitHub shows it whole (change `ci-pipeline`) |
 | `commit` | Commits, pushes and pull requests | Follows `AGENTS.md` section 8 and constitution article 6: staging by explicit path, Conventional Commits, never merge, never push to `main`, never force-push (change `adopt-standard-1-2-0`), REST API when `gh` is missing |
 | `enrich-us` | Refine a user story before an OpenSpec proposal | Jira mode removed; the result stays in chat |
 | `explain` | Teach a concept | New description |
@@ -246,7 +246,7 @@ Each skill was vetted in isolation before the first commit (the standard's skill
 | `sync-agent-symlinks` | Maintain the links in `.claude/skills/` and `.claude/agents/` | Uses only `scripts/link-agent-artifacts.sh` and its problem names; Cursor removed; covers subagents and OpenSpec's tool-managed skills |
 | `update-docs` | Update the documentation a change affects | Path to `docs/standards/documentation-standards.md` |
 | `using-git-worktrees` | Isolated worktrees for parallel work | `npm ci` or a `node_modules` junction; copies only `.claude/settings.json`; `ExitWorktree`; recreates the links in the worktree |
-| `writing-skills` | Write, edit or test a skill | `superpowers` dependencies removed; no deletion without approval; project paths; links to Anthropic's official guide instead of a copy |
+| `writing-skills` | Write, edit or test a skill | `superpowers` dependencies removed; no deletion without approval; project paths; links to Anthropic's official guide instead of a copy. Blank lines around the examples inside a tag, so GitHub shows them as code (change `ci-pipeline`) |
 
 `documentation-standards.md`: frontmatter removed, references point to `docs/reference/`, user-facing text stays in Spanish, and a rule file changes only after the owner approves the proposed change.
 

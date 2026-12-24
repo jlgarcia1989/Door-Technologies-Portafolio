@@ -742,6 +742,86 @@ A script compared the check with the code of npm 11.21.3 (`@npmcli/arborist`), o
 - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
 - No diagnostic of SonarQube for IDE arrived.
 
+### 8.2: the link check, test-first
+
+Done on 2026-12-24, on top of 8.1 (`66d0654`). Design D9, the proposal and the tasks 8.2, 11.1 and 17.6 changed first: the check now reads every document, so it needs no base and no list of known gaps. Then the tests of each module were written and seen red before its code.
+
+| Part | Module | Tests |
+|---|---|---|
+| Code and comments, which hold no link, and the code fences that GitHub shows wrongly | `docs/markdown-text.mjs` | 82 |
+| Links and images | `docs/markdown-links.mjs` | 52 |
+| Anchors of headings, and explicit ids and names | `docs/markdown-anchors.mjs` | 43 |
+| The rules | `docs/link-rules.mjs` | 48 |
+| The command | `docs/link-check.mjs` | 5 |
+
+- Every module that this task adds has 100 % of its lines and branches.
+- On this repository the check passes in less than half a second: 77 documents, 169 links to the repository, 42 of them to a heading or an id, and 4 addresses outside it, which it does not request.
+
+#### What it found in this repository, and this task corrected
+
+- `README.md` showed `assets/og-image.png`, which no commit ever held. The line is gone, and the gap row of the frontend standards says that it can come back with the image.
+- `audit-methodology.md`, of the skill `code-auditing`, had an example with code fences inside a fence of the same length: two failures.
+- `SKILL.md` and `testing-skills-with-subagents.md`, of the skill `writing-skills`, had four code fences right below a tag, which GitHub showed as text. From there to the next fence, GitHub took text for code.
+- GitHub shows the four documents correctly now. The development guide's record of the imported skills has both changes.
+
+#### The same links and anchors as GitHub
+
+GitHub's API gave its own rendering of each document, and a script compared it with what the check reads:
+
+| Documents | Links to the repository | Only on GitHub | Only in the check | Anchors | Only on GitHub | Only in the check |
+|---|---|---|---|---|---|---|
+| The 77 of this repository, at `66d0654` | 170 | 0 | 0 | 808 | 0 | 2 |
+| 26 of public repositories | 1,612 | 0 | 0 | 1,576 | 31 | 2 |
+
+- The two extra anchors of this repository came from the code fences below a tag. The new rule fails on each of those four fences, and on none of the public documents.
+- In the public documents, the 31 are underlined headings, headings in HTML and footnotes, and the 2 are a heading that is an image by reference and one without text. Design D9 lists these limits.
+- GitHub also rendered the 202 texts of the tests of the three readers. Its answers are what the tests expect, or what the name of the case says that GitHub does.
+- The public documents were read one at a time for this comparison, and none is kept.
+
+The comparison and a self-review found three defects in the first version, and each has a test now:
+
+- it failed on an address outside the repository with a percent sign that encodes nothing;
+- it hid what follows a comment on its last line, where GitHub shows an HTML link;
+- it took a code fence below a tag for code, as its author meant, and said nothing.
+
+#### Negative controls
+
+The command ran on a copy of the repository's documents, with one change at a time:
+
+| Change | Result |
+|---|---|
+| None | Passes |
+| `docs/constitution.md` moves, and no other document changes | 16 failures in 7 documents |
+| A heading of the development guide changes | 3 failures in 3 documents |
+| A missing file; another letter case; a target outside the repository; a missing heading | 1 failure each |
+| No target; a `file:` address; a line of a code file | 1 failure each |
+| A code fence without an end; one inside another; one below a tag | 1 failure each |
+| The four corrected documents, as they were before | 7 failures in 4 documents |
+
+#### The tests
+
+- They reach no network: they passed with every connection blocked, and none was tried. The command tried none either.
+- A mutation check of the five modules, on copies in a scratch folder, killed 295 of 295 mutants. Its first run left 74 of 301 alive. The cases that were missing are tests now, five pieces of code that did nothing are gone, and three mutants that change no result were left out. The script is not kept.
+
+#### Measurement
+
+| Project | Lines | Branches |
+|---|---|---|
+| `landing` | 58.36 % (178 of 305) | 88.88 % (40 of 45) |
+| `tooling` | 99.27 % (3552 of 3578) | 98.32 % (1820 of 1851) |
+
+- Compared with `origin/feat/adopt-standard-1-3-1`, the tooling's changed lines and branches reach the same figures, over the minimums of 90 % and 80 %. No measured line of the app changed, and no unmeasured code did.
+- The check still fails only on the missing `coverage-floors.json` (task 11.6).
+
+#### Checks before the commit
+
+- `npm test`: 1,012 tests, 1,012 passed, 0 failed, 0 cancelled, 0 skipped. There were 782 after 8.1.
+- The trace check covers 2 of 2 requirements and 6 of 6 scenarios, and still fails only on the missing `trace-floors.json`.
+- The 21 changed or new files, this report included, have LF line endings only, one final newline, no byte-order mark, no tab, no provider id and no prefixed rule key. The only trailing space is one that `writing-skills/SKILL.md` already had, on a line that this task does not change. Each script parses, and `git check-ignore --no-index` matches none of them.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
+- The folder of `cleanup-unused-files`, with the frozen copy of its link check, is unchanged.
+- No diagnostic of SonarQube for IDE arrived.
+
 ## 11. Workflow and repository files
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.

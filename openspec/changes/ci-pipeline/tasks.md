@@ -162,9 +162,15 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
     - a wrong development flag;
   - on a copy of the lockfile, the upgrade of task 9.1 passes for its six packages, and the check prints what came with them;
   - the flags that the check derives equal those of npm's own code, on this repository's lockfile and on random ones.
-- [ ] 8.2 Move the link check of `cleanup-unused-files` to `scripts/quality/docs/`, with its tests and its known-gap file (design D9). It becomes an `.mjs` file with `*.test.mjs` tests, as `project-structure.md`, section 7, asks, so the glob of `npm test` runs them. It takes its base from the module of task 6.2, never from a two-dot comparison with an argument (design D9, D14). Verify:
+- [x] 8.2 Move the link check of `cleanup-unused-files` to `scripts/quality/docs/`, with its tests (design D9). It becomes an `.mjs` file with `*.test.mjs` tests, as `project-structure.md`, section 7, asks, so the glob of `npm test` runs them. It reads every document, so it needs no base and no list of known gaps. Verify:
   - tests first, then green, and `npm test` counts the new tests;
-  - the tests show that a commit of the base branch that this branch has not merged is not a changed document, and that a manual dispatch and a push to `main` take the module's base;
+  - negative controls fail for:
+    - a missing file, another letter case, a target outside the repository, and a missing heading;
+    - a link without a target, an address that GitHub does not link, and a fragment of a file that is no document;
+    - a code fence that never ends, one inside another, and one below an HTML tag without a blank line between them;
+    - a document that nobody changed, when the target of its link moves;
+  - in the project's documents, it finds the links and the anchors that GitHub's own rendering shows;
+  - it passes on this repository, whose `README.md` no longer shows an image that never existed;
   - the frozen copy in that change's `reports/` folder is not edited.
 
 ## 9. Runtime upgrades
@@ -190,7 +196,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 - [ ] 11.1 Write `.github/workflows/ci.yml` (design D6). Each action of design D6 is pinned to the commit of its latest stable release that is more than five days old, read through the GitHub API, with its version in a comment, and its licence is read in the licence file at that commit (constitution 5.8). A licence that differs from the plan stops the task, and the owner decides. The verification report records how each SHA was checked against its tag, and each action's licence. Verify:
   - the jobs, permissions, timeouts, concurrency, time zone, Node.js pin and hygiene rules match design D6 and D10, and the app's job and its `changes` output are named `landing`;
   - every job checks out the event's default commit, which on a pull request is the test merge commit, and none checks out the pull request's head (design D14);
-  - the `changes` and `ci-required` jobs check out the full history (`fetch-depth: 0`), and each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`: the `filter` step, the step `licences`, and the diff gates and the link check of `ci-required` (design D6, D14);
+  - the `changes` and `ci-required` jobs check out the full history (`fetch-depth: 0`), and each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`: the `filter` step, the step `licences`, and the diff gates of `ci-required` (design D6, D14);
   - the structure step and the step `licences` each warn and pass while their check is missing, and `ci-required` requires the success of both (`STRUCTURE_OUTCOME`, `LICENCES_OUTCOME`);
   - the skeleton's comments on a SonarQube Cloud analysis job and its scope guard are left out (design D14);
   - the 1.3.1 skeleton's placeholder check, `grep -nE '^[^#]*[^$]\{\{|#[[:space:]]*v\{\{' .github/workflows/ci.yml`, exits 1 and prints nothing; exit 1 is `grep`'s "no match", and an error exits 2.
@@ -271,7 +277,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - the backend standards' rows on the static root and the hard-coded base id add `GET /server.js` and the future scenario of design D2;
   - the frontend standards gain a row for the browser code that nothing measures, owned by the browser suite.
   - Verify: each row matches the code at the end of this change.
-- [ ] 17.6 Verify: the link check of 8.2 reports no broken link in the changed documents, run locally with `--base` naming the parent's branch while this pull request is stacked (design D14), and `scripts/link-agent-artifacts.sh --check` passes.
+- [ ] 17.6 Verify: the link check of 8.2 passes, and so does `scripts/link-agent-artifacts.sh --check`.
 
 ## 18. Archive readiness (Step N+5)
 

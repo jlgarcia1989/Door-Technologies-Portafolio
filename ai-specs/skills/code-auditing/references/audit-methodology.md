@@ -288,7 +288,7 @@ Prioritized steps with:
 ### Report Format Requirements
 
 Each issue should include:
-```markdown
+````markdown
 ### [PRIORITY] Issue Title
 **Location:** `src/auth/login.js:42`
 
@@ -306,7 +306,7 @@ Description of the issue and why it matters.
 ```
 
 **Effort:** S (< 30 min) | M (1-4 hours) | L (4-8 hours) | XL (> 8 hours)
-```
+````
 
 ## Tool Usage Reference
 
