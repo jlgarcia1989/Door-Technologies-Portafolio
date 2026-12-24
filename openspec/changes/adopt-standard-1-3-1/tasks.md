@@ -18,7 +18,7 @@ The change is documentation only (proposal; design, Context), so its steps have 
 
 - [x] 2.1 `project-structure.json`: `standard` becomes `1.3.1`. Verify: the file parses, and `git diff -U0 325489c -- project-structure.json` shows that one line.
 - [x] 2.2 `docs/constitution.md`: the tag's Version and Date rows, C3.5 and C5.8, with links written as text; the Standard followed row names `v1.3.1` and its commit; the "Project adaptation" bullet of design D2. Verify: `git diff --no-index` of `.door-standard/constitution.md` against the copy shows only adaptation lines, each listed in the report, and the copy has no CR byte.
-- [ ] 2.3 `docs/standards/openspec-tasks-mandatory-steps.md`: items 1 and 3 of Step N+1b take design D2's texts. Verify: the diff against `325489c` is those two items; the standard's diff between the tags changes only item 3's line of the template, and item 1's addition is the adaptation whose reason design D2 gives.
+- [x] 2.3 `docs/standards/openspec-tasks-mandatory-steps.md`: items 1 and 3 of Step N+1b take design D2's texts. Verify: the diff against `325489c` is those two items; the standard's diff between the tags changes only item 3's line of the template, and item 1's addition is the adaptation whose reason design D2 gives.
 - [x] 2.4 `openspec/config.yaml`: the version in the header comment (line 1) and in the context (line 10), and the quality-gates line of the context (line 18), which takes design D2's text. Verify: `git diff -U0 325489c -- openspec/config.yaml` shows those three lines; `openspec instructions proposal --change adopt-standard-1-3-1 --json` returns the new context, and `openspec validate --all --strict` passes.
 - [x] 2.5 `AGENTS.md`: the bullet of design D2 on the editor's diagnostics, in section 8. Verify: the diff against `325489c` is that bullet, and the link check of task 4.5 resolves its link.
 
@@ -29,13 +29,13 @@ The change is documentation only (proposal; design, Context), so its steps have 
   - the merge commit has both parents;
   - every match of design D3's wider search is sorted in the report, which also names each edited line and states that git history keeps the keys.
 - [x] 3.2 The guide's section on the standard's local copy: version 1.3.1, the annotated tag `v1.3.1` on commit `5298ac5b7335e67a7a108d03a42830499002dcc5`, 59 files, the refresh of 2026-12-23, and how a branch that pins an older version reads the standard (design D9). Verify: the section names the tag, the commit and the count, no longer names `v1.2.0` or 58 files, and states the rule for older pins.
-- [ ] 3.3 The guide's gap table (design D3, D5, D6, D8):
+- [x] 3.3 The guide's gap table (design D3, D5, D6, D8):
   - its first column becomes "Rule of the standard", and its introduction speaks of the version in the manifest and explains the new column;
   - a fifth column, "Approved", holds a date or the change whose pull request asks for the approval;
   - the gap 26 row goes, and the seven rows of design D3 come in, the static-gates row with the candidates of design D6.
 
   Verify: every row has five cells; each change it names is in the queue or proposed in design D5 or D8; each "Approved" cell holds a date or a pending change; the static-gates row names ESLint's `no-new` and Biome's `correctness` and `suspicious` groups.
-- [ ] 3.4 The guide's stack profile (design D3, D6, D8):
+- [x] 3.4 The guide's stack profile (design D3, D6, D8):
   - lint with ESLint's core `complexity` and eslint-plugin-regexp, and cognitive complexity with Biome, the lint row naming the candidates of design D6;
   - the analyzer licence check with its path, whose CI step warns once `ci-pipeline` adds it, static security analysis, and SonarQube Cloud as the owner's decision;
   - the formatter, the API contract with OpenAPI lint and fuzzing through `ci-pipeline`'s test harness, load, and the structure check;
@@ -43,7 +43,7 @@ The change is documentation only (proposal; design, Context), so its steps have 
   - a paragraph after the list for the rest of the Node.js column: its TypeScript tools and its rows of formats.
 
   Verify: no row gives a gate to a Sonar analyzer or waits for SonarQube Cloud; every gate that the gap table lists has its row; each gate of the stack profiles' Node.js column and cross-stack tools is in the table, in the web gates, or in that list; each other row or tool of the Node.js column is in that paragraph; the lint row names the candidates; and no row says that CI's step warns without "once `ci-pipeline` adds it".
-- [ ] 3.5 The guide's section "Sonar's analyzers (gap 26)" becomes "Sonar's analyzers" (design D3, D4, D8). It holds:
+- [x] 3.5 The guide's section "Sonar's analyzers (gap 26)" becomes "Sonar's analyzers" (design D3, D4, D8). It holds:
   - the rule and the evidence;
   - the open tools, with ESLint's `no-new` and Biome's `correctness` and `suspicious` groups as candidates for the bug-pattern net that eslint-plugin-sonarjs was to be, and the analyzer licence check, whose CI step warns once `ci-pipeline` adds it;
   - SonarQube for IDE, with 1.3.1's two ways, the standing rule per folder and a confirmation line that reads "pending";
@@ -61,7 +61,7 @@ The change is documentation only (proposal; design, Context), so its steps have 
 - [x] 3.7 The base standards name the linters and the static security analyzer instead of "its Sonar rules", and state C5.8 whole; the frontend standards' known gap on `js/main.js` names ESLint's core rule `no-new` (design D6). Verify: `git grep -n -i sonar -- docs/standards/base-standards.md docs/standards/frontend-standards.md` prints nothing.
 - [x] 3.8 The gate lines of `ai-specs/agents/backend-developer.md` and `ai-specs/agents/frontend-developer.md` point to the static gates of Step N+1b of the mandatory task steps (design D10). Verify: each line names Step N+1b, and `bash scripts/link-agent-artifacts.sh --check` passes.
 - [x] 3.9 The guide's OpenSpec pin reads the licence file again at a major version or a licence change (design D3), and its section on MCP servers names the editor connection's two diagnostics tools, with the owner's decision on a deny rule (design D4). Verify: both texts are in the guide, and the link check of task 4.5 passes.
-- [ ] 3.10 The guide's section "The guarded merge": the owner's part adds the retarget of each child to `main` before its parent merges, by the agent through the API when the owner asks, or by the owner in GitHub (constitution 6.5; design D1). Verify: the section names the retarget and the article, and the link check of task 4.5 passes.
+- [x] 3.10 The guide's section "The guarded merge": the owner's part adds the retarget of each child to `main` before its parent merges, by the agent through the API when the owner asks, or by the owner in GitHub (constitution 6.5; design D1). Verify: the section names the retarget and the article, and the link check of task 4.5 passes.
 
 ## 4. Verification (Steps N to N+5)
 
@@ -80,7 +80,7 @@ The change is documentation only (proposal; design, Context), so its steps have 
 
   Verify: every line of the first is a dated record, a package version in the lockfile, or the name of the change `adopt-standard-1-2-0`; every match of the second is of design D3's second kind; the report sorts them.
 - [x] 4.5 The link check: `cleanup-unused-files`'s `reports/link-check.cjs` over the Markdown files that differ from `325489c`, staged by path first. Verify: 0 problems.
-- [ ] 4.6 Specialist audit of the diff (Step N+1b, item 6): `software-architect`, `application-security`, and `devops-infrastructure` for the guide's CI and tool rows, each over `ce186c5...HEAD`, never from `325489c` (design D3, the reading rule). Each finding is checked, then folded into the plan before the files it changes. Verify: `design.md`, section "Review after code", lists each finding and what changed.
+- [x] 4.6 Specialist audit of the diff (Step N+1b, item 6): `software-architect`, `application-security`, and `devops-infrastructure` for the guide's CI and tool rows, each over `ce186c5...HEAD`, never from `325489c` (design D3, the reading rule). Each finding is checked, then folded into the plan before the files it changes. Verify: `design.md`, section "Review after code", lists each finding and what changed.
 - [ ] 4.7 `openspec-verify-change` over this change, reading the diff over `ce186c5...HEAD`. Verify: no critical issue is left open other than the tasks this plan puts after it (0.2, 0.5 and section 5), and each warning is fixed or listed with the change that owns it.
 
 ## 5. Delivery and the owner
