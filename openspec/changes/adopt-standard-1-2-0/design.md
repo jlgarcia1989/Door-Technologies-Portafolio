@@ -278,7 +278,7 @@ Alternative considered:
 - **Cognitive complexity:** it comes from SonarQube Cloud's S3776 rule in CI once the owner connects the repository (an open question). Until then it is a declared gap that the specialist review checks.
 - **Analyzers already in use:** the repository configures none. The owner's editor runs one (next bullet), and the development guide records it as a licence risk.
 - **The IDE** (found during apply): Claude Code reads the diagnostics of the VS Code window it connects to, and that window runs SonarQube for IDE.
-  - On 2026-12-23, after the agent edited a report script, diagnostics with Sonar rule keys (`javascript:S4036`, `javascript:S4624`, `javascript:S7772`) reached it. That is the use that gap 26 holds back.
+  - On 2026-12-23, after the agent edited a report script, diagnostics with Sonar rule keys reached it. That is the use that gap 26 holds back. Task 8.1 removed their list.
   - Until the owner decides, the agent does not act on those findings.
   - The pull request asks the owner to turn the analyzer off in that window or to accept the risk.
 - **The owner's earlier request:** the owner named SonarJS on 2026-12-22. Version 1.2.0, which the owner asked to apply on 2026-12-23, holds it back until the owner decides gap 26, so the question is asked again.
