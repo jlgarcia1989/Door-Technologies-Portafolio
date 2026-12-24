@@ -1,39 +1,19 @@
 'use strict';
-// Tooling tests of the provider test double (design D3 of ci-pipeline). Each request is
-// sent the way axios sends a call through an http:// proxy: a plain request whose target
-// is the absolute URL.
+// Tooling tests of the provider test double (design D3 of ci-pipeline). Each call is sent the
+// way a client sends it through an http:// proxy: in a CONNECT tunnel, with TLS.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { X509Certificate } = require('node:crypto');
+const { once } = require('node:events');
+const fs = require('node:fs');
 const http = require('node:http');
 const net = require('node:net');
 const { startProviderDouble } = require('./provider-double.cjs');
+const { openTunnel, sendThroughProxy } = require('./tunnel-client.cjs');
 
 const AIRTABLE_TABLE_URL = 'https://api.airtable.com/v0/canary_base/Projects';
 const EMAILJS_SEND_URL = 'https://api.emailjs.com/api/v1.0/email/send';
-
-/**
- * Sends one request to the double, as axios does through an http:// proxy.
- * @param {{ url: string }} double
- * @param {{ method?: string, target: string, headers?: Record<string, string>, body?: string | Buffer }} request
- * @returns {Promise<{ status: number | undefined, headers: http.IncomingHttpHeaders, body: Buffer }>}
- */
-function sendThroughProxy(double, { method = 'GET', target, headers = {}, body }) {
-  const { port } = new URL(double.url);
-  return new Promise((resolve, reject) => {
-    const request = http.request(
-      { host: '127.0.0.1', port, method, path: target, headers, agent: false },
-      (response) => {
-        const chunks = [];
-        response.on('data', (chunk) => chunks.push(chunk));
-        response.on('end', () => resolve({ status: response.statusCode, headers: response.headers, body: Buffer.concat(chunks) }));
-        response.on('error', reject);
-      },
-    );
-    request.on('error', reject);
-    request.end(body);
-  });
-}
 
 /**
  * Runs a test body with a new double, and always closes it.
@@ -49,9 +29,27 @@ async function withDouble(body) {
   }
 }
 
+/**
+ * Opens a connection that is in the middle of a request, whose headers the double has already read.
+ * @param {string} url the double's address
+ * @returns {Promise<net.Socket>}
+ */
+async function startRequest(url) {
+  const socket = net.connect(Number(new URL(url).port), '127.0.0.1');
+  socket.write('POST / HTTP/1.1\r\nHost: localhost\r\nExpect: 100-continue\r\nContent-Length: 10\r\n\r\n');
+  await once(socket, 'data');
+  return socket;
+}
+
 test('the double listens only on 127.0.0.1, on a port the system chose', () =>
   withDouble(async (double) => {
     assert.match(double.url, /^http:\/\/127\.0\.0\.1:[1-9]\d*$/);
+  }));
+
+test('the certificate of the double names the hosts whose tunnels it accepts', () =>
+  withDouble(async (double) => {
+    const { subjectAltName } = new X509Certificate(fs.readFileSync(double.certificateFile));
+    assert.equal(subjectAltName, 'DNS:api.airtable.com, DNS:api.emailjs.com, DNS:positive-control.invalid');
   }));
 
 test('the double answers a call to the Airtable API with what the test set, and records it', () =>
@@ -106,15 +104,14 @@ test('the double refuses and records every request that is not a provider call',
     double.answer('airtable', { status: 200, body: {} });
     double.answer('emailjs', { status: 200, body: 'OK' });
     const targets = [
-      ['https://example.com/v0/x', 'not a provider endpoint'],
       ['https://api.airtable.com/v1/x', 'not a provider endpoint'],
-      ['http://api.airtable.com/v0/x', 'not a provider endpoint'],
-      ['https://api.airtable.com:8443/v0/x', 'not a provider endpoint'],
-      ['https://user@api.airtable.com/v0/x', 'not a provider endpoint'],
-      ['https://api.airtable.com.example.com/v0/x', 'not a provider endpoint'],
+      ['https://api.airtable.com/api/v1.0/email/send', 'not a provider endpoint'],
+      ['https://api.emailjs.com/v0/x', 'not a provider endpoint'],
       ['https://api.emailjs.com/api/v1.0/email/send-form', 'not a provider endpoint'],
       ['https://api.emailjs.com/api/v1.0/email/send?x=1', 'not a provider endpoint'],
-      ['/v0/canary_base/Projects', 'no absolute URL'],
+      ['https://positive-control.invalid/', 'not a provider endpoint'],
+      ['http://api.airtable.com/v0/x', 'not in a tunnel'],
+      ['/v0/canary_base/Projects', 'not in a tunnel'],
     ];
     for (const [target] of targets) {
       const response = await sendThroughProxy(double, { method: 'POST', target, body: '{}' });
@@ -127,10 +124,40 @@ test('the double refuses and records every request that is not a provider call',
     assert.deepEqual(double.calls, []);
   }));
 
-test('the double refuses and records a CONNECT tunnel', () =>
+test('the double refuses and records a tunnel to any other host', () =>
   withDouble(async (double) => {
-    await assert.rejects(sendThroughProxy(double, { method: 'CONNECT', target: 'api.airtable.com:443' }));
-    assert.deepEqual(double.refused, [{ reason: 'connect tunnel', method: 'CONNECT', target: 'api.airtable.com:443' }]);
+    for (const target of ['https://example.com/v0/x', 'https://api.airtable.com:8443/v0/x', 'https://api.airtable.com.example.com/v0/x']) {
+      await assert.rejects(sendThroughProxy(double, { target }), /answered 502/, target);
+    }
+    assert.deepEqual(
+      double.refused,
+      ['example.com:443', 'api.airtable.com:8443', 'api.airtable.com.example.com:443'].map((target) => ({ reason: 'tunnel to another host', method: 'CONNECT', target })),
+    );
+    assert.deepEqual(double.calls, []);
+  }));
+
+test('the double refuses a call that is not encrypted, as axios 1.15.2 sent it', () =>
+  withDouble(async (double) => {
+    double.answer('airtable', { status: 200, body: {} });
+    const { port } = new URL(double.url);
+    const status = await new Promise((resolve, reject) => {
+      const request = http.get({ host: '127.0.0.1', port, path: AIRTABLE_TABLE_URL, agent: false }, (response) => {
+        response.resume();
+        resolve(response.statusCode);
+      });
+      request.on('error', reject);
+    });
+    assert.equal(status, 502);
+    assert.deepEqual(double.refused, [{ reason: 'not in a tunnel', method: 'GET', target: AIRTABLE_TABLE_URL }]);
+    assert.deepEqual(double.calls, []);
+  }));
+
+test('the double refuses a call whose Host header names another host than its tunnel', () =>
+  withDouble(async (double) => {
+    double.answer('airtable', { status: 200, body: {} });
+    const response = await sendThroughProxy(double, { target: AIRTABLE_TABLE_URL, headers: { host: 'api.emailjs.com' } });
+    assert.equal(response.status, 502);
+    assert.deepEqual(double.refused, [{ reason: 'another Host header', method: 'GET', target: AIRTABLE_TABLE_URL }]);
     assert.deepEqual(double.calls, []);
   }));
 
@@ -155,6 +182,14 @@ test('the double refuses and records a malformed request', () =>
     });
     assert.deepEqual(double.refused, [{ reason: 'malformed request', method: '', target: '' }]);
     assert.deepEqual(double.calls, []);
+  }));
+
+test('a client that resets its connection in the middle of a request leaves no record', () =>
+  withDouble(async (double) => {
+    const socket = await startRequest(double.url);
+    socket.resetAndDestroy();
+    await sendThroughProxy(double, { target: '/later' });
+    assert.deepEqual(double.refused.map(({ target }) => target), ['/later']);
   }));
 
 test('a provider call with no answer set is recorded and refused', () =>
@@ -216,6 +251,18 @@ test('an answer must name a provider, a status from 200 to 599, and a text or JS
       assert.throws(() => double.answer('airtable', { status: 200, body }), /body/, String(body));
     }
   }));
+
+test('a double closes while clients hold a tunnel and a request, and its certificate goes with it', { timeout: 20000 }, async () => {
+  const double = await startProviderDouble();
+  const { status, socket } = await openTunnel(double.url, 'api.airtable.com:443');
+  assert.equal(status, 200);
+  const held = [socket, await startRequest(double.url)];
+  const ends = held.map((connection) => new Promise((resolve) => connection.on('error', () => {}).once('close', resolve).resume()));
+  assert.equal(fs.existsSync(double.certificateFile), true);
+  await double.close();
+  await Promise.all(ends);
+  assert.equal(fs.existsSync(double.certificateFile), false);
+});
 
 test('a closed double accepts no connection', async () => {
   const double = await startProviderDouble();

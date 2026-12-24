@@ -822,6 +822,131 @@ The command ran on a copy of the repository's documents, with one change at a ti
 - The folder of `cleanup-unused-files`, with the frozen copy of its link check, is unchanged.
 - No diagnostic of SonarQube for IDE arrived.
 
+## 9. Runtime upgrades
+
+### 9.1: the six runtime packages, and the double that the new axios needs
+
+Done on 2026-12-24, on top of 8.2 (`1d6a8d3`). The plan did not fit what the packages do, so the design, the proposal, the tasks and a new specification, `provider-failures`, changed first.
+
+#### The upgrade
+
+npm 11.21.3 wrote the lockfile (`npm update --package-lock-only --ignore-scripts --min-release-age=5`, with the six names), and `npm ci --ignore-scripts` installed it. `package.json` now asks for `axios` `^1.22.0`, where it asked for `^1.6.0`.
+
+| Package | Before | After | Why |
+|---|---|---|---|
+| `axios` | 1.15.2 | 1.22.0 | named |
+| `body-parser` | 2.2.2 | 2.4.0 | named |
+| `follow-redirects` | 1.16.0 | 1.16.3 | named |
+| `form-data` | 4.0.5 | 4.0.7 | named |
+| `proxy-addr` | 2.0.7 | 2.0.8 | named |
+| `qs` | 6.15.1 | 6.17.2 | named |
+| `content-type` | 1.0.5 | 1.0.5 and 2.1.0 | `body-parser` 2.4.0 |
+| `iconv-lite` | 0.6.3 and 0.7.2 | also 0.7.3 | `body-parser` 2.4.0 |
+| `type-is` | 2.0.1 | 2.1.0 | `body-parser` 2.4.0 |
+| `hasown` | 2.0.3 | 2.0.4 | `form-data` 4.0.7 |
+| `side-channel` | 1.1.0 | 1.1.1 | `qs` 6.17.2 |
+| `object-inspect` | 1.13.4 | 1.14.0 | `side-channel` 1.1.1 |
+| `proxy-from-env` | 1.1.0 and 2.1.0 | 1.1.0 | nothing asks for 2.1.0 any more |
+
+| Check | Before | After |
+|---|---|---|
+| The lockfile check of 8.1, with the six names |  | Passes: 241 -> 218 entries, 208 -> 209 versions |
+| `npm ls --package-lock-only`, with and without `--omit=dev` | Exit code 0 | Exit code 0 |
+| `npm audit --omit=dev` | Exit code 1, with advisories on the six packages | Exit code 0, 0 vulnerabilities |
+| The audit gate | Fails on the six packages, and on the 23 entries that wait for the owner | Fails only on the 23 entries |
+| `npm audit signatures` |  | 218 packages with a verified signature, 16 with an attestation |
+
+- `agent-base` 6.0.2 and `https-proxy-agent` 5.0.1, which only development had, now reach the runtime under `axios`. The runtime has 82 versions of packages.
+- No new version asks for a Node.js later than 18, which `express` 5.2.1 already asks for. The comparison with production's own version is now part of task 18.2, because the owner has not stated that version yet (task 0.4, question 1).
+- The new versions have the MIT licence, and `qs` has BSD-3-Clause, as before. None has an install script, and none is deprecated.
+
+#### What the plan had wrong, now in the artifacts
+
+- **The double.** axios 1.15.2 sent an `https://` call to a proxy in the clear, and the double read it. Every fixed version opens a tunnel and starts TLS inside. So the double ends that TLS, with a certificate that it makes for the run (design D3).
+- **The environment of the server.** With `NODE_USE_ENV_PROXY=1`, Node.js opens the tunnels, and axios runs the code that it runs in production.
+- **A failed call that answered 200.** The comparison below found it. The new axios keeps the status of an answer whose body broke, and the server passes that status on. Task 9.2 corrects the server. Both tasks are in this pull request, so the wrong answer never reaches `main`.
+
+#### The harness, test-first
+
+| Part | Module in `test/support/` | Tests |
+|---|---|---|
+| The certificate of the double | `test-certificate.cjs` | 9 |
+| The tunnels, and the end of their TLS | `tls-tunnels.cjs` | 7 |
+| The double | `provider-double.cjs` | 20 |
+| The client that the tests of these modules use | `tunnel-client.cjs` | 1, and those of the other modules |
+| The environment of the server | `server-environment.cjs` | 16 |
+| The positive control | `positive-control.cjs` and its client | 12 |
+| The server | `server-process.cjs` | 15 |
+| The site of a test | `site-under-test.cjs` | 10 |
+
+- **Red:** with the new packages and the old harness, 16 of the 1,012 tests failed: those whose server or control sends a call. Before their code, 12 of the 13 first tests of the new modules failed, and so did 56 of the 71 of the changed ones.
+- **Green:** all of them pass. Each case that the checks below added was seen red first, or kills a mutant that lived.
+
+#### Two defects of the new harness, found by the checks
+
+- **A false record under load.** One mutant lived in one run and died in the next. The client of the harness's own tests gave its connection to the request before the TLS handshake was over. If the double had already answered, Node.js found something to read on the connection, and gave the request up. The double then recorded a tunnel without TLS.
+  - The cause was reproduced with the client stopped for 50 ms at that point: 10 of 10 requests failed. With the stop after the handshake, none of 10 failed, and none did through Node.js's own agent or through axios. So the server under test was never affected.
+  - The client now waits for the handshake. Of 600 requests under load, ten at a time, 59 failed before the change and 0 after it. A test stops the client at that point, and was seen red.
+- **A control that passed without a tunnel.** The positive control compared only the addresses that the double recorded, so an axios that sent the `https://` request in the clear would have passed. It now compares the reasons too. A test with such an axios was seen red.
+
+#### The server before and after
+
+A script sent the same 3,372 requests to the server with the old packages and with the new ones. Each provider call went straight to a TLS double, with no proxy, as in production, and any other connection was refused. The script compared the status, the headers and the body of each response, what the double got, and what the server wrote to its log. It left out the `User-Agent` of axios, which names its version, and the stack lines of Express's error pages. Each server ran once with `NODE_ENV=production` and once without it, and the results of both are the same.
+
+- **Control:** two runs with the old packages gave 3,372 equal answers out of 3,372, in each mode.
+- **Old against new:** 3,221 equal, and 151 different, each with a known reason:
+
+| Requests | Before | After | Reason |
+|---|---|---|---|
+| 56 | 500, with an error text | **200, with the same error text** | The provider answered 200 and its body broke, or could not be read. axios now keeps the status of such an answer. **Task 9.2 corrects it** |
+| 8 | 200, with the broken bytes as a text | **200, with an error text** | The same, with a body in zstd, which axios did not read before. **Task 9.2 corrects it** |
+| 20 | 500, with an error text | The provider's status, with the same text | The same, when the provider answered with an error status |
+| 40 | The compressed bytes, as a text | The content | A provider answers in zstd, which the server never asks for. axios now reads it |
+| 9 | 415 | What the same body gets without compression: 200, 400 or 413 | A client sends a body in zstd. `body-parser` now reads it, and its size limit still holds |
+| 13 | 200, and the provider got no body | 200, and the provider gets the body | The client's `Content-Type` has a malformed parameter, such as `application/json;` |
+| 3 | 400 for a repeated `charset`, and 200 without the body for `charset=utf 8` and `;application/json` | 200, 415 and 500 | The same, for these three types |
+| 2 | A warning of Node.js in the log, about too many listeners | No warning | axios no longer adds them |
+
+The pages of the site send `application/json`, and no compressed body, so only the first and the third row can reach a visitor. The third changes no page: both statuses are errors, and the pages only look at that.
+
+#### The mutations
+
+- Harness: 127 of 127 mutants of the eight modules are killed. The first run left 12 of 125 alive. The cases that were missing are tests now, three pieces of code that did nothing are gone, and one mutant had lived because of the false record. The script is not kept.
+- `server.js`: each of the 25 mutations of task 5.4 still makes its scenarios fail with the new packages. So do 36 of the 37 of the harness. The other one changed a line that section 6 replaced, so it was left out.
+
+#### The tests reach nothing outside
+
+The 178 tests of `test/` ran with every connection to another machine refused, in the test processes, in the servers and in the positive control. They made 176 connections to this machine and tried none to another. The control, a call without a proxy, tried one.
+
+#### Repeated runs
+
+The seven test files that open tunnels passed 24 of 24 times, two runs at a time. An earlier try, with five runs at a time, overloaded the machine, and 27 of its 40 runs failed. Each failure that it printed was a server that took more than the limit of 4 seconds to start. Task 11.6 measures the start in CI.
+
+#### Limits
+
+- Production's version of Node.js is unknown, and everything here ran on 26.15.1. The suites run on production's version before the merge (task 18.2).
+- The tests reach the providers through a tunnel, and production does not. The comparison covers the direct path, but it is not part of the suites.
+- `HARNESS_REPO_ROOT` works only with a repository whose axios opens tunnels. With axios 1.15.2, the positive control stopped the six tests, as design D3 says.
+
+#### Measurement
+
+| Project | Lines | Branches |
+|---|---|---|
+| `landing` | 58.36 % (178 of 305) | 88.88 % (40 of 45) |
+| `tooling` | 99.31 % (3745 of 3771) | 98.37 % (1879 of 1910) |
+
+- Compared with `origin/feat/adopt-standard-1-3-1`, the tooling's changed lines and branches reach the same figures, over the minimums of 90 % and 80 %. No measured line of the app changed, and no unmeasured code did.
+- The check still fails only on the missing `coverage-floors.json` (task 11.6).
+
+#### Checks before the commit
+
+- `npm test`: 1,037 tests, 1,037 passed, 0 failed, 0 cancelled, 0 skipped. There were 1,012 after 8.2.
+- The trace check covers 2 of 3 requirements and 6 of 10 scenarios: the four of `provider-failures` get their tests in task 9.2. It also fails on the missing `trace-floors.json`.
+- The link check passes: 78 documents, 169 links to the repository, 42 of them to a heading or an id.
+- The 24 changed or new files, this report included, have LF line endings only, one final newline, no byte-order mark, no tab, no trailing space, no provider id and no prefixed rule key. Each script parses, and `git check-ignore --no-index` matches none of them.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
+- No diagnostic of SonarQube for IDE arrived.
+
 ## 11. Workflow and repository files
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.

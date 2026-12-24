@@ -26,8 +26,12 @@ const app = express();
 app.get('/leak', (request, response) => {
   response.set('x-base', process.env.AIRTABLE_BASE_ID).send('the key is ' + process.env.EMAILJS_PUBLIC_KEY);
 });
-app.get('/elsewhere', (request, response) => {
-  axios.get('https://example.com/' + process.env.AIRTABLE_BASE_ID).catch(() => response.send('refused'));
+app.get('/elsewhere', async (request, response) => {
+  const outcomes = [];
+  for (const url of ['https://api.airtable.com/' + process.env.AIRTABLE_BASE_ID, 'https://example.com/']) {
+    outcomes.push(await axios.get(url).then(() => 'answered', () => 'refused'));
+  }
+  response.send(outcomes.join());
 });
 app.get('/variables', (request, response) => {
   response.json(Object.keys(process.env));
@@ -107,7 +111,7 @@ test('a request that the double refuses fails the test, and no message holds a c
   t.after(() => end().catch(() => {}));
   const site = await startSite(context, FAKE_SITE);
   assert.deepEqual(Object.keys(site.double), ['answer', 'refuseProviderCalls', 'calls'], 'a test cannot clear the record');
-  assert.equal(String((await site.send('/elsewhere')).body), 'refused');
+  assert.equal(String((await site.send('/elsewhere')).body), 'refused,refused');
   const { AIRTABLE_BASE_ID } = site.canaries;
   await site.send(`/leak?a=${AIRTABLE_BASE_ID}&b=${AIRTABLE_BASE_ID}`);
   await assert.rejects(end(), {
@@ -116,7 +120,8 @@ test('a request that the double refuses fails the test, and no message holds a c
       'GET /leak?a=<AIRTABLE_BASE_ID>&b=<AIRTABLE_BASE_ID>: AIRTABLE_BASE_ID in header x-base',
       'GET /leak?a=<AIRTABLE_BASE_ID>&b=<AIRTABLE_BASE_ID>: EMAILJS_PUBLIC_KEY in body',
       'the double refused a request:',
-      'GET https://example.com/<AIRTABLE_BASE_ID>: not a provider endpoint',
+      'GET https://api.airtable.com/<AIRTABLE_BASE_ID>: not a provider endpoint',
+      'CONNECT example.com:443: tunnel to another host',
     ].join('\n'),
   });
   await assertNothingListens();

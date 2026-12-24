@@ -5,17 +5,27 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { startProviderDouble } = require('./provider-double.cjs');
 const { runPositiveControl } = require('./positive-control.cjs');
+const { sendThroughProxy } = require('./tunnel-client.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const SILENT_AXIOS = "'use strict';\nmodule.exports = { async get() {} };\n";
+/** It sends an https:// URL to the proxy in the clear, as axios 1.15.2 did. */
+const PLAIN_AXIOS = `'use strict';
+const http = require('node:http');
+const { hostname, port } = new URL(process.env.HTTP_PROXY);
+module.exports = {
+  get: (url) => new Promise((resolve) => {
+    http.get({ host: hostname, port, path: url, agent: false }, (response) => response.resume().once('end', resolve));
+  }),
+};
+`;
 
 /**
- * The source of a stub axios that sends each request through the proxy with node:http.
+ * The source of a stub axios that sends each request through the proxy with the client of these tests.
  * @param {{ extraTargets?: string[], otherHost?: boolean, exitCode?: number }} [options]
  *   extraTargets: requests added after the first; otherHost: send to another host;
  *   exitCode: the exit code set after the second request
@@ -23,16 +33,8 @@ const SILENT_AXIOS = "'use strict';\nmodule.exports = { async get() {} };\n";
  */
 function proxiedAxiosSource({ extraTargets = [], otherHost = false, exitCode = 0 } = {}) {
   return `'use strict';
-const http = require('node:http');
-const proxy = new URL(process.env.HTTP_PROXY);
-const send = (target) => new Promise((resolve) => {
-  const request = http.request({ host: proxy.hostname, port: proxy.port, path: target, agent: false }, (response) => {
-    response.resume();
-    response.on('end', resolve);
-  });
-  request.on('error', resolve);
-  request.end();
-});
+const { sendThroughProxy } = require(${JSON.stringify(path.join(__dirname, 'tunnel-client.cjs'))});
+const send = (target) => sendThroughProxy({ url: process.env.HTTP_PROXY }, { target }).catch(() => {});
 let extras = ${JSON.stringify(extraTargets)};
 let sent = 0;
 module.exports = {
@@ -69,24 +71,6 @@ function makeFakeRepository(axiosSource) {
 }
 
 /**
- * Sends one request to the double from the test process and waits for its end.
- * @param {{ url: string }} double
- * @param {string} target
- * @returns {Promise<void>}
- */
-function sendToDouble(double, target) {
-  const { port } = new URL(double.url);
-  return new Promise((resolve) => {
-    const request = http.request({ host: '127.0.0.1', port, path: target, agent: false }, (response) => {
-      response.resume();
-      response.on('end', resolve);
-    });
-    request.on('error', () => resolve());
-    request.end();
-  });
-}
-
-/**
  * Runs a test body with a new double and, when given, a fake repository; removes both.
  * @param {string | undefined | null} axiosSource null for the repository itself
  * @param {(double: Awaited<ReturnType<typeof startProviderDouble>>, repoRoot: string) => Promise<void>} body
@@ -118,9 +102,26 @@ test('a client that sends exactly the two requests through the proxy passes the 
     assert.deepEqual(double.refused, []);
   }));
 
+test('the control fails when the client cannot trust the certificate of the double', () =>
+  withDouble(null, async (double, repoRoot) => {
+    const other = await startProviderDouble();
+    try {
+      const distrusted = Object.create(double, { certificateFile: { value: other.certificateFile } });
+      await assert.rejects(runPositiveControl({ double: distrusted, repoRoot }), /0 provider calls and 1 other requests/);
+      assert.deepEqual(double.refused.map(({ target }) => target), ['http://positive-control.invalid/']);
+    } finally {
+      await other.close();
+    }
+  }));
+
 test('the control fails when the requests do not reach the double', () =>
   withDouble(SILENT_AXIOS, async (double, repoRoot) => {
     await assert.rejects(runPositiveControl({ double, repoRoot }), /positive control failed/);
+  }));
+
+test('the control fails when the https:// request does not come through a tunnel', () =>
+  withDouble(PLAIN_AXIOS, async (double, repoRoot) => {
+    await assert.rejects(runPositiveControl({ double, repoRoot }), /0 provider calls and 2 other requests/);
   }));
 
 test('the control fails when the double records more than the two requests', () =>
@@ -151,11 +152,11 @@ test('the control fails when its client ends with an error, even after both requ
 
 test('the control needs a double with no records', () =>
   withDouble(null, async (double, repoRoot) => {
-    await sendToDouble(double, '/earlier');
+    await sendThroughProxy(double, { target: '/earlier' });
     await assert.rejects(runPositiveControl({ double, repoRoot }), /no records/);
     double.reset();
     double.answer('airtable', { status: 200, body: {} });
-    await sendToDouble(double, 'https://api.airtable.com/v0/base/table');
+    await sendThroughProxy(double, { target: 'https://api.airtable.com/v0/base/table' });
     assert.deepEqual(double.refused, []);
     await assert.rejects(runPositiveControl({ double, repoRoot }), /no records/);
   }));

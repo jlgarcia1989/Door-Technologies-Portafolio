@@ -9,13 +9,25 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { makeCanaries } = require('./canaries.cjs');
+const { makeFolder } = require('./fixture-repository.cjs');
 const { startProviderDouble } = require('./provider-double.cjs');
 const { createRequester } = require('./request-helper.cjs');
 const { PRELOAD, startServer } = require('./server-process.cjs');
+const { makeTestCertificate } = require('./test-certificate.cjs');
 const { withEnvironment } = require('./with-environment.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const UNUSED_PROXY = 'http://127.0.0.1:9';
+/**
+ * Where no double listens: these servers call no provider. Its certificate is a real one, because
+ * Node.js prints a warning about a certificate file that it cannot read.
+ */
+const UNUSED_DOUBLE = Object.freeze({
+  url: 'http://127.0.0.1:9',
+  certificateFile: path.join(
+    makeFolder(test, { 'certificate.pem': makeTestCertificate(['unused.invalid']).certificate }, 'unused-double-'),
+    'certificate.pem',
+  ),
+});
 const EXPRESS = path.join(REPO_ROOT, 'node_modules', 'express');
 const LIMITS = { timeout: 60000 };
 
@@ -59,7 +71,7 @@ async function expectFailedStart(start, message) {
 test('the server reports its port over IPC, serves the site, and stops cleanly on a stop message', LIMITS, async () => {
   const double = await startProviderDouble();
   try {
-    const server = await startServer({ repoRoot: REPO_ROOT, proxyUrl: double.url, providerVariables: makeCanaries() });
+    const server = await startServer({ repoRoot: REPO_ROOT, double, providerVariables: makeCanaries() });
     try {
       assert.match(server.origin, /^http:\/\/127\.0\.0\.1:[1-9]\d*$/);
       assert.equal(fs.existsSync(server.workFolder), true);
@@ -79,13 +91,13 @@ test('the server reports its port over IPC, serves the site, and stops cleanly o
 });
 
 test('the server stops cleanly when the harness disconnects, as when a test process dies', LIMITS, async () => {
-  const server = await startServer({ repoRoot: REPO_ROOT, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() });
+  const server = await startServer({ repoRoot: REPO_ROOT, double: UNUSED_DOUBLE, providerVariables: makeCanaries() });
   await server.stopByDisconnect();
   assert.equal(fs.existsSync(server.workFolder), false);
 });
 
 test('stopping twice waits for the same stop', LIMITS, async () => {
-  const server = await startServer({ repoRoot: REPO_ROOT, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() });
+  const server = await startServer({ repoRoot: REPO_ROOT, double: UNUSED_DOUBLE, providerVariables: makeCanaries() });
   await Promise.all([server.stop(), server.stop(), server.stopByDisconnect()]);
   assert.equal(fs.existsSync(server.workFolder), false);
 });
@@ -95,7 +107,7 @@ test('the server writes its coverage on a clean stop, in the folder where the ru
   try {
     // Node.js gives NODE_V8_COVERAGE to every child process, so the harness adds nothing.
     const server = await withEnvironment({ NODE_V8_COVERAGE: folder }, () =>
-      startServer({ repoRoot: REPO_ROOT, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() }));
+      startServer({ repoRoot: REPO_ROOT, double: UNUSED_DOUBLE, providerVariables: makeCanaries() }));
     await server.stop();
     const scripts = fs
       .readdirSync(folder)
@@ -110,7 +122,7 @@ test('the server writes its coverage on a clean stop, in the folder where the ru
 
 test('the server reports the names of the environment the harness built', LIMITS, async () => {
   const providerVariables = makeCanaries();
-  const server = await startServer({ repoRoot: REPO_ROOT, proxyUrl: UNUSED_PROXY, providerVariables });
+  const server = await startServer({ repoRoot: REPO_ROOT, double: UNUSED_DOUBLE, providerVariables });
   try {
     for (const name of ['PATH', 'PORT', 'HTTP_PROXY', 'HTTPS_PROXY', ...Object.keys(providerVariables)]) {
       assert.ok(server.environmentNames.includes(name), name);
@@ -125,7 +137,7 @@ test('an unexpected environment name stops the server and fails the start', LIMI
     `process.env.UNEXPECTED_NAME = 'x';\nrequire(${JSON.stringify(EXPRESS)})().listen(process.env.PORT);\n`,
     async (repoRoot) => {
       await expectFailedStart(
-        startServer({ repoRoot, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() }),
+        startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries() }),
         /unexpected variable UNEXPECTED_NAME/,
       );
     },
@@ -134,7 +146,7 @@ test('an unexpected environment name stops the server and fails the start', LIMI
 test('a server that exits before it reports its port fails the start with its exit code', LIMITS, () =>
   withFakeRepository('process.exitCode = 3;\n', async (repoRoot) => {
     await expectFailedStart(
-      startServer({ repoRoot, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() }),
+      startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries() }),
       /exited before it reported its port, with 3/,
     );
   }));
@@ -143,7 +155,7 @@ test('a server that never reports its port fails the start at the limit, and is 
   withFakeRepository('setInterval(() => {}, 1000);\n', async (repoRoot) => {
     const startedAt = Date.now();
     await expectFailedStart(
-      startServer({ repoRoot, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries(), startupLimitMs: 500 }),
+      startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries(), startupLimitMs: 500 }),
       /did not report its port within 500 ms/,
     );
     assert.ok(Date.now() - startedAt < 5000, 'the start fails at its limit, not later');
@@ -154,7 +166,7 @@ test('a first message that is not the port report fails the start', LIMITS, () =
     "process.send({ type: 'hello', port: 1234, environmentNames: [] });\nsetInterval(() => {}, 1000);\n",
     async (repoRoot) => {
       await expectFailedStart(
-        startServer({ repoRoot, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() }),
+        startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries() }),
         /not the port report/,
       );
     },
@@ -168,7 +180,7 @@ test('the server runs in its new working folder, so dotenv finds no .env', LIMIT
       fs.cpSync(path.join(REPO_ROOT, 'node_modules', 'dotenv'), path.join(repoRoot, 'node_modules', 'dotenv'), {
         recursive: true,
       });
-      const server = await startServer({ repoRoot, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() });
+      const server = await startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries() });
       try {
         assert.equal(server.environmentNames.includes('FROM_THE_REPOSITORY_ENV_FILE'), false);
         assert.notEqual(path.resolve(server.workFolder), path.resolve(repoRoot));
@@ -183,7 +195,7 @@ test('a server that breaks a precondition is never started', LIMITS, () =>
     "require('node:fs').writeFileSync(require('node:path').join(__dirname, 'started.txt'), 'yes');\nrequire('node:https');\n",
     async (repoRoot) => {
       await expectFailedStart(
-        startServer({ repoRoot, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() }),
+        startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries() }),
         /preconditions[\s\S]*network module/,
       );
       assert.equal(fs.existsSync(path.join(repoRoot, 'started.txt')), false);
@@ -193,14 +205,14 @@ test('a server that breaks a precondition is never started', LIMITS, () =>
 test('the error output of a failed start is shown only when it holds no canary value', LIMITS, async () => {
   await withFakeRepository("console.error('plain failure');\nprocess.exitCode = 4;\n", async (repoRoot) => {
     await expectFailedStart(
-      startServer({ repoRoot, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() }),
+      startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries() }),
       /with 4; its error output ends with:\nplain failure/,
     );
   });
   const providerVariables = makeCanaries(['AIRTABLE_API_KEY']);
   await withFakeRepository("console.error('key ' + process.env.AIRTABLE_API_KEY);\nprocess.exitCode = 4;\n", async (repoRoot) => {
     const failure = await expectFailedStart(
-      startServer({ repoRoot, proxyUrl: UNUSED_PROXY, providerVariables }),
+      startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables }),
       /holds a canary value, so it is not shown/,
     );
     assert.equal(failure.message.includes(providerVariables.AIRTABLE_API_KEY), false);
@@ -212,7 +224,7 @@ test('a server that ends with an error after it started fails its stop', LIMITS,
     `const server = require(${JSON.stringify(EXPRESS)})().listen(process.env.PORT);\n` +
       "server.on('listening', () => setTimeout(() => process.exit(5), 50));\n",
     async (repoRoot) => {
-      const server = await startServer({ repoRoot, proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() });
+      const server = await startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries() });
       await new Promise((resolve) => setTimeout(resolve, 300));
       await assert.rejects(server.stop(), /ended with 5/);
       assert.equal(fs.existsSync(server.workFolder), false);
@@ -225,7 +237,7 @@ test('a start needs the absolute path of a repository with a server.js', LIMITS,
   try {
     for (const repoRoot of [relativeRoot, emptyFolder, undefined]) {
       await assert.rejects(
-        startServer({ repoRoot: /** @type {any} */ (repoRoot), proxyUrl: UNUSED_PROXY, providerVariables: makeCanaries() }),
+        startServer({ repoRoot: /** @type {any} */ (repoRoot), double: UNUSED_DOUBLE, providerVariables: makeCanaries() }),
         /absolute path of a repository with a server\.js/,
         String(repoRoot),
       );

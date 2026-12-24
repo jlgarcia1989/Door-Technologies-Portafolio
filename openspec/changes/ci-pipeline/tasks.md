@@ -1,6 +1,8 @@
 # Tasks
 
-Steps from [openspec-tasks-mandatory-steps.md](../../../docs/standards/openspec-tasks-mandatory-steps.md). The product scenarios carry the keys `provider-configuration/<requirement>/<scenario>`:
+Steps from [openspec-tasks-mandatory-steps.md](../../../docs/standards/openspec-tasks-mandatory-steps.md). The product scenarios carry the keys `<capability>/<requirement>/<scenario>`.
+
+Those of `provider-configuration`:
 
 - `no-response-reveals-provider-configuration`:
   - `every-path-answers-without-the-configured-values`
@@ -10,6 +12,14 @@ Steps from [openspec-tasks-mandatory-steps.md](../../../docs/standards/openspec-
   - `reading-a-table`
   - `saving-a-record`
   - `sending-a-contact-message`
+
+Those of `provider-failures`:
+
+- `a-failed-provider-call-is-answered-as-an-error`:
+  - `reading-a-table-when-the-answer-breaks`
+  - `saving-a-record-when-the-answer-breaks`
+  - `sending-a-contact-message-when-the-answer-breaks`
+  - `a-provider-answers-with-an-error-status`
 
 The harness and the scripts have tooling tests, which prove the gates and carry no tag (design D5). Live tools go under `scripts/` with their tests; evidence goes to this change's `reports/` folder (design D9).
 
@@ -175,11 +185,18 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 ## 9. Runtime upgrades
 
-- [ ] 9.1 Upgrade the six runtime packages inside their ranges with `--min-release-age=5`, and raise the lower bound of `axios` (design D7). Every npm command passes `--ignore-scripts`. Verify:
+- [x] 9.1 Upgrade the six runtime packages inside their ranges with `--min-release-age=5`, and raise the lower bound of `axios` (design D7). Every npm command passes `--ignore-scripts`. The fixed `axios` opens a tunnel where 1.15.2 sent a plain request, so the double of 3.2 changes too, test-first: it ends the TLS of each tunnel, with a certificate that it makes (design D3). Verify:
   - the lockfile check of 8.1 passes for the six packages, and `npm ls --package-lock-only` exits with 0, with and without `--omit=dev`;
-  - the `engines.node` of every changed entry accepts the version production runs (task 0.4, question 1);
+  - the `engines.node` of every changed entry accepts each version of Node.js that `express`, which production already runs, accepts. Task 18.2 compares them with production's own version, once the owner states it (task 0.4, question 1);
   - `npm audit --omit=dev` reports nothing, and the audit gate passes, or fails only on the entries that wait for the owner's approval (task 0.4, question 6);
-  - `npm test` passes, including the outbound scenarios.
+  - the new and changed tests of the harness are seen failing first, and a mutation check of the modules that change leaves no mutation alive;
+  - `npm test` passes, including the outbound scenarios, and each mutation of `server.js` of 5.4 still makes its scenario fail;
+  - the comparison of the server before and after the upgrade (design D7) shows no difference that the report does not explain.
+- [ ] 9.2 Keep a failed provider call an error (design D7), test-first. The comparison of 9.1 found that the upgrade needs it. First the double learns to cut an answer short (design D3); then the tests of the four scenarios of `provider-failures`, tagged; then `failureStatus` in `server.js`, and the statuses in `docs/reference/api-spec.yml`. Verify:
+  - the tests of the three broken answers are red on the upgraded packages before `server.js` changes, and all four are green after;
+  - each mutation of the correction fails a test, and so does each mutation of the harness modules that this task adds or changes;
+  - the comparison of 9.1 runs again with the corrected server, and no failed provider call answers with a status under 400;
+  - the API specification says which status a failed call gets.
 
 ## 10. Job selection and verified push (test-first)
 
@@ -247,7 +264,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 ## 15. Endpoint verification (Step N+2)
 
-- [ ] 15.1 This change changes no endpoint. The HTTP suite of section 5 is the endpoint check: it starts the local server through the harness and requests every branch of every route. Verify: the verification report holds the request table of 5.5.
+- [ ] 15.1 This change adds no endpoint, and changes one answer of the existing ones: the status of a failed provider call (9.2). The HTTP suites of 5 and 9.2 are the endpoint check: they start the local server through the harness and request every branch of every route. Verify: the verification report holds the request tables of 5.5 and 9.2.
 
 ## 16. UI verification (Step N+3)
 
@@ -282,7 +299,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 ## 18. Archive readiness (Step N+5)
 
 - [ ] 18.1 The owner's answers to 0.4 are recorded in the pull request, in the development guide and, for the Node.js version and the settings, in `docs/infra/README.md`. With the answer to question 7, the manifest's `approval`, its `rule` and its two new exceptions record the owner's approval. Verify: the records match; the audit baseline holds the owner's approval; `approval.reference` in `project-structure.json` names this pull request.
-- [ ] 18.2 With the answer to question 1, add `.nvmrc` with the version production runs. Every setup step reads it with `node-version-file: .nvmrc`, and the inline pin goes (design D10). If that version is not 26.15.1, the suites and the coverage probes run on it first. Verify: `.nvmrc` holds exactly the stated version; the workflow sets no `node-version:`; `ci-required` is green on the commit that adds it; the development guide's gap table has no `.nvmrc` row.
+- [ ] 18.2 With the answer to question 1, add `.nvmrc` with the version production runs. Every setup step reads it with `node-version-file: .nvmrc`, and the inline pin goes (design D10). If that version is not 26.15.1, the suites and the coverage probes run on it first. Verify: `.nvmrc` holds exactly the stated version, which the `engines.node` of every runtime entry of `package-lock.json` accepts; the workflow sets no `node-version:`; `ci-required` is green on the commit that adds it; the development guide's gap table has no `.nvmrc` row.
 - [ ] 18.3 Stacked branch (design, Migration Plan): until it is retargeted to `main`, before #5 merges, this pull request targets `feat/adopt-standard-1-3-1`; while #5 is open, each new commit of its branch comes here with a plain merge. The agent retargets it through the API when the owner asks, or the owner does it in GitHub (constitution 6.5). After #5's squash merge, the branch takes `main` through the guarded merge of the development guide, never a rebase or a force push. Verify:
   - before #5 merges, this pull request's base, read back through the API, is `main`;
   - the preconditions, guards A, B and C, and both patch-id checks hold before a normal push;

@@ -109,7 +109,7 @@ async function startSite(t, options = {}) {
   const double = await startProviderDouble();
   let server;
   try {
-    server = await startServer({ repoRoot, proxyUrl: double.url, providerVariables: canaries });
+    server = await startServer({ repoRoot, double, providerVariables: canaries });
   } catch (error) {
     await double.close();
     throw error;

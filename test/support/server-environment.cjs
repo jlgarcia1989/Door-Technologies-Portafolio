@@ -4,6 +4,7 @@
 // process can reach the server. The server's preload reports the names it got, never the
 // values, and checkEnvironmentNames compares them with the built ones.
 
+const path = require('node:path');
 const { assertProviderVariables } = require('./canaries.cjs');
 
 /**
@@ -27,7 +28,8 @@ const HIGHEST_PORT = 65535;
 
 /**
  * @typedef {object} ServerEnvironmentOptions
- * @property {string} proxyUrl the test double's address, http://127.0.0.1:<port>
+ * @property {Pick<import('./provider-double.cjs').ProviderDouble, 'url' | 'certificateFile'>} double the test double, to
+ *   which the server sends its provider calls
  * @property {Record<string, string>} providerVariables canary values of provider variables
  * @property {Record<string, string | undefined>} [parentEnvironment] where PATH and SystemRoot come from
  * @property {string} [platform] the platform the server runs on
@@ -58,14 +60,17 @@ function readParentVariable(environment, name, platform) {
  * @returns {Record<string, string>}
  */
 function buildServerEnvironment({
-  proxyUrl,
+  double: { url, certificateFile },
   providerVariables,
   parentEnvironment = process.env,
   platform = process.platform,
 }) {
-  const proxy = typeof proxyUrl === 'string' ? LOOPBACK_PROXY.exec(proxyUrl) : null;
+  const proxy = typeof url === 'string' ? LOOPBACK_PROXY.exec(url) : null;
   if (proxy === null || Number(proxy[1]) > HIGHEST_PORT) {
     throw new Error('the proxy must be the test double, at http://127.0.0.1:<port>');
+  }
+  if (typeof certificateFile !== 'string' || !path.isAbsolute(certificateFile)) {
+    throw new Error('the certificate of the test double must be the absolute path of a file');
   }
   assertProviderVariables(providerVariables);
   /** @type {Record<string, string>} */
@@ -74,8 +79,11 @@ function buildServerEnvironment({
     environment.SystemRoot = readParentVariable(parentEnvironment, 'SystemRoot', platform);
   }
   environment.PORT = '0';
-  environment.HTTP_PROXY = proxyUrl;
-  environment.HTTPS_PROXY = proxyUrl;
+  environment.HTTP_PROXY = url;
+  environment.HTTPS_PROXY = url;
+  // Node.js itself then opens the tunnels, so axios runs the same code as without a proxy.
+  environment.NODE_USE_ENV_PROXY = '1';
+  environment.NODE_EXTRA_CA_CERTS = certificateFile;
   return { ...environment, ...providerVariables };
 }
 

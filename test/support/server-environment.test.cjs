@@ -11,6 +11,7 @@ const { makeCanaries } = require('./canaries.cjs');
 const { buildServerEnvironment, checkEnvironmentNames } = require('./server-environment.cjs');
 
 const PROXY_URL = 'http://127.0.0.1:45678';
+const DOUBLE = Object.freeze({ url: PROXY_URL, certificateFile: path.join(os.tmpdir(), 'double', 'certificate.pem') });
 const LINUX_PARENT = Object.freeze({ PATH: '/usr/bin:/bin', HOME: '/home/runner' });
 const WINDOWS_PARENT = Object.freeze({ Path: 'C:\\Windows\\system32', SYSTEMROOT: 'C:\\Windows' });
 const LIBUV_WINDOWS_VARIABLES = [
@@ -23,7 +24,7 @@ const LIBUV_WINDOWS_VARIABLES = [
  */
 function options(overrides = {}) {
   return {
-    proxyUrl: PROXY_URL,
+    double: DOUBLE,
     providerVariables: makeCanaries(),
     parentEnvironment: LINUX_PARENT,
     platform: 'linux',
@@ -31,17 +32,19 @@ function options(overrides = {}) {
   };
 }
 
-test('the server environment holds only PATH, PORT, the proxy variables and the provider variables', () => {
+test('the server environment holds only PATH, PORT, what leads to the double, and the provider variables', () => {
   const providerVariables = makeCanaries();
   const environment = buildServerEnvironment(options({ providerVariables }));
   assert.deepEqual(
     Object.keys(environment).sort(),
-    [...Object.keys(providerVariables), 'HTTPS_PROXY', 'HTTP_PROXY', 'PATH', 'PORT'].sort(),
+    [...Object.keys(providerVariables), 'HTTPS_PROXY', 'HTTP_PROXY', 'NODE_EXTRA_CA_CERTS', 'NODE_USE_ENV_PROXY', 'PATH', 'PORT'].sort(),
   );
   assert.equal(environment.PATH, LINUX_PARENT.PATH);
   assert.equal(environment.PORT, '0');
   assert.equal(environment.HTTP_PROXY, PROXY_URL);
   assert.equal(environment.HTTPS_PROXY, PROXY_URL);
+  assert.equal(environment.NODE_USE_ENV_PROXY, '1');
+  assert.equal(environment.NODE_EXTRA_CA_CERTS, DOUBLE.certificateFile);
   for (const [name, value] of Object.entries(providerVariables)) {
     assert.equal(environment[name], value);
   }
@@ -61,14 +64,18 @@ test('nothing else of the parent environment reaches the server', () => {
     HTTPS_PROXY: 'http://proxy.example:3128',
     https_proxy: 'http://proxy.example:3128',
     NO_PROXY: '*',
-    NODE_USE_ENV_PROXY: '1',
+    NODE_USE_ENV_PROXY: '0',
+    NODE_EXTRA_CA_CERTS: '/etc/ssl/parent.pem',
     AIRTABLE_API_KEY: 'a-real-looking-key',
     AIRTABLE_BASE_ID: 'a-real-looking-base',
   };
   const environment = buildServerEnvironment(options({ providerVariables, parentEnvironment }));
-  assert.deepEqual(Object.keys(environment).sort(), ['AIRTABLE_API_KEY', 'HTTPS_PROXY', 'HTTP_PROXY', 'PATH', 'PORT']);
+  const names = ['AIRTABLE_API_KEY', 'HTTPS_PROXY', 'HTTP_PROXY', 'NODE_EXTRA_CA_CERTS', 'NODE_USE_ENV_PROXY', 'PATH', 'PORT'];
+  assert.deepEqual(Object.keys(environment).sort(), names);
   assert.equal(environment.AIRTABLE_API_KEY, providerVariables.AIRTABLE_API_KEY);
   assert.equal(environment.HTTPS_PROXY, PROXY_URL);
+  assert.equal(environment.NODE_USE_ENV_PROXY, '1');
+  assert.equal(environment.NODE_EXTRA_CA_CERTS, DOUBLE.certificateFile);
 });
 
 test('on Linux a variable named in another letter case is not PATH', () => {
@@ -87,9 +94,16 @@ test('the proxy must be a plain http address on 127.0.0.1 with a port', () => {
     'http://127.0.0.1:8080/path',
     '',
     undefined,
+    ['http://127.0.0.1:8080'],
   ];
-  for (const proxyUrl of refused) {
-    assert.throws(() => buildServerEnvironment(options({ proxyUrl })), /127\.0\.0\.1/, String(proxyUrl));
+  for (const url of refused) {
+    assert.throws(() => buildServerEnvironment(options({ double: { ...DOUBLE, url } })), /127\.0\.0\.1/, String(url));
+  }
+});
+
+test('the certificate of the double must be the absolute path of a file', () => {
+  for (const certificateFile of [undefined, '', 'certificate.pem', './double/certificate.pem', 7]) {
+    assert.throws(() => buildServerEnvironment(options({ double: { ...DOUBLE, certificateFile } })), /absolute path/, String(certificateFile));
   }
 });
 
@@ -163,7 +177,7 @@ test('the environment check refuses reported names that are not a list of string
 });
 
 test('a child started with the built environment sees only allowed names on this platform', { timeout: 20000 }, async () => {
-  const environment = buildServerEnvironment({ proxyUrl: 'http://127.0.0.1:9', providerVariables: makeCanaries() });
+  const environment = buildServerEnvironment({ double: DOUBLE, providerVariables: makeCanaries() });
   const workFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'server-environment-'));
   try {
     const child = spawn(process.execPath, ['-e', 'process.send(Object.keys(process.env)); process.disconnect();'], {

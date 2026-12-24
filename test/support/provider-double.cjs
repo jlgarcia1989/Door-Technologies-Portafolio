@@ -1,16 +1,24 @@
 'use strict';
 // The provider test double of design D3 of ci-pipeline. Both proxy variables of the server
-// point at it, so axios sends it every provider call as a plain request whose target is the
-// absolute URL. It answers only the two provider endpoints, with what the test set, records
-// what it got, and refuses and records everything else. It never forwards anything.
+// point at it, so the server asks it for a tunnel to the provider's host for every call, and
+// starts TLS inside. The double ends that TLS itself, with a certificate made for the run. It
+// answers only the two provider endpoints, with what the test set, records what it got, and
+// refuses and records everything else. It never forwards anything.
 
+const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { makeTestCertificate } = require('./test-certificate.cjs');
+const { acceptTunnels } = require('./tls-tunnels.cjs');
 
-/** @type {Readonly<Record<'airtable' | 'emailjs', (target: string) => boolean>>} */
+/** @type {Readonly<Record<'airtable' | 'emailjs', (url: string) => boolean>>} */
 const PROVIDER_ENDPOINTS = Object.freeze({
-  airtable: (target) => target.startsWith('https://api.airtable.com/v0/'),
-  emailjs: (target) => target === 'https://api.emailjs.com/api/v1.0/email/send',
+  airtable: (url) => url.startsWith('https://api.airtable.com/v0/'),
+  emailjs: (url) => url === 'https://api.emailjs.com/api/v1.0/email/send',
 });
+/** The hosts of the providers, and the host of the positive control, which is no provider. */
+const TUNNEL_HOSTS = Object.freeze(['api.airtable.com', 'api.emailjs.com', 'positive-control.invalid']);
 const BODY_LIMIT_BYTES = 1024 * 1024;
 const LOWEST_STATUS = 200;
 const HIGHEST_STATUS = 599;
@@ -38,12 +46,13 @@ const HIGHEST_STATUS = 599;
  * @typedef {object} RefusedRequest
  * @property {string} reason
  * @property {string} method
- * @property {string} target the request target as received
+ * @property {string} target the absolute URL of a request in a tunnel, and the target as received of any other
  */
 
 /**
  * @typedef {object} ProviderDouble
  * @property {string} url the proxy address to give the server, http://127.0.0.1:<port>
+ * @property {string} certificateFile the certificate that the server must trust, removed when the double closes
  * @property {ProviderCall[]} calls a copy of the provider calls received
  * @property {RefusedRequest[]} refused a copy of the refused requests; any of them fails a test
  * @property {(provider: ProviderName, answer: ProviderAnswer) => void} answer sets a provider's answer
@@ -53,11 +62,11 @@ const HIGHEST_STATUS = 599;
  */
 
 /**
- * @param {string} target
+ * @param {string} url
  * @returns {ProviderName | undefined}
  */
-function providerOf(target) {
-  return /** @type {ProviderName[]} */ (Object.keys(PROVIDER_ENDPOINTS)).find((name) => PROVIDER_ENDPOINTS[name](target));
+function providerOf(url) {
+  return /** @type {ProviderName[]} */ (Object.keys(PROVIDER_ENDPOINTS)).find((name) => PROVIDER_ENDPOINTS[name](url));
 }
 
 /**
@@ -91,9 +100,30 @@ async function startProviderDouble() {
   let refuseProviders = false;
 
   /**
+   * @param {http.IncomingMessage} request
+   * @returns {string} its absolute URL when it came through a tunnel, and its target as received when not
+   */
+  const urlOf = (request) => {
+    const host = tunnels.hostOf(request.socket);
+    const target = request.url ?? '';
+    return host === undefined ? target : `https://${host}${target}`;
+  };
+
+  /**
+   * @param {string} reason
+   * @param {http.IncomingMessage} request
+   */
+  const recordRefusal = (reason, request) => {
+    refused.push({ reason, method: request.method ?? '', target: urlOf(request) });
+  };
+
+  /**
+   * @param {string} reason
+   * @param {http.IncomingMessage} request
    * @param {http.ServerResponse} response
    */
-  const sendRefusal = (response) => {
+  const refuse = (reason, request, response) => {
+    recordRefusal(reason, request);
     response.writeHead(502, { connection: 'close', 'content-length': 0 }).end();
   };
 
@@ -103,23 +133,29 @@ async function startProviderDouble() {
    * @param {Buffer} body
    */
   const handle = (request, response, body) => {
-    const target = request.url ?? '';
-    const method = request.method ?? '';
-    const provider = providerOf(target);
-    if (provider === undefined) {
-      refused.push({ reason: target.startsWith('/') ? 'no absolute URL' : 'not a provider endpoint', method, target });
-      sendRefusal(response);
+    const host = tunnels.hostOf(request.socket);
+    if (host === undefined) {
+      refuse('not in a tunnel', request, response);
       return;
     }
-    calls.push({ provider, method, url: target, headers: { ...request.headers }, body });
+    if (request.headers.host !== host) {
+      refuse('another Host header', request, response);
+      return;
+    }
+    const url = urlOf(request);
+    const provider = providerOf(url);
+    if (provider === undefined) {
+      refuse('not a provider endpoint', request, response);
+      return;
+    }
+    calls.push({ provider, method: request.method ?? '', url, headers: { ...request.headers }, body });
     if (refuseProviders) {
       request.socket.destroy();
       return;
     }
     const answer = answers.get(provider);
     if (answer === undefined) {
-      refused.push({ reason: 'no answer set', method, target });
-      sendRefusal(response);
+      refuse('no answer set', request, response);
       return;
     }
     const isText = typeof answer.body === 'string';
@@ -143,7 +179,7 @@ async function startProviderDouble() {
       size += chunk.length;
       if (size > BODY_LIMIT_BYTES) {
         tooLarge = true;
-        refused.push({ reason: 'body too large', method: request.method ?? '', target: request.url ?? '' });
+        recordRefusal('body too large', request);
         request.socket.destroy();
         return;
       }
@@ -155,12 +191,15 @@ async function startProviderDouble() {
       }
     });
   });
-  server.on('connect', (request, socket) => {
-    refused.push({ reason: 'connect tunnel', method: 'CONNECT', target: request.url ?? '' });
-    socket.destroy();
+  const { key, certificate } = makeTestCertificate(TUNNEL_HOSTS);
+  const tunnels = acceptTunnels(server, {
+    hosts: TUNNEL_HOSTS,
+    key,
+    certificate,
+    onRefusal: (reason, target) => refused.push({ reason, method: 'CONNECT', target }),
   });
   server.on('upgrade', (request, socket) => {
-    refused.push({ reason: 'upgrade', method: request.method ?? '', target: request.url ?? '' });
+    recordRefusal('upgrade', request);
     socket.destroy();
   });
   server.on('clientError', (error, socket) => {
@@ -182,9 +221,13 @@ async function startProviderDouble() {
     server.close();
     throw new Error('the double must listen on 127.0.0.1 only');
   }
+  const certificateFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'provider-double-'));
+  const certificateFile = path.join(certificateFolder, 'certificate.pem');
+  fs.writeFileSync(certificateFile, certificate);
 
   return {
     url: `http://${address.address}:${address.port}`,
+    certificateFile,
     get calls() {
       return calls.map((call) => ({ ...call }));
     },
@@ -204,10 +247,12 @@ async function startProviderDouble() {
       answers.clear();
       refuseProviders = false;
     },
-    close() {
-      return new Promise((resolve, reject) => {
-        server.close((error) => (error ? reject(error) : resolve()));
+    async close() {
+      fs.rmSync(certificateFolder, { recursive: true, force: true });
+      await new Promise((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve(undefined)));
         server.closeAllConnections();
+        tunnels.close();
       });
     },
   };

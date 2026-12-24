@@ -21,7 +21,7 @@ This change gives the project what every later change needs:
 - **Server harness** (`test/support/`, design D3):
   - It starts the real `server.js` in a child process, with its working directory in a new temporary folder and an environment built from scratch.
   - A test may set only the seven provider variables, and only to canary values generated for the run.
-  - Every outbound call goes to a test double. It answers only the Airtable API and EmailJS's send endpoint, never forwards anything, and records each call.
+  - Every outbound call goes to a test double. It answers only the Airtable API and EmailJS's send endpoint, never forwards anything, and records each call. It ends the TLS of each call itself, with a certificate that it makes for the run.
   - It ports every safeguard of the endpoint check of `cleanup-unused-files`, adds those the design review found missing, and retires that mode (design D9).
 - **First capability and its tests:** `provider-configuration`, with two requirements:
   - no response reveals a provider's configuration;
@@ -34,6 +34,10 @@ This change gives the project what every later change needs:
 - **Trace check:** a project script with its own tests. It reads the OpenSpec specs with their deltas, the release scope, the manual marks and the `// spec:` tags, and runs in ratchet mode. Its floors live in a new trace-floors registry (design D5).
 - **Dependency audit:** runtime advisories fail the gate. A development advisory fails unless the owner approved it, with an expiry, in a baseline (design D8).
 - **Runtime upgrades:** within the current version ranges, after the suite is green, with a five-day release age, for six packages: `axios`, `body-parser`, `follow-redirects`, `form-data`, `proxy-addr` and `qs`. A new lockfile check judges the upgrade, and `npm audit --omit=dev` must report no advisory (design D7).
+- **One correction of `server.js`, which the upgrades need** (design D7):
+  - A provider can answer 200 and fail in the middle of the body. The fixed `axios` keeps that 200 in its error, and the routes copied it to the client. The contact form would have read a failure as a success.
+  - A failed provider call now passes the provider's status on only when it is 400 or higher, and answers 500 in any other case.
+  - A second capability, `provider-failures`, holds the requirement and its four HTTP scenarios.
 - **Live tools under `scripts/`**, each with its tests: the gates above, the lockfile check and the link check of `cleanup-unused-files`, which moves here, under `scripts/quality/`; the job selection, and the base commit that it shares with the diff gates, under `scripts/ci/` (design D9, D13 and D14).
 - **CI workflow** (`.github/workflows/ci.yml`), from the standard's skeleton (design D6):
   - a `changes` job, which selects jobs by path and skips the suites on a verified push;
@@ -66,6 +70,7 @@ This change gives the project what every later change needs:
 ### New Capabilities
 
 - `provider-configuration`: the configuration of Airtable and EmailJS stays in the server. It goes only to its own provider, and no response returns it.
+- `provider-failures`: when a call to Airtable or EmailJS fails, the site's API answers with an error status.
 
 ### Modified Capabilities
 
@@ -85,14 +90,16 @@ None. `openspec/specs/` is empty.
   - `scripts/quality/secrets/.gitleaks.toml`;
   - `.nvmrc`, with the version the owner states (design D10).
 - **Changed files:**
+  - `server.js`: one function that chooses the status of a failed provider call, which its three routes use;
+  - `docs/reference/api-spec.yml`: that status;
   - `package.json`: the test scripts, and the lower bound of `axios` raised to its fixed version;
   - `package-lock.json`: the six runtime packages, within their ranges;
   - `project-structure.json`: the exceptions `test` and `coverage-exclusions.json`;
   - `openspec/release-scope.json`, `openspec/config.yaml`;
   - the documents and agents listed above.
-- **Not changed:** `server.js`, the pages, the browser modules and the stylesheets. The harness runs the server as it is.
+- **Not changed:** the rest of `server.js`, the pages, the browser modules and the stylesheets. The harness runs the server as it is.
 - **Production:**
-  - The upgrades change the runtime packages that Render installs on the next deploy after the merge. The suite and the audit must pass first.
+  - The upgrades change the runtime packages that Render installs on the next deploy after the merge. The suite and the audit must pass first. The verification report compares the server's answers before and after, and explains each difference.
   - Render reads `.nvmrc`, so it comes only with the version production already runs, once the owner states it, and the next deploy keeps that version. The merge waits for that answer (design D10).
 - **GitHub:**
   - The workflow runs on every pull request, on pushes to `main` and on manual dispatch. It holds no secret and no write permission.
@@ -112,13 +119,13 @@ None. `openspec/specs/` is empty.
 
 | Article | How this change meets it |
 |---|---|
-| 2.1 Small steps | One concern: the gates every later change needs. The browser suite, linting and mutation testing are left to their own changes |
+| 2.1 Small steps | One concern: the gates every later change needs. The browser suite, linting and mutation testing are left to their own changes. The correction of `server.js` is here because this change's upgrades make it necessary |
 | 2.3 One canonical implementation | One harness starts the server for every HTTP test. The safeguards of the endpoint check move into it, and its link check moves to `scripts/quality/docs/`. The scripts left in that change's folder are frozen evidence. One module computes the base commit for the job selection, the diff gates and the future licence check |
 | 2.4 Evidence | Each gate is a script with its own tests and negative controls. Two probes on 2026-12-22 proved that the built-in coverage measures the server's process, and that the server stops cleanly and reports its port |
 | 2.5 Spec first | This plan comes before code. The owner's go-ahead on the Phase 2 queue names this change (task 0.2) |
 | 2.7 Findings | Each gap this change finds and does not fix is a known-gap row with its owner |
-| 3.2 TDD | Every script and the harness are written test-first. The product tests fail on `2d15d41`, or against single mutations of the server, before they pass here |
-| 3.3 BDD and trace | The six scenarios are bound to the HTTP tests by `// spec:` tags. The trace check fails on stale or detached tags |
+| 3.2 TDD | Every script and the harness are written test-first. The product tests fail before they pass here: on `2d15d41`, against single mutations of the server, or on the upgraded packages without the correction |
+| 3.3 BDD and trace | The ten scenarios are bound to the HTTP tests by `// spec:` tags. The trace check fails on stale or detached tags |
 | 3.4 Full suites | `npm test` runs every suite, locally and in CI |
 | 3.5 Static analysis | No linter yet (C7), no static security analyzer yet (`static-security-analysis`, whose part the `application-security` audit holds), and no analyzer licence check yet (`analyzer-licence-check`): its step warns. Until they land, the specialist audit checks by hand what they would check (task 14.1). actionlint lints the workflow, and every script passes `node --check`. Sonar's downloadable analyzers never run, SonarQube for IDE included. The editor's problems panel is part of the gate: an agent reads it only in a folder where the development guide records, with its date, that SonarQube for IDE is off, and where the owner keeps it on, only the owner checks the panel. The tasks that edit code wait for such a folder or for a session not connected to the editor (design D14) |
 | 3.6 Coverage | A recorded scope; floors from the first CI run, rounded down; diff coverage of 90 % lines and 80 % branches on every pull request and manual dispatch; unmeasured changed code fails; exclusions only through the registries |
@@ -136,4 +143,4 @@ No personal data is collected, stored, shown or sent differently. The tests use 
 
 ## Role gate (constitution 4.2)
 
-Roles: the visitor and the owner. Neither gains or loses an action. The visitor's responses are tested, not changed. The owner gains a merge check, a monthly Dependabot pull request per ecosystem, and the security settings to decide.
+Roles: the visitor and the owner. Neither gains or loses an action. The pages and the forms behave as before: a failed provider call stays an error for them (design D7). The owner gains a merge check, a monthly Dependabot pull request per ecosystem, and the security settings to decide.

@@ -4,7 +4,8 @@
 
 - **No suite and no CI.** `git ls-files` holds no test file, and the repository has no `.github/` folder. `cleanup-unused-files` verified its removals with scripts kept in its `reports/` folder. Its endpoint check runs the real server with both providers replaced by a sink. The development guide calls that check a temporary mode until this change ports it to an automated HTTP test and retires it.
 - **The server cannot be imported by a test.** `server.js` calls `require('dotenv').config()` and `app.listen` when it loads, and exports nothing. Changing that is `secure-airtable-proxy`'s work (C3), so the tests run the file as it is, in a child process.
-- **How axios reaches a proxy.** With `HTTP_PROXY` and `HTTPS_PROXY` set to an `http://` proxy, axios sends even an `https://` target to the proxy as a plain request whose path is the absolute URL (`node_modules/axios/lib/adapters/http.js`, the proxy branch). So a local proxy can read each outbound request (method, URL, headers and body) and answer it. `proxy-from-env`, which axios uses, reads the lower-case variable name before the upper-case one.
+- **How axios reaches a proxy.** With `HTTP_PROXY` and `HTTPS_PROXY` set to an `http://` proxy, axios 1.15.2 sends even an `https://` target to the proxy as a plain request whose path is the absolute URL, with its credentials in the clear. axios 1.16.1 closed that leak: the versions that task 9.1 may install open a `CONNECT` tunnel, and start TLS inside it (`node_modules/axios/lib/adapters/http.js`, `setProxy`). So a local proxy can read each outbound request (method, URL, headers and body) and answer it only if it ends that TLS itself (D3).
+- **What axios keeps of a broken answer.** A provider can answer 200 and still fail: its connection closes in the middle of the body, or the body cannot be decoded. The error of axios 1.15.2 then has no response. Since 1.16.0 it has the provider's response, with its status (`node_modules/axios/lib/adapters/http.js`, the handlers of `aborted` and `error`). The three routes of `server.js` copied that status to the client (D7).
 - **How the server starts.** Express 5.2.1 passes the `listen` callback to the server's `error` event too (`node_modules/express/lib/application.js`, `app.listen`). So when its port is taken, `server.js` still logs that it is running, and does not exit.
 - **What the server serves.** `express.static` serves the whole repository root, `server.js` included, and `server.js` holds the Airtable base id as a hard-coded fallback. Both are known gaps owned by C3 (backend standards, section 9).
 - **Promises this change keeps.** Earlier documents give this change:
@@ -21,7 +22,7 @@
 
 **Goals:**
 - A test runner and one harness that every later HTTP test uses, with a test double for both providers.
-- The first two requirements, proven by tagged tests. Each test is seen failing before it counts, on an older commit or against a mutated copy of the server.
+- The first three requirements, proven by tagged tests. Each test is seen failing before it counts: on an older commit, against a mutated copy of the server, or on the upgraded packages without the correction of D7.
 - The gates of the standard that apply to code run by Node.js:
   - the coverage ratchet, diff coverage and the exclusion check;
   - the trace check;
@@ -37,7 +38,7 @@
 **Non-Goals:**
 - Browser tests, accessibility checks and coverage of the browser modules (D1).
 - Linting and cognitive complexity (C7), the analyzer licence check itself (`analyzer-licence-check`), mutation testing, Lighthouse, SonarQube Cloud.
-- Any change to `server.js`, the pages, the browser modules or the stylesheets.
+- Any change to the pages, the browser modules or the stylesheets, and any change to `server.js` other than the correction of D7.
 
 ## Decisions
 
@@ -57,7 +58,7 @@
   - The browser suite inside `harden-contact-email` (C4). Rejected: it would mix test infrastructure into a security change and make both harder to review.
   - Leave inline scripts unmeasured as a known gap. Rejected: C3's change to `cv-print.html` would pass unchecked.
 
-### D2. Two requirements land here, each test seen failing first
+### D2. Three requirements land here, each test seen failing first
 
 - **Choice:** the capability `provider-configuration` lands with two requirements, and the HTTP tests that prove their six scenarios.
   - **No response reveals provider configuration:** a canary in every provider variable, and every path and branch requested, including the provider branches answered by the test double of D3. A third scenario covers the branches where configuration is missing.
@@ -67,10 +68,13 @@
     - They characterize behavior that already holds, so their red runs come from single mutations of `server.js` too, among them a wrong Airtable host, a missing `Authorization` header and a missing `accessToken`. Each mutation must make its own scenario fail.
   - The mutations run on temporary copies of the repository's files, which `reports/http-mutation-check.cjs` makes and removes. So no run changes the working copy.
   - The backend standards' row "`harden-contact-email` owns the requirement" changes to say that this change adds it. C3 and C4 modify the requirements when they change the routes.
+- **The upgrades of D7 bring a second capability,** `provider-failures`, with one requirement, **A failed provider call is answered as an error**, and four scenarios.
+  - The tests of the three broken answers are red on the upgraded packages before `server.js` is corrected.
+  - The fourth scenario, a provider's own error status, holds there too, so its red run is a mutation of the correction.
 - **Why now, although `cleanup-unused-files` declared no spec** (its design D1 left the requirement to C4):
   - Constitution 3.3: an untagged test is tagged in the same change, and the trace check fails on a tag that names no requirement. So the requirements must exist when their tests do.
-  - The upgrades of D7 move axios across five minor versions, on the path that every Airtable read and every e-mail takes. A suite that never runs axios cannot prove them (constitution 5.8).
-  - One capability fits both providers, because the rule is the same for both: their configuration stays in the server and goes only to them.
+  - The upgrades of D7 move axios across seven minor versions, on the path that every Airtable read and every e-mail takes. A suite that never runs axios cannot prove them (constitution 5.8).
+  - One capability for their configuration fits both providers, because the rule is the same for both: their configuration stays in the server and goes only to them.
 - **What the scenarios assert:** the targets, the credentials and the shape of each call, which the upgrade must keep. They assert nothing about the recipients or the table names, which C3 and C4 change.
 - **Limits, stated in the requirement and recorded as known gaps:**
   - The requirement covers values that the server reads from its environment. `GET /server.js` returns the source file, with its hard-coded Airtable base id, which a canary cannot reveal. When production's base id equals that fallback, the file reveals it. C3 owns both gaps (the fallback and the static root), and adds the scenario "no served file holds a provider identifier".
@@ -89,13 +93,15 @@
   - no network module is loaded (`http`, `https`, `http2`, `net`, `tls`, `dgram`, `undici`, and the common third-party clients);
   - the server makes no call to Node.js's own `fetch`, `WebSocket` or `EventSource`;
   - no axios `proxy` or `adapter` option is set, and no assignment to `axios.defaults`.
-  - Why: the double only sees clients that honor the proxy variables, and `NODE_USE_ENV_PROXY=1` breaks axios (the probe of `cleanup-unused-files`).
+  - Why: the double only sees clients that honor the proxy variables. `NODE_USE_ENV_PROXY=1` makes Node.js's own clients honor them, but not a client that brings its own agent or socket.
 - **Working directory:** a new temporary folder for each server, removed afterwards. dotenv looks for `.env` only in the working directory, so it finds none.
 - **Environment of the server:**
   - It is built from scratch, never inherited. It holds:
     - `PATH`, and `SystemRoot` on Windows;
     - `PORT=0`;
     - `HTTP_PROXY` and `HTTPS_PROXY`;
+    - `NODE_USE_ENV_PROXY=1`, so Node.js's own agents open the tunnels. axios then leaves the proxy to them, and runs the code that it runs in production. Without this variable, the tests would run axios's own proxy code, which production never uses;
+    - `NODE_EXTRA_CA_CERTS`, the file of the double's certificate;
     - the test's canary values.
   - The preload reports the names of the server's environment, never the values, and the harness compares them with the built ones. Beyond the built names, the check allows only:
     - `NODE_CHANNEL_FD` and `NODE_CHANNEL_SERIALIZATION_MODE`, which Node.js adds for the IPC channel. Node.js removes them before the server's code runs, so they are allowed, not required.
@@ -103,12 +109,17 @@
     - On Windows, the variables that libuv copies from the parent when the given environment lacks them: `HOMEDRIVE`, `HOMEPATH`, `LOGONSERVER`, `SYSTEMDRIVE`, `TEMP`, `USERDOMAIN`, `USERNAME`, `USERPROFILE` and `WINDIR` (its required variables, seen by the probe of 2026-12-22). None of them names a proxy or a provider. On Windows the names are compared in any letter case, as Windows does.
   - A test may set only the seven provider variables that `server.js` reads: `AIRTABLE_BASE_ID`, `AIRTABLE_API_KEY`, `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_AUTOREPLY_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY`. No canary can name a proxy variable or `PORT`, in any letter case, and redirect the calls.
   - Each value is generated for the run and matches `^canary_[a-z0-9_]+$`. No file holds it, because `express.static` also serves `test/`.
-- **Test double:** both proxy variables point at a port the harness holds.
-  - It reads each request. It answers only a request whose absolute URL is on `https://api.airtable.com/v0/` or is `https://api.emailjs.com/api/v1.0/email/send`, with the status and JSON body the test sets. It records the method, the URL, the headers and the body.
-  - It refuses and records everything else: another host or path, a `CONNECT` tunnel, or a request with no absolute URL. Any such record fails the test.
-  - A test can also make it refuse the provider calls, to drive the refused-connection branch.
+- **Test double:** both proxy variables point at a port the harness holds. The server asks it for a `CONNECT` tunnel to a provider, and starts TLS inside it.
+  - It accepts a tunnel only to port 443 of the two provider hosts and of `positive-control.invalid`. It ends the TLS itself, with the certificate described below, so it reads each request.
+  - It answers only a request in a tunnel whose absolute URL is on `https://api.airtable.com/v0/` or is `https://api.emailjs.com/api/v1.0/email/send`, with the status and JSON body the test sets. It records the method, the URL, the headers and the body.
+  - It refuses and records everything else: a tunnel to another host, a tunnel without TLS, a request outside a tunnel, another path, or a `Host` header that names another host. Any such record fails the test.
+  - A refused tunnel gets the status 502. When a proxy only closes the connection, axios's own proxy code never settles the request (probe of 2026-12-24).
+  - A test can also make it refuse the provider calls, to drive the refused-connection branch, or cut an answer short: it sends half of the body, and then closes the connection.
   - It never forwards anything. The process holds only canary values, so even a call that escaped the double could not read or send anything real. The positive control and the preconditions keep calls from escaping.
-- **Positive control:** once per test process and repository, before its first server starts, a child with the same kind of environment sends one `https://` and one `http://` request to `positive-control.invalid` through the repository's axios. The double must record exactly two, or the suite stops.
+- **The double's certificate:** each double makes a self-signed one for those three hosts, with `node:crypto`.
+  - Its key never leaves the memory of the test process. The certificate goes to a temporary file, which the double removes when it closes.
+  - The server checks it, as it checks a provider's in production. The positive control fails when the server does not trust it.
+- **Positive control:** once per test process and repository, before its first server starts, a child with the same kind of environment sends one `https://` and one `http://` request to `positive-control.invalid` through the repository's axios. The double must record exactly those two, the `https://` one in a tunnel, or the suite stops.
 - **Port and readiness:**
   - The server starts with `PORT=0`, so the operating system chooses a free port. A preload of the harness, loaded with `--require`, reports over IPC the port the server really bound. So there is no race, and the harness never trusts another process that holds a port (probe of 2026-12-22).
   - The harness waits for that report. Its limit is ten times the slowest start measured by the probe test on the development machine and in CI, rounded up to a second, with the measurement recorded (constitution 3.7).
@@ -139,7 +150,8 @@
   - A served file passes only when its body equals the file on disk. That proves the request reached the real file, because the fallback answers every unknown path with `index.html` and status 200. The tagged THEN is the canary scan.
 - **A site for each test:** `site-under-test.cjs` joins these parts for an HTTP test: a server with new canary values, a double, the request helper and the scan. The server and the double end with the test.
   - The rules hold without the test's help. When it ends, the test fails if a response held a configured value, if the double refused a request, or if the server did not end cleanly. The test cannot clear the record of a finding or of a refused request.
-  - `HARNESS_REPO_ROOT` names another repository to test, such as the worktree of a red run. Each test then says so in its output, and an empty value fails.
+  - `HARNESS_REPO_ROOT` names another repository to test, such as the worktree of a red run. Each test then says so in its output, and an empty value fails. The axios installed there must open tunnels, as 1.16.1 and later versions do. With an older one, the positive control stops the tests.
+  - `api-requests.cjs` holds what the HTTP test files share: the routes, a valid request for each of them, with synthetic data, and the check of a status.
   - The requests of a test file's last run are listed in `artifacts/http/<test file>.md`, which git ignores: method, path, status, length and the body's SHA-256. A configured value in a path appears as the name of its variable.
 - **What the test processes may load:** a tooling test fails when any test file, harness module or gate script loads `dotenv`, `server.js` or either CV script. `scripts/scrape-to-airtable.js` starts its sync as soon as it loads.
   - The rule holds at load time. The `npm test` script loads `test/support/loads-guard.cjs` into every test process with `--require`. Its resolve hook (`module.registerHooks`) throws before any of those modules loads, for `require` and `import` alike. A gate script is covered when its tests load it.
@@ -148,7 +160,10 @@
 - **Alternatives:**
   - Import an app factory from `server.js`. Rejected for now: it needs a change to the server, which is C3's work. In-process tests would also need a guarantee that the real `.env` is never loaded into the test process.
   - Keep the endpoint check's driver as the regression test. Rejected: it is a scratch script outside the suites, and the development guide promised to retire it.
-  - A double that terminates TLS with a test certificate authority. Rejected: axios already sends plain requests to an `http://` proxy, so no certificate is needed.
+  - A double that reads plain requests, as this one did until task 9.1. No fixed version of axios sends an `https://` call in the clear.
+  - A certificate in the repository. Rejected: its private key would be in a public repository, the secret scan would report it, and the suites would stop on the day it expires.
+  - A certificate made by the `openssl` command or by a package. Rejected: nothing pins the version of the command, and the package would be a new dependency (constitution 5.8) for one small module.
+  - A server that checks no certificate (`NODE_TLS_REJECT_UNAUTHORIZED=0`). Rejected: production never runs like that.
 
 ### D4. Coverage uses the platform, with a recorded scope
 
@@ -231,7 +246,7 @@
   - percentages below `scripts/quality/trace/trace-floors.json`.
 - **Percentages:** cut to two decimals and never rounded up, so 100 % means every one. With nothing in scope, the coverage is 100 %.
 - **Reports:** `artifacts/trace/<date>.md` and `.json` (ignored, D13) and the job summary.
-- **Floors:** the first run measures two requirements and six scenarios, so both floors start at 100 %.
+- **Floors:** the first run measures three requirements and ten scenarios, so both floors start at 100 %.
 - **Tooling tests:** the tests of the harness and of the scripts prove the gates, not product behavior. They carry no tag and do not count toward traceability. Constitution 3.3 binds scenarios to tests, and the standard's QA rules, section 7.9, ask the tools to have tests of their own.
 - **Not now:**
   - Release mode, which needs test results for the build under release, comes with the release gate.
@@ -314,7 +329,13 @@
   - `npm ls --package-lock-only` exits with 0, with and without `--omit=dev`: each version satisfies the ranges that ask for it.
   - The `engines.node` of every changed entry accepts the version production runs (D10).
   - `npm audit --omit=dev` reports nothing.
-  - The whole suite passes again, including the outbound calls of D2, which run axios.
+  - The whole suite passes again, including the outbound calls of D2, which run axios. The fixed axios opens a tunnel, so the double of D3 changes in the same commit.
+  - The server answers the same requests before and after the upgrade, with each provider call sent straight to a double, as in production, with no proxy. The verification report lists every difference.
+- **A correction of `server.js`.** The comparison found one answer that the upgrade makes wrong.
+  - When a provider answered 200 and its body broke, the routes answered 500. With the fixed axios they answered 200 with an error text (Context). The contact form, the e-mail service and the CV page look at the status, so a visitor would have read that a message was sent when its call had failed.
+  - `server.js` gets one function, `failureStatus`, which its three routes use. It passes the provider's status on when that is 400 or higher, and gives 500 in any other case. The requirement is in `provider-failures` (D2).
+  - The rule has two other effects. A status under 400 that axios reports as a failure, such as a redirect without an address, becomes 500: the server used to pass it on. And an error status whose body broke reaches the client, where it was 500. For the site's pages both were failures, and still are.
+  - `secure-airtable-proxy` and `harden-contact-email` answer a provider's failure with 502 (backend standards, sections 3 and 4), and modify the requirement then.
 - **The lockfile check,** `lockfile-check.mjs`, compares `package-lock.json` with the one of the base (D14). `--packages` names the upgraded packages. It compares versions, not folders: npm keeps copies of a version in several folders, and an upgrade moves them. The rules:
   - Only the named packages change, with what their new versions require. A version that the base does not have passes in three cases only:
     - its package is named;
@@ -341,6 +362,9 @@
 - **Alternatives:**
   - `npm audit fix`. Rejected: it can rewrite versions beyond the request, and it runs install scripts.
   - `overrides` in `package.json`. Rejected: not needed while the fixes are inside the ranges.
+  - Leave the wrong answer as a known gap of C3 and C4. Rejected: this upgrade causes it, and reaches production before them.
+  - Answer 502 already, as the backend standards ask. Rejected: that changes the answer to every failed call, which C3 and C4 do together with the message and the log.
+  - Replace only the statuses from 200 to 299. Rejected: two bounds in place of one, to keep passing on a status that is no error.
 
 ### D8. The audit gate: zero runtime advisories, no unapproved development advisory
 
@@ -559,12 +583,13 @@
 |---|---|
 | The preload wraps `http.Server.prototype.listen` | It only reports the port and stops the process; no route or response changes. It goes away when the server reports its own port (D3) |
 | A provider call escapes the double | The preconditions and the positive control keep it from escaping. The process holds only canary values, so an escaped call could not read or send anything real |
+| A later Node.js refuses the certificate that the double makes | The positive control stops the suites before any server starts. The certificate's own tests say what is wrong with it (D3) |
 | The experimental coverage flag changes in a later Node.js | Node.js is pinned, in the workflow and then in `.nvmrc` (D10), and an upgrade repeats the probes (D4) |
 | A newly published advisory turns unrelated pull requests red | Expected behavior of the audit gate (D8). Runtime advisories need a fix or the owner's dated waiver |
 | gitleaks finds a secret in the public history | The output is redacted. The owner rotates the secret; rewriting public history is the owner's decision |
 | A pull request changes its own gates | The template flags those paths, and the owner reviews every merge (D6) |
 | `express.static` serves `test/`, `scripts/` and `server.js` with the rest of the repository | Known gaps owned by C3. The canary values are generated for each run and live in no file |
-| The upgrades change production's packages | Only inside the ranges, after the suite passes, with a five-day release age. The audit and the suite run again after the upgrade |
+| The upgrades change production's packages | Only inside the ranges, after the suite passes, with a five-day release age. The audit and the suite run again after the upgrade, and a comparison of the server's answers before and after explains each difference (D7) |
 | The browser suite's place blocks C3 | The owner answers before C3 is planned (D1) |
 | Production runs a Node.js older than the tools need: the loads guard uses `module.registerHooks`, added in Node.js 22.15 and 23.5, and the OpenSpec CLI declares Node.js 22.12 or later | The merge waits for the owner's answer (D10). An older version reopens this plan before the merge |
 | A retarget starts no run, so a pull request's last result can come from its old base | With the owner's approval (task 0.4, question 4), the strict required check blocks the merge until the head holds `main`'s tip, and the push of the guarded merge starts a run against `main`. Until task 18.4 sets it, or if the owner answers "no", the owner's part asks for the same before each merge (D12, D14, Migration Plan) |

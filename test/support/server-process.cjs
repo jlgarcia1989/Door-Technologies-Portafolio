@@ -39,7 +39,8 @@ const TIMED_OUT = Symbol('timed out');
 /**
  * @typedef {object} ServerOptions
  * @property {string} repoRoot the absolute path of the repository whose server.js runs
- * @property {string} proxyUrl the test double's address
+ * @property {Pick<import('./provider-double.cjs').ProviderDouble, 'url' | 'certificateFile'>} double the test double, to
+ *   which the server sends its provider calls
  * @property {Record<string, string>} providerVariables canary values of provider variables
  * @property {number} [startupLimitMs] how long the server may take to report its port
  */
@@ -154,7 +155,7 @@ async function waitForEnd(child, ended, limitMs) {
  * @param {ServerOptions} options
  * @returns {Promise<RunningServer>}
  */
-async function startServer({ repoRoot, proxyUrl, providerVariables, startupLimitMs = STARTUP_LIMIT_MS }) {
+async function startServer({ repoRoot, double, providerVariables, startupLimitMs = STARTUP_LIMIT_MS }) {
   const entry = typeof repoRoot === 'string' && path.isAbsolute(repoRoot) ? path.join(repoRoot, 'server.js') : '';
   if (entry === '' || !fs.existsSync(entry)) {
     throw new Error('the server needs the absolute path of a repository with a server.js');
@@ -163,7 +164,7 @@ async function startServer({ repoRoot, proxyUrl, providerVariables, startupLimit
   if (problems.length > 0) {
     throw new Error(`server.js breaks the preconditions of the harness:\n${problems.join('\n')}`);
   }
-  const environment = buildServerEnvironment({ proxyUrl, providerVariables });
+  const environment = buildServerEnvironment({ double, providerVariables });
   const workFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'server-under-test-'));
   const startedAt = performance.now();
   const child = spawn(process.execPath, ['--require', PRELOAD, entry], {
