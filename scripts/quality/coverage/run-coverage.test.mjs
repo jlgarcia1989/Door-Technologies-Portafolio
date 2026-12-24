@@ -38,7 +38,7 @@ test('the guard is loaded, and the price is right', () => {
  */
 function shop(changes = {}) {
   return {
-    [SCOPE_FILE]: JSON.stringify({ version: 1, rule: 'What the gates measure.', projects: PROJECTS }),
+    [SCOPE_FILE]: JSON.stringify({ version: 1, rule: 'What the gates measure.', projects: PROJECTS, evidence: [] }),
     'project-structure.json': '{"version":1,"apps":[{"name":"shop"}]}',
     'server.js': "'use strict';\nconst priceOf = (item) => (item === 'book' ? 10 : 20);\nmodule.exports = { priceOf };\n",
     'test/shop.test.cjs': SHOP_TEST,
@@ -98,7 +98,7 @@ test('a problem of the scope stops the run, and no earlier report stays', (t) =>
   const unmatched = structuredClone(PROJECTS);
   unmatched.tooling.tests.push('scripts/**/*.test.mjs');
   const cases = [
-    [JSON.stringify({ version: 1, rule: 'What the gates measure.', projects: unmatched }), 'the glob scripts/**/*.test.mjs of tooling matches no file'],
+    [JSON.stringify({ version: 1, rule: 'What the gates measure.', projects: unmatched, evidence: [] }), 'the glob scripts/**/*.test.mjs of tooling matches no file'],
     ['{}', 'version must be 1'],
   ];
   for (const [scope, problem] of cases) {

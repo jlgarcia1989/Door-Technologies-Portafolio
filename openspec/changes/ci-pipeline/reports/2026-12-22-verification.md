@@ -404,6 +404,92 @@ A script judged the real report in a copy of the repository, with its own floors
 - `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
 - No diagnostic of SonarQube for IDE arrived.
 
+### 6.2: base commit, diff coverage and unmeasured code
+
+Done on 2026-12-24, on top of 6.1 (`6870d68`). Each part's tests were written first, seen red and then green.
+
+| Part | Module | Tests |
+|---|---|---|
+| The base commit | `scripts/ci/base-commit.mjs` | 30 |
+| What the checks share | `trace/git-command.mjs` | 4 |
+| | `trace/command-line.mjs`, with `input-error.mjs` | 7 |
+| | `trace/trace-repository.mjs` | 4 |
+| The scope, with its evidence and the files that nothing measures | `coverage/coverage-scope.mjs`, `coverage-scope.json` | 34 |
+| The changed lines | `coverage/changed-lines.mjs` | 3 |
+| The lines that hold code | `coverage/code-lines.mjs` | 21 |
+| The report, compared with the files | `coverage/code-coverage.mjs` | 7 |
+| What the gates count, and how they name lines | `coverage/measurement.mjs`, `line-locations.mjs` | 5 |
+| The gates | `coverage/coverage-ratchet.mjs` | 4 |
+| | `coverage/diff-coverage.mjs` | 4 |
+| | `coverage/unmeasured-code.mjs` | 10 |
+| The rules and the command line | `coverage/coverage-rules.mjs`, `coverage-check.mjs` | 19 |
+| Commits in the repositories of the tests | `test/support/fixture-repository.cjs` | 8 |
+
+- Every module that this task adds has 100 % of its lines and branches. The lines and branches that did not run were there before.
+- **The mutation check did not run on these modules.** A permission check refused the command that was to extend its list, and gave no reason. So `reports/coverage-mutation-check.cjs` stays as evidence of commit `6870d68` only, and it no longer matches the modules that changed since. Whether to extend it is the owner's decision.
+
+#### Probes
+
+- **The event's base can be old.** In 12 open pull requests of a public repository (`nodejs/node`), read through GitHub's API, the first parent of the test merge commit was the event's base commit in 5, and 6 to 298 commits ahead of it in 7. The second parent was always the pull request's head. So the base is that first parent (design D14).
+- `git diff-index` ignores the user's settings that change what `git diff` writes: prefixes, context, renames, colors and external programs. With `--text`, it also shows a file that `.gitattributes` marks with `-diff`.
+- The rule that finds the lines with code agrees with the tokens of the parser that Node.js bundles in 448 files and 77,222 lines, with no difference. In the measured files, 2,570 of 4,316 lines held code when the rule was chosen.
+- Two pages hold code: `cv-print.html` has 124 lines of it, and `proyectos.html` has 11, two of them event handlers. No other type of file in the repository holds a script, an event handler or a `javascript:` URL.
+- Nothing measures 19 files that can hold code: the 11 pages and fragments, and the 8 modules under `js/`.
+
+#### Measurement
+
+| Project | Lines | Branches |
+|---|---|---|
+| `landing` | 58.36 % (178 of 305) | 88.88 % (40 of 45) |
+| `tooling` | 98.96 % (2498 of 2524) | 97.52 % (1221 of 1252) |
+
+- The line figure of the app was 53.36 % in 6.1. The same lines run as before: what changed is that blank lines and comments no longer count.
+- Compared with the base of this pull request, `origin/feat/adopt-standard-1-3-1`, the tooling's changed lines and branches reach the same figures, over the minimums of 90 % and 80 %. No measured line of the app changed, and no unmeasured code did.
+- The check fails only on the missing `coverage-floors.json`, which comes with the first full run in CI (task 11.6).
+
+#### Negative controls
+
+A script ran the coverage check on copies of the repository, with the report of the last coverage run and a floors file of their own. It put the files back after each case, and removed the copies at the end. The 23 cases took about 9 s, and each gave the expected exit code and message:
+
+| Case | Result |
+|---|---|
+| Nothing changed | Passes: "not run: no measured changed line" |
+| A changed line of a CV script, which no suite runs | Fails: 0 of 1 changed lines ran, under 90 % |
+| A changed line of `server.js` with a branch that no suite takes | Fails: under 80 % of the changed branches |
+| `server.js` with one line more than in the report | Fails: the file changed after the run |
+| A line of a module under `js/` that changed, that is gone, or that became a comment | Fails, and names the line |
+| A new comment in that module | Passes |
+| A changed line of an inline script of `proyectos.html` | Fails, and names the line |
+| An event handler of that page that changed, or that is gone | Fails, and names the line |
+| A changed text of that page | Passes |
+| A new module under `js/` | Fails: `browser-test-suite` measures browser code |
+| A new script outside the scope, and a measured file that moved out of it | Fails: the scope must say which project measures it |
+| `--no-report`, and no measured file changed | Passes: both gates report "not run" with the reason |
+| `--no-report`, and `server.js` changed | Fails: the suites had to run |
+| The same, on a push to `main` | Passes |
+| A push to `main`, with the report | Passes: diff coverage reports "not run" |
+| A manual dispatch, with a changed line that no suite runs | Fails, compared with `origin/main` |
+| An unknown event, and a base that the clone does not hold | Exit code 2 |
+| A commit of the base branch that this branch has not merged | Passes: it is no change of this branch |
+
+#### Found by the checks and by self-review, and fixed
+
+- In the plan, browser code could go in silence: a line that became a comment, or an event handler that was removed, was no changed code. The gate now reads both sides of the change (design D4, updated before the code).
+- The plan took the event's base commit as the base of a pull request. The first probe showed that it can be old, so design D14 changed before the code.
+- Git ends a line with a line feed only, while JavaScript's regular expressions also stop at other characters:
+  - after a carriage return inside a line, the reader took the rest of the line for git's own text;
+  - a U+2028 in the name of a file cut its path, so no gate would have seen the change.
+- Some paths that git writes in quotes were left out. Such a path is now an error, unless the change leaves nothing at it.
+- The reader of the pages missed an event handler whose value takes several lines, and one that follows a quote or a slash without a space.
+
+#### Checks before the commit
+
+- `npm test`: 463 tests, 463 passed, 0 failed, 0 cancelled, 0 skipped. There were 362 after 6.1.
+- The trace check covers 2 of 2 requirements and 6 of 6 scenarios, and still fails only on the missing `trace-floors.json`.
+- The 39 changed or new files, this report included, have LF line endings only, one final newline, no byte-order mark, no tab, no trailing space, no provider id and no prefixed rule key. Each script parses, and `git check-ignore --no-index` matches none of them.
+- `openspec validate ci-pipeline --strict` is valid, and `openspec validate --all --strict` passes 4 of 4. `link-agent-artifacts.sh --check` finds 34 links and 0 problems.
+- No diagnostic of SonarQube for IDE arrived.
+
 ## 11. Workflow and repository files
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.

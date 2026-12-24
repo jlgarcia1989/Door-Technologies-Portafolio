@@ -7,13 +7,21 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
+/** Who commits, and when: the same on every machine, so that a fixture has the same commits on each run. */
+const COMMITTER = Object.freeze({ NAME: 'Fixture', EMAIL: 'fixture@example.invalid', DATE: '2026-01-01T00:00:00Z' });
+
 /**
- * Git gives its hooks variables that name their repository, such as GIT_DIR. With them, the commands of
- * a fixture would change that repository.
- * @returns {Record<string, string | undefined>} the environment without git's variables
+ * Runs git in a fixture. Git gives its hooks variables that name their repository, such as GIT_DIR. With
+ * them, the commands of a fixture would change that repository, so they leave out git's variables.
+ * @param {string} root
+ * @param {...string} args
+ * @returns {string} what git printed, without the spaces around it
  */
-function environmentWithoutGit() {
-  return Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+function git(root, ...args) {
+  const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'));
+  const identity = Object.entries(COMMITTER).flatMap(([name, value]) => [[`GIT_AUTHOR_${name}`, value], [`GIT_COMMITTER_${name}`, value]]);
+  const env = Object.fromEntries([...inherited, ...identity]);
+  return execFileSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd: root, env, encoding: 'utf8', stdio: 'pipe' }).trim();
 }
 
 /**
@@ -45,12 +53,35 @@ function makeFolder(t, files, prefix) {
  */
 function makeRepository(t, files, prefix) {
   const root = makeFolder(t, files, prefix);
-  const env = environmentWithoutGit();
-  /** @param {...string} args */
-  const git = (...args) => execFileSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd: root, env, stdio: 'pipe' });
-  git('init', '--quiet');
-  git('add', '--all');
+  // Without a template, no hook of the machine reaches the fixture.
+  git(root, 'init', '--quiet', '--template=');
+  git(root, 'add', '--all');
   return root;
 }
 
-module.exports = { makeFolder, makeRepository };
+/**
+ * Records the work tree of a fixture as a commit. No branch moves: setRef points one at it.
+ * @param {string} root
+ * @param {string} message another one for each commit, because equal commits are one commit
+ * @param {string[]} [parents]
+ * @returns {string} its full SHA
+ */
+function commitWorkTree(root, message, parents = []) {
+  git(root, 'add', '--all');
+  const tree = git(root, 'write-tree');
+  return git(root, 'commit-tree', tree, '-m', message, ...parents.flatMap((parent) => ['-p', parent]));
+}
+
+/**
+ * @param {string} root
+ * @param {string} ref such as HEAD, which is then detached, or refs/remotes/origin/main
+ * @param {string} commit
+ * @returns {void}
+ */
+function setRef(root, ref, commit) {
+  git(root, 'update-ref', '--no-deref', ref, commit);
+}
+
+module.exports = {
+  makeFolder, makeRepository, commitWorkTree, setRef,
+};

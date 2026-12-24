@@ -19,8 +19,11 @@ const PROJECTS = {
 };
 const SHOP = { name: 'shop', ...PROJECTS.shop };
 const TOOLING = { name: 'tooling', ...PROJECTS.tooling };
+const EVIDENCE = ['changes/**/reports/**'];
+const SCOPE = { projects: [SHOP, TOOLING], evidence: EVIDENCE };
 const FILES = [
   'README.md',
+  'changes/pay/reports/probe.cjs',
   'lib/cart.js',
   'lib/deep/er/tax.js',
   'scripts/check.mjs',
@@ -37,13 +40,13 @@ const FILES = [
  * @returns {string} a valid scope after an edit
  */
 function scope(edit = () => {}) {
-  const value = structuredClone({ version: 1, rule: 'What the gates measure.', projects: PROJECTS });
+  const value = structuredClone({ version: 1, rule: 'What the gates measure.', projects: PROJECTS, evidence: EVIDENCE });
   edit(value);
   return JSON.stringify(value);
 }
 
-test('a valid scope gives its projects, in its order', () => {
-  assert.deepEqual(readScope(scope()), { projects: [SHOP, TOOLING], problems: [] });
+test('a valid scope gives its projects, in its order, and the globs of the evidence', () => {
+  assert.deepEqual(readScope(scope()), { ...SCOPE, problems: [] });
 });
 
 const INVALID = [
@@ -59,12 +62,14 @@ const INVALID = [
   ['a glob that is no text', scope((value) => { value.projects.shop.fixtures = [1]; }), 'coverage-scope.json: projects.shop.fixtures must be a list of globs'],
   ['a blank glob', scope((value) => { value.projects.shop.include.push(' '); }), 'coverage-scope.json: projects.shop.include must be a list of globs'],
   ['a project that measures nothing', scope((value) => { value.projects.shop.include = []; }), 'coverage-scope.json: projects.shop.include must not be empty'],
+  ['no globs of the evidence', scope((value) => { delete value.evidence; }), 'coverage-scope.json: evidence must be a list of globs'],
+  ['a blank glob of the evidence', scope((value) => { value.evidence = ['']; }), 'coverage-scope.json: evidence must be a list of globs'],
   ['an unknown field', scope((value) => { value.projects.shop.exclude = ['lib/tax.js']; }), 'coverage-scope.json: projects.shop has the unknown field exclude'],
 ];
 
 for (const [name, text, problem] of INVALID) {
   test(`a scope with ${name} has a problem, and gives no project`, () => {
-    assert.deepEqual(readScope(/** @type {string | null} */ (text)), { projects: [], problems: [problem] });
+    assert.deepEqual(readScope(/** @type {string | null} */ (text)), { projects: [], evidence: [], problems: [problem] });
   });
 }
 
@@ -81,41 +86,56 @@ test('every problem of a scope is listed', () => {
 });
 
 test('the source of a project is what its include globs match, without the tests and the fixtures of any project', () => {
-  assert.deepEqual(assignSources([SHOP, TOOLING], FILES), {
+  assert.deepEqual(assignSources(SCOPE, FILES), {
     sources: new Map([
       ['shop', ['lib/cart.js', 'lib/deep/er/tax.js', 'server.js']],
       ['tooling', ['scripts/check.mjs', 'test/support/double.cjs']],
     ]),
+    unmeasured: [],
     problems: [],
   });
 });
 
+test('code that no project measures is listed, pages included, and evidence is not', () => {
+  const code = ['about.HTM', 'index.html', 'js/form.js', 'js/form.JS', 'lib/cart.cjs', 'scripts/check.cts', 'scripts/check.mts', 'scripts/check.ts', 'tool.mjs'];
+  const others = ['css/base.css', 'data.json', 'scripts/run.sh', 'changes/archive/old/reports/page.html'];
+  assert.deepEqual(assignSources(SCOPE, [...FILES, ...others, ...code]).unmeasured, code);
+});
+
+test('evidence is no source of a project, whatever its include globs say', () => {
+  const shop = { ...SHOP, include: ['**/*.js', '**/*.cjs'] };
+  assert.deepEqual(assignSources({ projects: [shop, TOOLING], evidence: EVIDENCE }, FILES).sources.get('shop'), [
+    'lib/cart.js', 'lib/deep/er/tax.js', 'server.js', 'test/support/double.cjs',
+  ]);
+});
+
 test('a glob that matches nothing is a problem, whatever it lists', () => {
   const shop = { ...SHOP, include: ['server.js', 'app.js'], tests: ['test/**/*.test.cjs', 'e2e/*.test.cjs'], fixtures: ['data/*.cjs'] };
-  assert.deepEqual(assignSources([shop, TOOLING], FILES).problems, [
+  assert.deepEqual(assignSources({ projects: [shop, TOOLING], evidence: ['old/**'] }, FILES).problems, [
     'coverage-scope.json: the glob app.js of shop matches no source file',
     'coverage-scope.json: the glob e2e/*.test.cjs of shop matches no file',
     'coverage-scope.json: the glob data/*.cjs of shop matches no file',
+    'coverage-scope.json: the glob old/** of the evidence matches no file',
   ]);
 });
 
 test('an include glob that matches only tests or fixtures measures nothing', () => {
   const shop = { ...SHOP, include: ['server.js', 'test/*.cjs'], fixtures: ['server.js'] };
-  assert.deepEqual(assignSources([shop, TOOLING], FILES).problems, [
+  assert.deepEqual(assignSources({ ...SCOPE, projects: [shop, TOOLING] }, FILES).problems, [
     'coverage-scope.json: the glob server.js of shop matches no source file',
     'coverage-scope.json: the glob test/*.cjs of shop matches no source file',
   ]);
 });
 
 test('a glob tells upper case from lower case, as git and Linux do', () => {
-  assert.deepEqual(assignSources([{ ...SHOP, include: ['Server.js'] }, TOOLING], FILES).problems, [
+  assert.deepEqual(assignSources({ ...SCOPE, projects: [{ ...SHOP, include: ['Server.js'] }, TOOLING] }, FILES).problems, [
     'coverage-scope.json: the glob Server.js of shop matches no source file',
   ]);
 });
 
 test('a test file that no test glob matches is a problem, because npm test never runs it', () => {
   const files = [...FILES, 'js/form.test.js', 'lib/cart.test.cjs', 'scripts/other.test.cjs'];
-  assert.deepEqual(assignSources([SHOP, TOOLING], files).problems, [
+  assert.deepEqual(assignSources(SCOPE, files).problems, [
     'coverage-scope.json: no test glob matches js/form.test.js',
     'coverage-scope.json: no test glob matches lib/cart.test.cjs',
     'coverage-scope.json: no test glob matches scripts/other.test.cjs',
@@ -132,11 +152,13 @@ function shopWith(changes) {
 }
 
 test('the scope of a repository says which projects are apps of the manifest, and holds their source files', () => {
-  assert.deepEqual(loadScope(shopWith({})), {
+  const { files, read } = shopWith({});
+  assert.deepEqual(loadScope({ files: [...files, 'js/form.js'], read }), {
     projects: [
       { ...SHOP, isApp: true, files: ['lib/cart.js', 'lib/deep/er/tax.js', 'server.js'] },
       { ...TOOLING, isApp: false, files: ['scripts/check.mjs', 'test/support/double.cjs'] },
     ],
+    unmeasured: ['js/form.js'],
     problems: [],
   });
 });
@@ -154,12 +176,12 @@ const UNTRUSTED = [
 
 for (const [name, changes, problem] of UNTRUSTED) {
   test(`with ${name}, the scope of a repository has a problem and gives no project`, () => {
-    assert.deepEqual(loadScope(shopWith(/** @type {Record<string, string>} */ (changes))), { projects: [], problems: [problem] });
+    assert.deepEqual(loadScope(shopWith(/** @type {Record<string, string>} */ (changes))), { projects: [], unmeasured: [], problems: [problem] });
   });
 }
 
-test('the scope of this repository measures the app and the tooling, and each of its globs matches a file', () => {
-  const { projects, problems } = loadScope(openRepository(fileURLToPath(new URL('../../..', import.meta.url))));
+test('the scope of this repository measures the app and the tooling, and all of its code but the one of the browser', () => {
+  const { projects, unmeasured, problems } = loadScope(openRepository(fileURLToPath(new URL('../../..', import.meta.url))));
   assert.deepEqual(problems, []);
   assert.deepEqual(projects.map(({ name, isApp }) => [name, isApp]), [['landing', true], ['tooling', false]]);
   const [landing, tooling] = projects.map(({ files }) => files);
@@ -167,4 +189,7 @@ test('the scope of this repository measures the app and the tooling, and each of
   assert.ok(landing.includes('server.js'));
   assert.ok(tooling.includes('scripts/quality/coverage/coverage-scope.mjs'));
   assert.ok(tooling.includes('test/support/provider-double.cjs'));
+  assert.ok(tooling.includes('scripts/ci/base-commit.mjs'));
+  assert.ok(unmeasured.includes('js/main.js'));
+  assert.deepEqual(unmeasured.filter((file) => !/^(?:js\/.+\.js|(?:components\/)?[^/]+\.html)$/.test(file)), []);
 });

@@ -32,7 +32,7 @@ export function isTestFile(file) {
  * @param {string[]} lines
  * @returns {string[]}
  */
-function withoutBlockComments(lines) {
+export function withoutBlockComments(lines) {
   let isOpen = false;
   return lines.map((line) => {
     let rest = line;

@@ -117,14 +117,15 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 ## 6. Coverage gates (test-first)
 
 - [x] 6.1 Scope and ratchet (design D4): tooling tests first, seen red; then `scripts/quality/coverage/coverage-scope.json`, with the keys `landing` and `tooling`, the `test:coverage` script, which takes its include globs from the scope, and the ratchet. A guard test checks that the globs of `npm test` equal the scope's test globs, that each one matches at least one file, because `node --test` passes with 0 tests when a glob matches nothing, and that they match every test file. Verify: negative controls fail for a measurement under its floor, for one that beats its floor by a whole point, and for a test glob that matches nothing.
-- [ ] 6.2 The base commit, diff coverage and unmeasured code: tooling tests first, seen red; then the base module, `scripts/ci/base-commit.mjs` (design D14), then the gates, which take their base from it. Verify:
-  - the base module takes `GITHUB_ACTIONS`, `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` as one object, and no test reads the environment of the machine or the runner;
-  - its tests cover a pull request, a push to `main`, a manual dispatch, a local run with and without a named base, a stacked base, and a `HEAD` that is a merge commit with the base as its first parent. In CI each of these fails with a message that names the event and the value: an empty or unknown event; a base that is empty, all zeros, not a full commit SHA or missing from the clone; and a base with no merge base with `HEAD`;
-  - negative controls fail for changed lines under 90 % or 80 %, a changed line of a module under `js/`, a changed line inside an inline `<script>` of a page, and new JavaScript that no scope entry measures;
+- [x] 6.2 The base commit, diff coverage and unmeasured code: tooling tests first, seen red; then the base module, `scripts/ci/base-commit.mjs` (design D14), then the gates, which take their base from it. Verify:
+  - the base module takes `GITHUB_ACTIONS`, `GITHUB_SHA`, `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` as one object, and no test reads the environment of the machine or the runner;
+  - its tests cover a pull request, a push to `main`, a manual dispatch, a local run with and without a named base, a stacked base, and a `HEAD` that is a merge commit with the base as its first parent, also when the event names an older base commit. In CI each of these fails with a message that names the event and the value: an empty or unknown event; a base that is empty, all zeros, not a full commit SHA or missing from the clone; a base with no merge base with `HEAD`; and, on a pull request, a `HEAD` that is not the test merge commit;
+  - negative controls fail for changed lines under 90 % or 80 %, a changed line of a module under `js/`, a changed line inside an inline `<script>` of a page or in an event handler, new JavaScript that no scope entry measures, browser code that was removed or became a comment, and a file that moved out of what is measured;
+  - blank lines and comments count neither as lines that ran nor as changed lines (design D4);
   - a commit of the base branch that this branch has not merged does not count as a change (design D4);
   - a manual dispatch runs the diff gates from `origin/main`, and on a push to `main` diff coverage reports "not run" (design D4);
   - when no measured line changed, diff coverage reports "not run: no measured changed line" (design D4);
-  - the no-report cases report "not run" with their reason.
+  - the no-report cases report "not run" with their reason, and fail when a measured file changed on any event but a push (design D4).
 - [ ] 6.3 Exclusion check and critical modules: tooling tests first, seen red; then the gates and the registries:
   - the app's `coverage-exclusions.json` at the root, with `project` set to `landing` and its manifest exception (design D13), and the tooling's `scripts/quality/coverage/tooling-coverage-exclusions.json`, with `project` set to `tooling`, both with no entries;
   - `critical-modules.json`, empty under `projects.landing`, with its basis.

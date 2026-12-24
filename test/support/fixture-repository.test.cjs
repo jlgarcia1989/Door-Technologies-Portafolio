@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { fakeTest } = require('./fake-test.cjs');
-const { makeFolder, makeRepository } = require('./fixture-repository.cjs');
+const { commitWorkTree, makeFolder, makeRepository, setRef } = require('./fixture-repository.cjs');
 const { withEnvironment } = require('./with-environment.cjs');
 
 /**
@@ -34,6 +34,40 @@ test('the repository that the environment names, as in a git hook, stays as it w
     makeRepository(t, { 'other.txt': 'other' }, 'fixture-other-'));
   assert.deepEqual(gitStateOf(named), before);
   assert.notDeepEqual(gitStateOf(root), before);
+});
+
+test('a commit holds the work tree and its parents, and nothing of the machine', (t) => {
+  const root = makeRepository(t, { 'a.txt': 'one\r\n' }, 'fixture-');
+  /** @param {...string} args */
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: 'pipe' });
+  const first = commitWorkTree(root, 'first');
+  const second = commitWorkTree(root, 'second', [first]);
+  fs.writeFileSync(path.join(root, 'b.txt'), 'two');
+  const merge = commitWorkTree(root, 'merge', [second, first]);
+  assert.equal(git('log', '-1', '--format=%P|%an|%ae|%cn|%ce|%aI|%cI|%s', merge), `${second} ${first}|Fixture|fixture@example.invalid|Fixture|fixture@example.invalid|2026-01-01T00:00:00Z|2026-01-01T00:00:00Z|merge\n`);
+  assert.equal(git('ls-tree', '--name-only', first), 'a.txt\n');
+  assert.equal(git('ls-tree', '--name-only', merge), 'a.txt\nb.txt\n');
+  assert.equal(git('show', `${first}:a.txt`), 'one\r\n');
+});
+
+test('the same work tree, message and parents give the same commit on every run', (t) => {
+  const [one, other] = [1, 2].map(() => makeRepository(t, { 'a.txt': 'x' }, 'fixture-'));
+  assert.equal(commitWorkTree(one, 'first'), commitWorkTree(other, 'first'));
+  assert.notEqual(commitWorkTree(one, 'first'), commitWorkTree(one, 'second'));
+});
+
+test('a ref of a fixture names the given commit, and HEAD stays detached there', (t) => {
+  const root = makeRepository(t, { 'a.txt': 'x' }, 'fixture-');
+  const commit = commitWorkTree(root, 'first');
+  setRef(root, 'refs/remotes/origin/main', commit);
+  setRef(root, 'HEAD', commit);
+  assert.equal(fs.readFileSync(path.join(root, '.git', 'refs', 'remotes', 'origin', 'main'), 'utf8'), `${commit}\n`);
+  assert.equal(fs.readFileSync(path.join(root, '.git', 'HEAD'), 'utf8'), `${commit}\n`);
+});
+
+test('a fixture takes no hook from the machine', (t) => {
+  const root = makeRepository(t, { 'a.txt': 'x' }, 'fixture-');
+  assert.equal(fs.existsSync(path.join(root, '.git', 'hooks')), false);
 });
 
 test('the folder is removed when its test ends, even when the fixture cannot be built', async (t) => {

@@ -10,6 +10,9 @@ const SCOPE_NAME = 'coverage-scope.json';
 const MANIFEST = 'project-structure.json';
 export const SCOPE_FILE = `scripts/quality/coverage/${SCOPE_NAME}`;
 const GLOB_FIELDS = /** @type {const} */ (['include', 'tests', 'fixtures']);
+/** The extensions of the files that can hold code: those that Node.js or a browser runs, and the pages. */
+export const CODE_EXTENSIONS = ['js', 'cjs', 'mjs', 'ts', 'cts', 'mts', 'html', 'htm'];
+const HOLDS_CODE = new RegExp(`\\.(?:${CODE_EXTENSIONS.join('|')})$`, 'i');
 
 /**
  * @typedef {object} ProjectScope
@@ -20,9 +23,23 @@ const GLOB_FIELDS = /** @type {const} */ (['include', 'tests', 'fixtures']);
  */
 
 /**
+ * @typedef {object} Scope
+ * @property {ProjectScope[]} projects
+ * @property {string[]} evidence the globs of what the changes keep as evidence, which nothing runs any more
+ */
+
+/**
  * @typedef {ProjectScope & { isApp: boolean, files: string[] }} MeasuredProject a project of the scope,
  *   whether the manifest declares it as an app, and its source files
  */
+
+/**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isGlobList(value) {
+  return Array.isArray(value) && value.every(isFilledString);
+}
 
 /**
  * @param {string} name
@@ -37,7 +54,7 @@ function projectProblems(name, project) {
     .filter((field) => !GLOB_FIELDS.some((known) => known === field))
     .map((field) => `projects.${name} has the unknown field ${field}`);
   const malformed = GLOB_FIELDS
-    .filter((field) => !(Array.isArray(project[field]) && project[field].every(isFilledString)))
+    .filter((field) => !isGlobList(project[field]))
     .map((field) => `projects.${name}.${field} must be a list of globs`);
   const isEmpty = Array.isArray(project.include) && project.include.length === 0;
   return [...unknown, ...malformed, ...(isEmpty ? [`projects.${name}.include must not be empty`] : [])];
@@ -45,25 +62,25 @@ function projectProblems(name, project) {
 
 /**
  * @param {string | null} text the text of coverage-scope.json, or null when it does not exist
- * @returns {{ projects: ProjectScope[], problems: string[] }} no project when there is a problem
+ * @returns {Scope & { problems: string[] }} no project and no glob when there is a problem
  */
 export function readScope(text) {
   const { value, problems: unusable } = openRegistry(SCOPE_NAME, text);
   if (unusable.length > 0) {
-    return { projects: [], problems: unusable };
+    return { projects: [], evidence: [], problems: unusable };
   }
   const entries = isPlainObject(value.projects) ? Object.entries(value.projects) : [];
   const problems = [
     ...(isFilledString(value.rule) ? [] : ['rule must be a non-empty string']),
     ...(entries.length > 0 ? [] : ['projects must be an object with at least one project']),
     ...entries.flatMap(([name, project]) => projectProblems(name, project)),
+    ...(isGlobList(value.evidence) ? [] : ['evidence must be a list of globs']),
   ];
   const projects = entries.map(([name, project]) => (
     /** @type {ProjectScope} */ ({ name, .../** @type {object} */ (project) })));
-  return {
-    projects: problems.length > 0 ? [] : projects,
-    problems: problems.map((problem) => `${SCOPE_NAME}: ${problem}`),
-  };
+  return problems.length > 0
+    ? { projects: [], evidence: [], problems: problems.map((problem) => `${SCOPE_NAME}: ${problem}`) }
+    : { projects, evidence: /** @type {string[]} */ (value.evidence), problems };
 }
 
 /**
@@ -77,28 +94,35 @@ function matchesAny(file, globs) {
 
 /**
  * Gives each project its source files: those that its include globs match, without the test files and
- * the fixtures of any project.
- * @param {ProjectScope[]} projects
+ * the fixtures of any project, and without the evidence.
+ * @param {Scope} scope
  * @param {string[]} files the files of the repository
- * @returns {{ sources: Map<string, string[]>, problems: string[] }} the source files of each project, in
- *   the order of the files, with one problem for each glob that matches nothing and for each test file
- *   that npm test never runs
+ * @returns {{ sources: Map<string, string[]>, unmeasured: string[], problems: string[] }} the source files
+ *   of each project, and the files that can hold code and that no project measures, in the order of the
+ *   files. There is one problem for each glob that matches nothing and for each test file that npm test
+ *   never runs
  */
-export function assignSources(projects, files) {
+export function assignSources({ projects, evidence }, files) {
   const testGlobs = projects.flatMap(({ tests }) => tests);
-  const code = files.filter((file) => !matchesAny(file, [...testGlobs, ...projects.flatMap(({ fixtures }) => fixtures)]));
+  const noSource = [...testGlobs, ...projects.flatMap(({ fixtures }) => fixtures), ...evidence];
+  const code = files.filter((file) => !matchesAny(file, noSource));
   const idle = projects.flatMap((project) => GLOB_FIELDS.flatMap((field) => {
     const [candidates, kind] = field === 'include' ? [code, 'source file'] : [files, 'file'];
     return project[field]
       .filter((glob) => !candidates.some((file) => matchesAny(file, [glob])))
       .map((glob) => `the glob ${glob} of ${project.name} matches no ${kind}`);
   }));
+  const idleEvidence = evidence
+    .filter((glob) => !files.some((file) => matchesAny(file, [glob])))
+    .map((glob) => `the glob ${glob} of the evidence matches no file`);
   const neverRun = files
     .filter((file) => isTestFile(file) && !matchesAny(file, testGlobs))
     .map((file) => `no test glob matches ${file}`);
+  const included = projects.flatMap(({ include }) => include);
   return {
     sources: new Map(projects.map(({ name, include }) => [name, code.filter((file) => matchesAny(file, include))])),
-    problems: [...idle, ...neverRun].map((problem) => `${SCOPE_NAME}: ${problem}`),
+    unmeasured: code.filter((file) => HOLDS_CODE.test(file) && !matchesAny(file, included)),
+    problems: [...idle, ...idleEvidence, ...neverRun].map((problem) => `${SCOPE_NAME}: ${problem}`),
   };
 }
 
@@ -120,15 +144,16 @@ function readAppNames(text) {
 /**
  * Reads the scope of a repository, and checks it against its files and its manifest.
  * @param {import('../trace/trace-repository.mjs').Repository} repository
- * @returns {{ projects: MeasuredProject[], problems: string[] }} no project when there is a problem,
+ * @returns {{ projects: MeasuredProject[], unmeasured: string[], problems: string[] }} the projects, and the
+ *   files that can hold code and that none of them measures. Both are empty when there is a problem,
  *   because no measurement can be trusted then
  */
 export function loadScope(repository) {
   const scope = readScope(repository.read(SCOPE_FILE));
   if (scope.problems.length > 0) {
-    return { projects: [], problems: scope.problems };
+    return { projects: [], unmeasured: [], problems: scope.problems };
   }
-  const { sources, problems } = assignSources(scope.projects, repository.files);
+  const { sources, unmeasured, problems } = assignSources(scope, repository.files);
   const { apps, problems: manifestProblems } = readAppNames(repository.read(MANIFEST));
   const missing = apps
     .filter((app) => !sources.has(app))
@@ -136,5 +161,5 @@ export function loadScope(repository) {
   const found = [...problems, ...manifestProblems, ...missing];
   const projects = scope.projects.map((project) => (
     { ...project, isApp: apps.includes(project.name), files: /** @type {string[]} */ (sources.get(project.name)) }));
-  return { projects: found.length > 0 ? [] : projects, problems: found };
+  return found.length > 0 ? { projects: [], unmeasured: [], problems: found } : { projects, unmeasured, problems: [] };
 }

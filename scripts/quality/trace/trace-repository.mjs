@@ -2,9 +2,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
-
-const GIT_BUFFER_BYTES = 64 * 1024 * 1024;
+import { askGit, runGit } from './git-command.mjs';
+import { InputError } from './input-error.mjs';
 
 /**
  * @typedef {object} Repository
@@ -14,7 +13,15 @@ const GIT_BUFFER_BYTES = 64 * 1024 * 1024;
  */
 
 /** A root that the check cannot use. */
-export class RootError extends Error {}
+export class RootError extends InputError {}
+
+/**
+ * @param {string} text of a file
+ * @returns {string} the text with line feeds only and without its byte-order mark
+ */
+export function normalizeText(text) {
+  return text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+}
 
 /**
  * @param {string} repoRoot
@@ -25,29 +32,20 @@ export function openRepository(repoRoot) {
   if (!path.isAbsolute(repoRoot)) {
     throw new RootError(`${repoRoot} is not an absolute path`);
   }
-  /** @param {...string} args */
-  const git = (...args) => execFileSync('git', args, {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    stdio: 'pipe',
-    maxBuffer: GIT_BUFFER_BYTES,
-  });
-  let pathToTopLevel;
-  try {
-    pathToTopLevel = git('rev-parse', '--show-cdup').trim();
-  } catch (error) {
-    throw new RootError(`${repoRoot} is not a git work tree`, { cause: error });
+  // Git cannot start in a folder that is none.
+  const isFolder = fs.statSync(repoRoot, { throwIfNoEntry: false })?.isDirectory() ?? false;
+  const pathToTopLevel = isFolder ? askGit(repoRoot, ['rev-parse', '--show-cdup']) : null;
+  if (pathToTopLevel === null) {
+    throw new RootError(`${repoRoot} is not a git work tree`);
   }
-  if (pathToTopLevel !== '') {
+  if (pathToTopLevel.trim() !== '') {
     throw new RootError(`${repoRoot} is not the top level of a git work tree`);
   }
-  const listed = git('ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0');
+  const listed = runGit(repoRoot, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']).split('\0');
   // The index still lists a file that was deleted from the folder and not yet from git.
   const files = new Set(listed.filter((file) => file !== '' && fs.existsSync(path.join(repoRoot, file))).sort());
   return {
     files: [...files],
-    read: (file) => (files.has(file)
-      ? fs.readFileSync(path.join(repoRoot, file), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
-      : null),
+    read: (file) => (files.has(file) ? normalizeText(fs.readFileSync(path.join(repoRoot, file), 'utf8')) : null),
   };
 }

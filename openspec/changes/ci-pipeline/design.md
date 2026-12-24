@@ -162,7 +162,7 @@
   - `tooling`: the scripts that CI and the hooks run, under `scripts/ci/` and `scripts/quality/`, and the harness under `test/support/`, whose double, preconditions and collector are real logic.
     - It is no app, so it has no floor: diff coverage and the unmeasured-code rule hold it.
     - Its registry is `scripts/quality/coverage/tooling-coverage-exclusions.json`, with `project` set to `tooling`.
-  - Tools live under `scripts/`, each with its tests. A change's `reports/` folder holds evidence only.
+  - Tools live under `scripts/`, each with its tests. A change's `reports/` folder holds evidence only. The scope's `evidence` globs name those folders, so the gates neither measure their scripts nor ask for a measurement.
   - One module reads the scope for the coverage run and for the gates, and checks it against the repository. It fails on:
     - a glob that matches no file, because `node --test` passes with 0 tests then;
     - a test file that no tests glob matches: no run would include it, and the trace check would still count its tags;
@@ -172,19 +172,25 @@
   - By default, Node.js leaves the whole `test/` folder out of the report. The run replaces that list with the test files and the fixtures of the scope, so the harness is measured (probe of 2026-12-24).
   - The report is `artifacts/coverage/lcov.info`. The run removes an earlier one first, so a run that stops early leaves the gates none.
 - **Gates:** `scripts/quality/coverage/`, with its own tests. The tests of every gate run in `ci-required` before the gates judge anything.
-  - **Command:** `node scripts/quality/coverage/coverage-check.mjs [absolute path of the repository root]`, with the exit codes of the trace check (D5).
-  - **The report must fit the files:** it holds each source file of the scope, with all of its lines. If not, the check fails and compares nothing. That catches a file left out, a report older than a file, and lines that an ignore comment hides.
+  - **Command:** `node scripts/quality/coverage/coverage-check.mjs [absolute path of the repository root] [--base <commit>] [--no-report <reason>]`, with the exit codes of the trace check (D5). It also exits with 2 when it cannot tell the base (D14).
+  - **The report must fit the files:** it holds each source file of the scope, with all of its lines. If not, the check fails and compares nothing. That catches a file left out, a file whose number of lines changed after the run, and lines that an ignore comment hides.
+  - **A line counts when it holds code.** Node.js reports blank lines and comments as lines that ran, and in the measured files they are 40 % of the lines (probe of 2026-12-24). A new function that no test calls could then pass behind a long comment. So every rule below leaves those lines out, and a branch counts with the line where it starts.
+    - A limit: the rule reads lines, not tokens, so a line of a template literal that looks like a comment does not count.
   - The percentages come from the hits of each line and branch, never from the report's totals, where Node.js counts what an ignore comment hides as covered (probe of 2026-12-24).
   - **Ratchet:** the app's line and branch percentages stay at or above its floor in `coverage-floors.json`, under `projects.landing`.
     - The floors come from the first full run in CI, on Linux, after the upgrades, rounded down. `basis` records the measurement and the platform.
     - A measurement that beats its floor by a whole point fails until the floor is raised (the standard's registry rules, section 3).
     - The projects with a floor are the apps of `project-structure.json`, so no edit of the floors file takes an app out of the ratchet.
     - A limit: V8 lists the branches of the code that ran only, so a file that no test loads counts its lines and no branch. The first test of such a file can lower the app's branch percentage, and a floor never goes down. `fix-cv-generation` meets this with the CV scripts.
-  - **Diff coverage:** on a pull request and on a manual dispatch, the changed lines of measured files reach 90 % line and 80 % branch coverage.
-    - The changed lines come from the base that the module of D14 computes: the merge base of the event's base commit and `HEAD`, so a commit of the base branch that this branch has not merged never counts as a change.
+  - **Diff coverage:** on a pull request and on a manual dispatch, the changed lines of measured files reach 90 % line and 80 % branch coverage. Each project of the scope is judged by itself, so the tooling's lines never hide the app's. The failure names the lines that did not run.
+    - The changed lines come from the base that the module of D14 computes, so a commit of the base branch that this branch has not merged never counts as a change.
+    - They are the lines of the work tree, which in CI is `HEAD`. A new file that git does not track yet counts whole. A line that only moved with its file did not change.
     - A manual dispatch compares from `origin/main`, so a dispatch never skips a gate that a pull request runs (D14).
-  - **Unmeasured code:** a changed line of browser code, or of JavaScript that no scope entry measures, fails the gate. Browser code means a module under `js/`, or a line inside an inline `<script>` of a page. The message names the change that will measure the code.
+  - **Unmeasured code:** a changed line of browser code, or of JavaScript that no scope entry measures, fails the gate. Browser code means a module under `js/`, or the code inside a page: an inline `<script>`, an event-handler attribute or a `javascript:` URL. Data such as JSON-LD is no code. The message names the change that will measure the code.
+    - Code that the change removed or replaced counts too, because the code that stays behaves in another way: a line that became a comment, or an event handler that is gone. The gate reads those lines in the base. A deleted file does not count: it leaves no code to measure.
+    - A file that moved counts whole, because nothing measures it at its new path.
   - **No report:** when the `landing` job did not run (nothing it measures changed) or the push was verified, the ratchet and the diff coverage report "not run" with that reason. On a push to `main`, diff coverage reports "not run" too, because the standard defines it on the pull request (the skeleton's `ci-required` comments). When no measured line changed, as on a dispatch on `main`, it reports "not run: no measured changed line". The unmeasured-code rule needs only the diff, so it always runs.
+    - The workflow gives the reason with `--no-report`. The check does not take it on trust: when a measured file changed on any event but a push, the suites had to run, so it fails.
   - **Exclusion check:** the checks of the standard's registry rules, section 5. The tools read no other exclusion list: the gate applies each `file` entry when it reads the `lcov` report. Built-in ignore comments (`node:coverage ignore`) need a matching `inline` entry.
 - **Shared code:** both checks share the work tree, the command line, the reading of a registry file, and the rule of the floors with its percentages. Those modules stay in `scripts/quality/trace/`, and the coverage gates import them: the standard's layout has no folder for shared code under `scripts/quality/`, and one rule has one implementation (`AGENTS.md`, section 1).
 - **Critical modules:** `scripts/quality/coverage/critical-modules.json` starts empty, under `projects.landing`.
@@ -271,7 +277,7 @@
   - `persist-credentials: false` on every checkout.
   - No `${{ }}` expression of event data inside a `run:` script.
     - Values reach scripts only through `env:`, and only SHAs and the event name.
-    - Each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`, because a step's `env` reaches no other step: the `filter` step, as in the skeleton; the step `licences`, whose skeleton step has none (D14); and the diff gates and the link check of `ci-required`.
+    - Each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`, because a step's `env` reaches no other step (GitHub itself sets `GITHUB_ACTIONS` and `GITHUB_SHA` in every step): the `filter` step, as in the skeleton; the step `licences`, whose skeleton step has none (D14); and the diff gates and the link check of `ci-required`.
     - The selection script reads paths from `git diff -z`, from the base of D14 (the merge base of the event's base commit and `HEAD`), and never passes them to a shell. A commit of the base branch that this branch has not merged is never a change of this branch.
     - It writes only booleans and fixed reason codes to `GITHUB_OUTPUT`.
   - Concurrency groups as in the skeleton.
@@ -447,8 +453,10 @@
 - **One module for the base commit,** `scripts/ci/base-commit.mjs`, with its tests, written in task 6.2. One rule has one implementation (`AGENTS.md`, section 1): the job selection, the diff gates and the link check of the changed documents use it (D4, D6, D9), and the licence check of `analyzer-licence-check` imports it (`adopt-standard-1-3-1`, design D5).
   - The base is the merge base of the event's base commit and `HEAD`, so a commit of the base branch that the branch has not merged never counts as a change (D4, D6).
   - On a pull request, `HEAD` is the test merge commit that the default checkout takes, whose first parent is the base branch's tip. Every job checks out that commit, never the pull request's head in one job only, so the coverage report and the diff refer to the same files.
+    - The base is that first parent, not `PR_BASE_SHA`, which can be older than the tip that GitHub merged. In a sample of 12 open pull requests of a public repository, read on 2026-12-24, it was 6 to 298 commits behind in 7. From it, all of those commits would count as changes of the pull request.
+    - So the module also takes `GITHUB_SHA`, which names the test merge commit. It fails when `HEAD` is another commit, when `HEAD` has not exactly two parents, or when the first parent does not hold `PR_BASE_SHA`.
   - The event's base commit is `PR_BASE_SHA` on a pull request, `PUSH_BEFORE_SHA` on a push to `main`, and `origin/main` on a manual dispatch. In CI the base is never overridden. Locally it is `origin/main` unless `--base` names another; a stacked branch names its parent's branch.
-  - It reads no environment itself: its callers pass `GITHUB_ACTIONS`, `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` as one object, so its tests never depend on the environment of the machine or the runner (constitution 3.7).
+  - It reads no environment itself: its callers pass `GITHUB_ACTIONS`, `GITHUB_SHA`, `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` as one object, so its tests never depend on the environment of the machine or the runner (constitution 3.7).
   - It fails closed. In CI (`GITHUB_ACTIONS` is `true`), each of these fails with a message that names the event and the value: a base that is empty, all zeros, not a full commit SHA, or missing from the clone; an empty or unknown event; and a base that has no merge base with `HEAD`.
   - Its tests cover each event, the stacked base, a `HEAD` that is a merge commit with the base as its first parent, and each failure above.
   - Both jobs that compute a base check out the full history: `changes`, with the skeleton's `fetch-depth: 0` (line 59), and `ci-required`, where the diff gates and the link check run.
