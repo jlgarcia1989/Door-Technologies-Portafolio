@@ -59,14 +59,16 @@ The change `ci-pipeline` brings these gates. Its design holds the rules of each 
 | `node scripts/quality/coverage/coverage-check.mjs`, after `npm run test:coverage` | The app covers less than its floor; the changed lines reach less than 90 %, or less than 80 % of their branches; a file of the tooling is under those minimums; a critical module is under 100 %; an entry of an exclusion registry breaks its rules; or the change touches code that nothing measures, such as the browser code |
 | `node scripts/quality/trace/trace-check.mjs` | A requirement or a scenario of the release has no test, or a tag names none. Its report goes to `artifacts/trace/` |
 | `node scripts/quality/docs/link-check.mjs` | A link between the documents leads nowhere. The check requests no outside address |
-| `npm run audit:gate` | A package of production has a published advisory, or a development package has one that the owner has not accepted in `scripts/quality/audit/audit-baseline.json`. It needs the network |
+| `npm run audit:gate` | A package of production has a published advisory; a development package has one that the owner has not accepted in `scripts/quality/audit/audit-baseline.json`; or an entry of that file has expired, or matches no advisory that npm still reports. It needs the network |
 | `node scripts/quality/lockfile/lockfile-check.mjs --packages <name,name>`, after an upgrade | `package-lock.json` changed in a way that the named packages do not explain, or an entry does not come from npm's registry |
 | `openspec validate --all --strict` | A main spec or an active change has a problem of form |
 
-- **Exit codes** of the project's own gates: 0 when the gate passes, 1 when it fails and 2 when it cannot judge. Each one prints why.
+- **Exit codes** of the project's own gates: 0 when the gate passes, 1 when it fails and 2 when it cannot judge. Each one prints why. The audit gate also exits with 1 when npm gives it no report that it can use, as after a network error.
+- **Floors** only go up. The coverage check and the trace check fail when a result is under its floor, and when a floor is lower than in the base. The coverage check also fails when a result beats its floor by a whole point, until somebody raises the floor.
 - **The base:** the coverage check, the trace check and the lockfile check compare with `origin/main`. On a branch that is stacked on another one, name the branch of its parent: `--base origin/<parent>`.
 - **What fails until the first CI run:** the coverage check and the trace check miss their floors files, which take their figures from that run.
-- **The audit baseline:** on 2026-12-24 the owner accepted the 23 advisories of the development packages until 2027-03-24. The gate fails on a new one, and on each of these after that day, unless `fix-cv-generation` has ended it.
+- **The audit baseline:** on 2026-12-24 the owner accepted the 23 advisories of the development packages until 2027-03-24. The gate fails on a new one. It fails on each of these after that day, and as soon as npm no longer reports it, until its entry is removed. `fix-cv-generation` is the change that ends them.
+- **The helpers of CI,** in `scripts/ci/`, are no gates, and `npm test` runs their tests. `node scripts/ci/ci-changes.mjs` prints whether a change needs the suites. By hand, it compares the last commit with `origin/main`, or with `--base`. The other modules there find the base of a change, select the jobs and read GitHub's API.
 
 ## The guarded merge
 
@@ -193,7 +195,7 @@ The rest of the Node.js column holds no gate of its own. Its TypeScript tools, t
 
 Constitution C5.8, since version 1.3.0 of the standard: a tool whose licence excludes use with AI never runs in a build, lint, hook, CI step or agent loop, and nobody passes its output to an agent. Sonar's downloadable analyzers are such tools: eslint-plugin-sonarjs, the `SonarAnalyzer.*` packages, and the analyzers inside SonarQube for IDE and SonarQube Community Build. Their licence, the SONAR Source-Available License v1.0, leaves the use of AI technology with the program or its output out of its licensed purposes (the standard's `stack-profiles.md`, section 10.1). How this project meets the rule:
 
-- **No analyzer in the repository.** `package.json` and `package-lock.json` name no Sonar package, no tracked file outside the documents mentions Sonar, `.github/dependabot.yml` included, and no `.vscode/` folder exists. So the standard's transition for a product that loads the analyzers does not apply.
+- **No analyzer in the repository.** `package.json` and `package-lock.json` name no Sonar package, and no `.vscode/` folder exists. Outside the documents, the only tracked file that names Sonar is `openspec/config.yaml`, which forbids its analyzers. So the standard's transition for a product that loads the analyzers does not apply.
 - **The open tools** take the gates those analyzers would hold, with `lint-and-complexity-gates` ([Stack profile](#stack-profile)): ESLint's core `complexity` and eslint-plugin-regexp, and Biome's cognitive-complexity rule at 15, with ESLint's `no-new` and Biome's `correctness` and `suspicious` groups as candidates for the bug-pattern net that eslint-plugin-sonarjs was to be. Each is approved by the owner with its licence read in the licence file inside the package (C5.8), measured first, and proven with a planted finding.
 - **The analyzer licence check** keeps them out once `analyzer-licence-check` adds it. Until then, CI's step `licences` warns once `ci-pipeline` adds it, and the specialist audit checks its items by hand ([gap table](#project-structure)).
 - **SonarQube for IDE** runs the same analyzers in the editor, in connected mode too *(verify)*. Claude Code's VS Code connection sends the editor's diagnostics to the session, and an agent that receives them uses them, even when it only drops them. The owner chooses one of two ways (1.3.1) for each workspace whose diagnostics an agent can read, which here means each folder opened in a VS Code window that Claude Code connects to:
@@ -243,10 +245,10 @@ The stack profiles' web gates, each with the change that owns it or the reason i
   - `scripts/quality/trace/trace-floors.json` and `scripts/quality/coverage/coverage-floors.json` do not exist yet. `ci-pipeline` adds them with the figures of its first CI run, and no floor ever goes down;
   - `scripts/quality/coverage/critical-modules.json` holds an empty list, until the owner approves the first one;
   - the app's `coverage-exclusions.json` has no entry. It sits at the app's root, which is the repository root while the app is there, with a manifest exception.
-- This project adds three more, each with its rule inside the file:
-  - `scripts/quality/coverage/coverage-scope.json` says what the coverage gates measure, and which files are tests, fixtures or evidence;
-  - `scripts/quality/coverage/tooling-coverage-exclusions.json` is the exclusion registry of the tooling, with no entry;
-  - `scripts/quality/audit/audit-baseline.json` holds the advisories of development packages that the owner accepts for a time.
+- This project adds three more:
+  - `scripts/quality/coverage/coverage-scope.json` says what the coverage gates measure, and which files are tests, fixtures or evidence. Its rule is inside the file;
+  - `scripts/quality/coverage/tooling-coverage-exclusions.json` is the exclusion registry of the tooling, with no entry. It has the form and the rules of the app's `coverage-exclusions.json`;
+  - `scripts/quality/audit/audit-baseline.json` holds the advisories of development packages that the owner accepts for a time. Its rule is inside the file.
 - The manual checklist index (`docs/qa/manual-checklist-index.json`) is created with the first manual case.
 
 ## Imported skills

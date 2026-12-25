@@ -189,7 +189,7 @@
     - a test file that no tests glob matches: no run would include it, and the trace check would still count its tags;
     - a tests glob that matches a file that is no test file, a fixtures glob that matches one outside a `test/` folder, and an evidence glob that matches one outside a `reports/` folder. Each would leave source code out with no listing. Each run also names the code that sits in the fixtures;
     - an app of the manifest that has no entry.
-- **Run:** `npm run test:coverage` runs `scripts/quality/coverage/run-coverage.mjs`, which starts the command of `npm test` with the coverage flags added.
+- **Run:** `npm run test:coverage` runs `scripts/quality/coverage/run-coverage.mjs`, which starts the command of `npm test` with the coverage flags added. CI starts that script with `node`, and not with npm (D6).
   - Both take the scope's tests globs. A guard test compares the whole text of `npm test` with the command that the scope gives, flags included.
   - By default, Node.js leaves the whole `test/` folder out of the report. The run replaces that list with the test files and the fixtures of the scope, so the harness is measured (probe of 2026-12-24).
   - The report is `artifacts/coverage/lcov.info`. The run removes an earlier one first, so a run that stops early leaves the gates none.
@@ -308,8 +308,7 @@
     - Then the tests of `scripts/quality/`, so the gates are proven before they judge. A limit: a test of the pull request can change what a gate does after it, as a change of the gate itself can. The template flags the paths of both, and the reviewer reads them.
     - Then the coverage gates (D4). They and the trace check take the base from the module of D14, so this job also checks out the full history (`fetch-depth: 0`).
     - Then, on every run:
-      - the trace check;
-      - the registry checks;
+      - the trace check, which also checks the registries that it reads (D5), as the coverage gates do with theirs (D4);
       - the link check of every document (D9);
       - `openspec validate --all --strict`, with telemetry off. The CLI is installed as the skeleton installs it, `npm install --global @fission-ai/openspec@2.0.0`, after one check and with two flags:
         - first, `npm view @fission-ai/openspec@2.0.0 dist.integrity` must equal the integrity that the development guide records, which the workflow holds too. If it differs, the step fails: the registry is not serving the package that was vetted (the standard's `spec-toolchain.md`, section 4.1);
@@ -335,7 +334,7 @@
   - No secret, and no write permission.
   - A pull request can change its own workflow and gates:
     - The pull-request template asks the author to flag changes to `.github/`, `scripts/ci/`, `scripts/quality/` (the gates, their registries, the audit baseline and the gitleaks files), `test/` (every test of a gate starts with `test/support/loads-guard.cjs`), `package.json` (it holds the command of the audit gate), `package-lock.json`, `.gitattributes`, the app's `coverage-exclusions.json`, `.nvmrc`, and a `.gitleaks.toml` or `.gitleaksignore` anywhere in the tree.
-    - GitHub shows the changes of some files closed, with only their name, because it takes them for generated ones: `package-lock.json`, what sits in a `node_modules` folder, what `.gitattributes` marks with `linguist-generated`, and a file whose name or text looks generated (GitHub's documentation, and `generated.rb` of `github-linguist/linguist`, read on 2026-12-25). So the reviewer opens every closed file (`docs/infra/README.md`). The registry check (D7) and the rule for `node_modules` (D8) judge the two that an installation reads.
+    - GitHub shows the changes of some files closed, with only their name, because it takes them for generated ones: `package-lock.json`, what sits in a `node_modules` folder, what `.gitattributes` marks with `linguist-generated`, and a file whose name or text looks generated (GitHub's documentation, and `generated.rb` of `github-linguist/linguist`, read on 2026-12-25). It also leaves out what is over its limits: 20,000 lines or 1 MB in a pull request, 20,000 lines or 500 KB in a file, and 300 files (same documentation and day). So the reviewer opens every closed file, and reads with git what GitHub leaves out (`docs/infra/README.md`). The registry check (D7) and the rule for `node_modules` (D8) judge the two that an installation reads.
     - The owner is asked to require approval for workflows from every outside contributor.
 - **Alternatives:**
   - One job for everything. Rejected: the standard asks for path selection and an aggregate that tolerates skipped jobs.
@@ -369,15 +368,25 @@
   - Every other version keeps its content, and gets the same version of each package that it needs. The notice that a version is deprecated is no change of it, because it can come at any time.
   - The project itself changes only the ranges of the named packages.
   - Each named package changes, so a wrong name or a wrong base never passes.
-  - Every entry comes from npm's registry, from the address of its own package and version, with a SHA-512 integrity. So a package and a version always mean the same content.
+  - Every entry comes from npm's registry, from the address of its own package and version, with a SHA-512 integrity. So a package and a version always mean the same archive. What their entries say about it can still differ, because a version can have several. For a new version, these rules do not compare them, and the registry check does.
   - Every entry has only the fields that npm writes for a plain package of its registry.
+  - No entry asks for a package with a range that holds a `:` or a `/`, as an alias does (`npm:<package>@<range>`), and as a repository, a folder or an address does. An alias whose entry leaves out the field `name` breaks no other rule (task 8.3 adds this one).
   - No needed package is missing, nothing is there that nobody needs, and the flags of each entry (`dev`, `optional`, `devOptional` and `peer`) are those that npm derives from what leads to it.
   - For the review, it prints the versions of each changed package before and after, why each new one is there, which new ones have an install script, and which development packages now reach the runtime.
 - **The registry check,** `registry-check.mjs`, asks npm's registry what it publishes under the name and the version of each entry, and fails on any difference. The audit of the workflow found the hole that it closes: a package that only the lockfile names (task 14.2). The rules:
-  - It applies the rules above that need no base first, so each entry has one address to ask for.
-  - It compares what decides what npm installs and runs: `integrity`, `dependencies`, `optionalDependencies`, `peerDependencies`, `peerDependenciesMeta`, `bin`, `hasInstallScript`, `engines`, `os`, `cpu` and `libc`. It compares `license` too, because a reviewer reads it in the lockfile. It compares each one in the form in which npm writes it there.
+  - It applies the rules above that need no base first, so each entry has one address to ask for. They run in the command that the gates share, `runCommand`, which is synchronous, and the requests start only when it returns 0. The reader of the registry and the comparison are modules of their own, as `github-api.mjs` is (D6).
+  - It asks once for each version, and compares every entry of that version. One altered copy is enough to bring another package.
+  - It compares what decides what npm installs and runs: `integrity`, `dependencies`, `optionalDependencies`, `peerDependencies`, `peerDependenciesMeta`, `bundleDependencies`, `bin`, `hasInstallScript`, `engines`, `os`, `cpu` and `libc`. It compares `license` too, because a reviewer reads it in the lockfile.
+  - It gives the answer of the registry the form in which npm writes it in the lockfile (`normalize.js` of `@npmcli/package-json` and `shrinkwrap.js` of `@npmcli/arborist`, in npm 11.21.3). Today's lockfile holds few of these forms, so each one has a test with a recorded answer:
+    - a `bin` that is a text becomes an object, under the name of the package without its scope, and a path loses its leading `./`;
+    - `dependencies` loses what `optionalDependencies` also holds;
+    - `bundledDependencies` becomes `bundleDependencies`, a list of names;
+    - a `license` that is an object becomes its `type`;
+    - `hasInstallScript` says that the package has a script called `preinstall`, `install` or `postinstall`;
+    - an empty object and an empty list are left out.
   - Two fields stay out, because they change nothing that npm installs: `deprecated` can come at any time, and `funding` has another form in the registry.
-  - A request gets ten seconds. After a network error, or a status that npm repeats too (408, 420, 429, and 500 or more), it gets two more tries, as many as npm gives its own. The check fails when no answer comes, when it is no JSON, and when it is about another package.
+  - It sends 12 requests at a time, and a request gets ten seconds. After a network error, or a status that npm repeats too (408, 420, 429, and 500 or more), it gets two more tries, as many as npm gives its own, after the same waits: 10 seconds, and then 60.
+  - It fails when no answer comes, when the answer is no JSON, and when it is about another package or another version. After the first version without an answer it asks for no other one, because a registry that is down would otherwise use up the time of the job.
   - It prints the package and the name of the field, and never the content, which the pull request could have written.
 - **Why these rules:**
   - A trial of this upgrade on a copy of the lockfile (2026-12-24, npm 11.21.3) changed more than the six packages. Six others took new versions that the upgrade requires, and the 14 copies of `debug` became one, as those of `ms` did. One of the six others, `type-is`, also serves `express`. The plan's first rules, "only the named packages change" and "a new entry is reachable only from them", would have failed this upgrade.
@@ -388,12 +397,13 @@
 - **Where they run:**
   - The comparison with the base runs by hand, in the session that upgrades, because only that session knows the names: in task 9.1, and on a grouped pull request of Dependabot, with the names that it lists.
   - A test applies the rules that need no base to this repository's lockfile, so `npm test` applies them to every pull request.
-  - The registry check needs no base, no name and no installed package. It runs in the job `landing`, after the audit gate and before the installation (D6), and by hand after any change of the lockfile. It covers the development packages too, which only the owner's machine installs. A probe asked for the 209 versions of today's lockfile in less than five seconds, and found no difference (2026-12-25).
+  - The registry check needs no base, no name and no installed package. It runs in the job `landing`, after the audit gate and before the installation (D6), and by hand after any change of the lockfile. It covers the development packages too, which no job of CI installs. A probe asked for the 209 versions of today's lockfile in less than five seconds, and found no difference (2026-12-25).
 - **Limits:**
-  - No check reads a range, which is why `npm ls` runs too.
+  - No check compares a version with the range that asks for it. In CI, `npm ci` does, and it fails when they do not fit. After an upgrade, `npm ls` also runs by hand (task 9.1).
   - No check judges the direction of a change, nor a licence. The list that the comparison with the base prints shows each change to the reviewer.
   - A bundled package, an alias, a link and any other source fail. This project has none.
-  - The flags, and the form of each field, are those of npm 11.21.3. If a later npm derives or writes others, a check fails on this repository's lockfile, and changes with that npm.
+  - The flags, and the form of each field, are those of npm 11.21.3. If a later npm derives or writes others, a check fails on this repository's lockfile, and changes with that npm. Dependabot writes the lockfile with an npm of its own. If that one writes another form, its pull request stays red until the agent writes the lockfile again with the project's npm.
+  - The registry check reads the manifest that the registry serves, and no archive. An archive can bring more: npm runs `node-gyp rebuild` for a package with a `binding.gyp`, although neither its scripts nor `hasInstallScript` say so (`rebuild.js` of npm 11.21.3). CI installs without scripts. The build command of production is an open question of the development guide.
   - The registry check trusts npm's registry, as `npm ci` does, and does not say whether a version is a good one. A change can still move a package to another version that the ranges accept. The audit gate asks for the advisories of that version, and the reviewer opens the change of the lockfile (D6).
   - No check compares the project's own entry with `package.json`. npm installs what `package.json` names, whatever that entry says (a probe of the same day).
 - **Why now:** constitution 5.8 lands an upgrade with green suites. `body-parser`'s advisory is reachable today. Any later change that sets `trust proxy` makes `proxy-addr`'s critical advisory reachable.
@@ -505,7 +515,7 @@
   - It scans the whole history of the commit that the run tests, which for a pull request is its merge into the base. It runs with `--redact`, because the CI logs of a public repository are public, and its report is never uploaded.
     - By default it reads every branch that the checkout brings (`sources/git.go` at `v8.30.1`), so a finding in one branch would turn every pull request red. The step gives it the same options for `git log`, with `HEAD` in the place of `--all`.
     - Two limits. A branch is scanned once it has a pull request. And `git log` shows no change for a merge commit, so a secret that only the resolution of a conflict adds is found on `main`, after the squash merge.
-    - The attributes in `.gitattributes` hold for the whole history. For a file with `-diff`, git prints "Binary files differ" in the place of its lines, and gitleaks skips it in every commit (`sources/git.go` at `v8.30.1`). So the step gives git the empty tree as the source of its attributes, with `GIT_ATTR_SOURCE` (git 2.41 or later; the runner image has 2.56.1). A probe showed both (2026-12-25; task 14.2). The images and the PDF of the site lose their attribute too, and gitleaks leaves them out by their names.
+    - A file can hide its lines in two ways: with `-diff` in `.gitattributes`, which holds for the whole history, and with a single zero byte among its first 8,000, because git then takes it for a binary one. For both, git prints "Binary files differ" in the place of the lines, and gitleaks skips the change (`sources/git.go` at `v8.30.1`). So the step also gives `--text` to `git log`, as the coverage check does for its own comparison (`changed-lines.mjs`), and git prints the lines of every file. A probe showed both ways and the option (2026-12-25; task 14.2). The images and the PDF of the site become text too, and gitleaks leaves them out by their names.
     - Its default rules, which the project's file extends, never read some files: images, SVG ones included, fonts, PDF and Office files, lockfiles, what sits in a `node_modules` folder, and a few known libraries by their name (`config/gitleaks.toml` at `v8.30.1`). And it reads the lines that a commit adds, never its message. Of those files, the lockfile has rules of its own (D7), and git tracks no `node_modules` folder (D8).
     - The log shows the rule and the fingerprint of each finding (commit, file, rule and line), through a report template, `findings.tmpl`. The tool's own verbose output would also print the name and the e-mail of the author of each commit.
     - A line with the comment `gitleaks:allow` hides its own finding, so the step passes `--ignore-gitleaks-allow`: only the reviewed files below accept one.
@@ -652,7 +662,7 @@
 | Once `ci-required` is required, the pull request of a revert cannot merge when a gate refuses it, not even in an emergency | The site goes back in Render, without a merge. The Migration Plan says what the owner does for the revert |
 | gitleaks finds a secret in the public history | The output is redacted. The owner rotates the secret; rewriting public history is the owner's decision |
 | A pull request changes its own gates | The template flags those paths, and the owner reviews every merge (D6) |
-| A pull request changes something that GitHub shows closed, and the reviewer does not see it | The registry check judges the lockfile (D7), git tracks no `node_modules` folder (D8), the template flags the lockfile and `.gitattributes`, and the reviewer opens every closed file (D6) |
+| A pull request changes something that GitHub shows closed or leaves out, and the reviewer does not see it | The registry check judges the lockfile (D7), git tracks no `node_modules` folder (D8), the template flags the lockfile and `.gitattributes`, and the reviewer opens every closed file and reads the rest with git (D6) |
 | `express.static` serves `test/`, `scripts/` and `server.js` with the rest of the repository | Known gaps owned by C3. The canary values are generated for each run and live in no file |
 | The upgrades change production's packages | Only inside the ranges, after the suite passes, with a five-day release age. The audit and the suite run again after the upgrade, and a comparison of the server's answers before and after explains each difference (D7) |
 | The browser suite's place blocks C3 | The owner answers before C3 is planned (D1) |

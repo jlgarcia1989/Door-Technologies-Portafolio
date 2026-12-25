@@ -1331,13 +1331,38 @@ The task stays open. The first two audits are done and their findings are closed
   - When only the project's own entry of the lockfile names the package, `npm ci` does not install it.
   - The audit proposed to compare with the base in every pull request. The second row shows what that would miss, so the plan has the registry check instead (design D7, task 8.3).
   - A probe asked npm's registry for the 209 versions of the 218 entries, 12 at a time: no error, 3.0 to 4.7 seconds, 527 KiB. The fields that the check compares were equal in every entry, and so was `deprecated`. `funding` had another form in 28 entries. Both cases of the table were caught.
-- **A line of `.gitattributes` that hides a file from the secret scan** (minor). In a sample repository with `config/*.json -diff`, the git command that gitleaks runs printed "Binary files differ" for the file of that folder. With `GIT_ATTR_SOURCE` set to the empty tree, it printed the line that the file holds. In the whole history of this repository, the variable turns two more files into text, the site's PDF and one of its PNG files, and gitleaks leaves both out by their names (design D11).
+- **A line of `.gitattributes` that hides a file from the secret scan** (minor). In a sample repository with `config/*.json -diff`, the git command that gitleaks runs printed "Binary files differ" for the file of that folder. With `GIT_ATTR_SOURCE` set to the empty tree, it printed the line that the file holds. In the whole history of this repository, the variable turns two more files into text, the site's PDF and one of its PNG files, and gitleaks leaves both out by their names. The audit of the documents, below, found a second way to hide a file, and the plan now has one option for both (design D11).
 - **The order of the steps** (minor), confirmed in GitHub's documentation and in the draft: a test that writes to `GITHUB_PATH` changes the programs of the steps after it. The guards now come first (design D6).
 - **What gitleaks never reads** (note), confirmed in its default configuration at `v8.30.1` (design D11).
 - **Found while the first one was checked:** a `node_modules` folder that git tracks.
   - In a sample project, a file of `ms` 2.1.3 was altered by hand. `npm install` said "up to date" and kept it, and `npm ls` exited with 0. `npm ci` put the published file back. So the suites of CI would run on other files than production, if Render installs with `npm install`, which is an open question.
   - The rule for the code that nothing measures sees only the files with an extension of code, and gitleaks skips the folder. This repository tracks none. The audit gate will refuse it (design D8, task 8.3).
 - **Where it stands:** the plan holds the five corrections. Their code waits, with the rest of this task, for an editor without SonarQube for IDE.
+
+**The audit of the documents** ran on 2026-12-25. `software-architect` read, at `70b8360`, what the latest commits had written in the documents, and the design of the registry check before its code. It changed nothing. Its list has no blocker, a major problem, twelve minor ones and five notes. Each one was checked again before anything changed, in the code, in npm's own files and with probes outside the repository.
+
+- **One altered copy of a version** (major). The plan said that a package and a version always mean the same content, and asked for one comparison for each version. A version can have several entries: in today's lockfile, six versions have 15. In memory, with an invented package in the `dependencies` of one entry at a time:
+
+  | The altered entry | The rules that need no base | The comparison with the parent's branch |
+  |---|---|---|
+  | Each of the two of `content-type` 2.1.0, a version that this change brings | 0 failures | 0 failures |
+  | Each of the 13 of the other five versions, which the base has | 0 failures | 1 or 2 failures |
+
+  The plan now compares every entry (design D7, task 8.3).
+- **An alias, and a package that bundles others** (minor). Each passes when its entry leaves out the field that says so, `name` or `bundleDependencies`. In memory, such an alias gave 0 failures. None of the 344 ranges of today's lockfile holds a `:` or a `/`, so a new rule refuses both signs, and the registry check compares `bundleDependencies` too.
+- **A zero byte hides a text file from the secret scan** (minor). In a sample repository, `.gitattributes` has a `-diff` line for one text, and another text holds a zero byte. There, `git log` with the options of gitleaks printed:
+
+  | With | Added lines | Files without their lines |
+  |---|---|---|
+  | Those options alone | 2 | Both |
+  | `GIT_ATTR_SOURCE` set to the empty tree, the first correction | 3 | The one with the zero byte |
+  | `--text` | 6 | None |
+
+  Git looks for that byte among the first 8,000 only: with one at the next place, it showed the file. In the history of this repository, `--text` adds lines of the PDF and of six PNG files, and of no other file (design D11).
+- **The rest of the design** (five minor, three notes). The plan now lists the forms in which npm writes each field, the waits between two tries, and the controls that were missing. It says how the check fits a command line that is synchronous, and what the check does not see. Three sentences are corrected: who installs the development packages, which is an open question; what compares a version with its range in CI, which is `npm ci`; and a step of the workflow that does not exist.
+- **The documents** (five minor, two notes). They said more or less than the code does in these places: the reasons and the exit codes of the audit gate, the floors, the helpers of `scripts/ci/`, the rules of the registries, the files that name Sonar, the two corrections of `server.js`, and the list of scenarios.
+- **Found while the zero byte was checked:** GitHub shows at most 20,000 lines and 1 MB of a pull request (its documentation, read that day). This one has 23,783 lines and 1.5 MB against its parent, in 208 files. Each of its commits is smaller, and the largest one has 233 KB. The infrastructure notes say how to review such a pull request.
+- **What the audit did not check:** the network, the whole suite, the coverage and the trace checks, and whether Dependabot's npm writes the lockfile as the project's npm does.
 
 ## 17. Documentation
 

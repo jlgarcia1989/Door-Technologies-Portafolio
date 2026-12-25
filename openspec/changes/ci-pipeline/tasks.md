@@ -21,6 +21,7 @@ Those of `provider-failures`:
   - `sending-a-contact-message-when-the-answer-breaks`
   - `a-provider-gives-no-answer`
   - `a-provider-answers-with-an-error-status`
+  - `emailjs-refuses-only-one-of-the-two-e-mails`
   - `a-provider-answers-with-neither-a-success-nor-an-error`
   - `airtable-answers-with-no-json-object`
 
@@ -185,14 +186,20 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - in the project's documents, it finds the links and the anchors that GitHub's own rendering shows;
   - it passes on this repository, whose `README.md` no longer shows an image that never existed;
   - the frozen copy in that change's `reports/` folder is not edited.
-- [ ] 8.3 Write the tooling tests of the registry check (design D7), see them fail, then implement it in `scripts/quality/lockfile/registry-check.mjs`. It closes a hole that the audit of the workflow found (task 14.2). The tests feed it recorded answers and never call the network. In the same way, `npm-files.mjs` learns the rule for a `node_modules` folder (design D8). Verify:
+- [ ] 8.3 Write the tooling tests of the registry check (design D7), see them fail, then implement it in `scripts/quality/lockfile/registry-check.mjs`. It closes a hole that the audit of the workflow found (task 14.2). The tests feed it recorded answers and a wait of their own, and never call the network. In the same way, the rules that need no base learn the one on ranges (design D7), and `npm-files.mjs` learns the one for a `node_modules` folder (design D8). Verify:
   - negative controls fail for:
     - a package that only the lockfile names, under a version that the base has, and under a new one;
+    - one altered entry of a version that has two, whichever of them it is;
     - each field that the check compares, when it changes, comes or goes;
-    - a version that the registry does not have, no answer after the last try, an answer that is no JSON, and one about another package;
+    - a range with a `:` or a `/`, such as the one of an alias, in an entry and in the project's own;
+    - a package that bundles others, when its entry does not say so;
+    - a version that the registry does not have, a request that takes over ten seconds, and a third try that fails;
+    - an answer that is no JSON, one about another package, and one about another version;
     - an entry that breaks a rule that needs no base, before the check asks for anything;
     - a file that git tracks in a `node_modules` folder, at the root and in another folder;
-  - a request that fails twice and then answers passes, and the notice that a version is deprecated fails nothing;
+  - the check passes for a request that fails twice and then answers, for each form that design D7 lists, for a version that became deprecated, and for a `funding` in another form;
+  - it asks once for a version that the registry does not have, and at most three times for any other, after waits of 10 and 60 seconds. After a version without an answer it asks for nothing more;
+  - its output names the package and the field, and holds nothing of what the lockfile or the registry say in it;
   - on this repository's lockfile, against npm's registry, the check finds no difference, and the verification report records how many versions it asked for and how long it took;
   - this repository tracks no `node_modules` folder.
 
@@ -243,7 +250,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - each step checks its binary before it runs it, and only the binary is extracted from the archive;
   - in the first CI run (11.6), the script prints the name and SHA-256 of each licence file in each archive, hashed as a stream, and each equals the SHA-256 of the licence file of the tool's repository at the release's tag, read through GitHub's API; where an archive holds no licence file, the repository's file is read. A licence that differs from the plan stops the task, and the owner decides. The verification report records the hashes and the licence of each tool;
   - gitleaks runs with `--redact` and `--ignore-gitleaks-allow`, reads its files from `scripts/quality/secrets/`, and prints only the rule and the fingerprint of a finding;
-  - its step gives git the empty tree as the source of its attributes (design D11). The verification report records the probe: with a `-diff` line in `.gitattributes`, `git log -p` hides the lines of the file without that variable, and shows them with it;
+  - its step gives `--text` to `git log`, with the other options (design D11). The verification report records the probe: `git log -p` hides the lines of a file with a `-diff` line in `.gitattributes`, and those of a file with a zero byte among its first 8,000, and shows both with that option;
   - the pinned version's source confirms that gitleaks also reads a root `.gitleaksignore`, and the step fails when a `.gitleaks.toml` or a `.gitleaksignore` sits at the root;
   - the step of actionlint fails when a `.github/actionlint.yaml` or a `.github/actionlint.yml` exists;
   - no step uploads its report.

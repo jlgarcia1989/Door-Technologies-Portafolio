@@ -93,8 +93,8 @@ None. `openspec/specs/` is empty.
   - `scripts/quality/secrets/.gitleaks.toml`;
   - `.nvmrc`, with the version the owner states (design D10).
 - **Changed files:**
-  - `server.js`: one function that chooses the status of a failed provider call, which its three routes use;
-  - `docs/reference/api-spec.yml`: that status;
+  - `server.js`: two functions. `failureStatus` chooses the status of a failed provider call, for its three routes. `airtableData` takes only a JSON object from Airtable, for its two routes;
+  - `docs/reference/api-spec.yml`: the statuses of both failures;
   - `package.json`: the test scripts, and the lower bound of `axios` raised to its fixed version;
   - `package-lock.json`: the six runtime packages, within their ranges;
   - `project-structure.json`: the exceptions `test` and `coverage-exclusions.json`;
@@ -122,7 +122,7 @@ None. `openspec/specs/` is empty.
 
 | Article | How this change meets it |
 |---|---|
-| 2.1 Small steps | One concern: the gates every later change needs. The browser suite, linting and mutation testing are left to their own changes. The correction of `server.js` is here because this change's upgrades make it necessary |
+| 2.1 Small steps | One concern: the gates every later change needs. The browser suite, linting and mutation testing are left to their own changes. Two corrections of `server.js` are here: the upgrades of this change make the first one necessary, and its audit found the second one in the same requirement |
 | 2.3 One canonical implementation | One harness starts the server for every HTTP test. The safeguards of the endpoint check move into it, and its link check moves to `scripts/quality/docs/`. The scripts left in that change's folder are frozen evidence. One module computes the base commit for the job selection, the diff gates and the future licence check |
 | 2.4 Evidence | Each gate is a script with its own tests and negative controls. Two probes on 2026-12-22 proved that the built-in coverage measures the server's process, and that the server stops cleanly and reports its port |
 | 2.5 Spec first | This plan comes before code. The owner's go-ahead on the Phase 2 queue names this change (task 0.2) |

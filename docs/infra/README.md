@@ -47,6 +47,12 @@ GitHub shows the changes of some files closed, with only their name, because it 
 
 Open each closed file before you approve the pull request. What it holds reaches production like the rest.
 
+Some changes are not there at all, or only in part:
+
+- of a long change in one file, GitHub loads the first 400 lines or 20 KB by itself. Ask it for the rest;
+- it leaves out what is over its [limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits): 20,000 lines or 1 MB in a pull request, 20,000 lines or 500 KB in a file, and 300 files (read on 2026-12-25). Review such a pull request commit by commit;
+- git shows no lines of a file that it takes for a binary one, and a single zero byte among the first 8,000 of a text is enough for that. Read that file on your machine: `git diff --text origin/main...origin/<branch> -- <file>`.
+
 ## Open questions
 
 Render's build command, Node.js version, time zone, `NODE_ENV` and auto-deploy setting, and whether the domain points at it, are recorded in the [development guide](../standards/development-guide.md#open-questions). Only the owner checks them.
