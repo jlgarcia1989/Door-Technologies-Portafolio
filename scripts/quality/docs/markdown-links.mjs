@@ -6,8 +6,8 @@ import {
   CONTAINERS, ESCAPED, VALUE, capturedIn, hideInline,
 } from './markdown-text.mjs';
 
-/** Spaces, with one line end at most. */
-const GAP = /[ \t]*(?:\n[ \t]*)?/.source;
+/** Spaces, with one line end at most. It never stops before a space, so a long run is read once. */
+const GAP = /[ \t]*(?:\n[ \t]*)?(?![ \t])/.source;
 const TITLE = /(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))/.source;
 const IN_BRACKETS = /<([^<>\n]*)>/.source;
 const WITH_PARENTHESES = /((?!<)(?:\\.|\((?:\\.|[^\s()\\])*\)|[^\s()\\])*)/.source;

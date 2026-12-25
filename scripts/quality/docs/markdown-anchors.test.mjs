@@ -26,6 +26,14 @@ for (const [heading, anchor] of [
   ['``a ` _b_`` and `[c](d)`', 'a--_b_-and-cd'],
   ['`a` <sup>b</sup> `c`', 'a-b-c'],
   ['`a`` _b_ c`', 'a-_b_-c'],
+  ['``a``` _b_`` c', 'a-_b_-c'],
+  ['``_a_` b', 'a-b'],
+  ['`_a_``b c', 'ab-c'],
+  ['\\``_a_` b', '_a_-b'],
+  ['The `` ` `` sign', 'the--sign'],
+  ['` a `` _b_ ` c', 'a--_b_-c'],
+  ['a ` b` `c ` `  `', 'a--b-c----'],
+  ['a `  b  `', 'a--b-'],
   ['a _ b', 'a-_-b'],
   ['**a** *b* ~~c~~', 'a-b-c'],
   ["Event: 'open-file' _macOS_ __Experimental__", 'event-open-file-macos-experimental'],
@@ -50,8 +58,8 @@ test('headings with the same anchor get a number, whatever their capitals', () =
 
 for (const [name, text, anchors] of /** @type {[string, string, string[]][]} */ ([
   ['the six levels', '# a\n## b\n### c\n#### d\n##### e\n###### f', ['a', 'b', 'c', 'd', 'e', 'f']],
-  ['spaces and tabs around it', '   ##\ta \t', ['a']],
-  ['hashes that close it', '## a ##\n## b #c\n## d#', ['a', 'b-c', 'd']],
+  ['spaces and tabs around it', '   ##\ta \t\n##  \t b', ['a', 'b']],
+  ['hashes that close it', '## a ##\n## b #c\n## d#\n## e \t## \t', ['a', 'b-c', 'd', 'e']],
   ['no blank line around it', 'text\n## a\ntext', ['a']],
 ])) {
   test(`this is a heading: ${name}`, () => {

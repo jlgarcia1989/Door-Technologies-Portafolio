@@ -6,10 +6,13 @@ import {
   ESCAPED, VALUE, capturedIn, hideInline,
 } from './markdown-text.mjs';
 
-const HEADING = /(?<![^\n]) {0,3}#{1,6}[ \t]+([^\n]*?)(?:[ \t]+#+)?[ \t]*(?![^\n])/g;
+const HEADING = /(?<![^\n]) {0,3}#{1,6}[ \t]([^\n]*)/g;
+/** The hashes that close a heading. */
+const CLOSING_HASHES = /(?<![ \t])[ \t]+#+$/;
 /** What a heading holds and its anchor leaves out. Inline code and an escaped sign keep the text that they capture. */
 const MARKS = new RegExp([
-  /(?<ticks>`+)(?<code>.+?)\k<ticks>/.source,
+  /(?<ticks>`+)(?!`)(?<code>.+?)(?<!`)\k<ticks>(?!`)/.source,
+  /`+/.source, // backticks that start no code
   ESCAPED,
   /!\[[^\]]*\]\([^)]*\)/.source, // an image
   /\]\([^)]*\)/.source, // the target of a link
@@ -23,12 +26,22 @@ const TAG = /<[a-z][^<>]*>/gi;
 const ID = new RegExp(`\\s(?:id|name)\\s*=\\s*${VALUE}`, 'gi');
 
 /**
- * @param {string} heading in Markdown, without its hashes
+ * @param {string} code between its marks
+ * @returns {string} the code without the space at each end that only keeps it apart from its marks
+ */
+function shownCode(code) {
+  return code.startsWith(' ') && code.endsWith(' ') && /[^ ]/.test(code) ? code.slice(1, -1) : code;
+}
+
+/**
+ * @param {string} heading in Markdown, without the hashes that start it
  * @returns {string} its anchor, without the number that a repeated one gets
  */
 function anchorOf(heading) {
   return heading
-    .replace(MARKS, (_marks, _ticks, code, sign) => code ?? sign ?? '')
+    .trim()
+    .replace(CLOSING_HASHES, '')
+    .replace(MARKS, (_marks, _ticks, code = '', sign = '') => shownCode(code) + sign)
     .toLowerCase()
     .replace(NOT_IN_ANCHOR, '')
     .replaceAll(' ', '-');
