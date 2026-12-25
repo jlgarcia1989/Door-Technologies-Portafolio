@@ -185,6 +185,16 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - in the project's documents, it finds the links and the anchors that GitHub's own rendering shows;
   - it passes on this repository, whose `README.md` no longer shows an image that never existed;
   - the frozen copy in that change's `reports/` folder is not edited.
+- [ ] 8.3 Write the tooling tests of the registry check (design D7), see them fail, then implement it in `scripts/quality/lockfile/registry-check.mjs`. It closes a hole that the audit of the workflow found (task 14.2). The tests feed it recorded answers and never call the network. In the same way, `npm-files.mjs` learns the rule for a `node_modules` folder (design D8). Verify:
+  - negative controls fail for:
+    - a package that only the lockfile names, under a version that the base has, and under a new one;
+    - each field that the check compares, when it changes, comes or goes;
+    - a version that the registry does not have, no answer after the last try, an answer that is no JSON, and one about another package;
+    - an entry that breaks a rule that needs no base, before the check asks for anything;
+    - a file that git tracks in a `node_modules` folder, at the root and in another folder;
+  - a request that fails twice and then answers passes, and the notice that a version is deprecated fails nothing;
+  - on this repository's lockfile, against npm's registry, the check finds no difference, and the verification report records how many versions it asked for and how long it took;
+  - this repository tracks no `node_modules` folder.
 
 ## 9. Runtime upgrades
 
@@ -217,7 +227,8 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 - [ ] 11.1 Write `.github/workflows/ci.yml` (design D6). Each action of design D6 is pinned to the commit of its latest stable release that is more than five days old, read through the GitHub API, with its version in a comment, and its licence is read in the licence file at that commit (constitution 5.8). A licence that differs from the plan stops the task, and the owner decides. The verification report records how each SHA was checked against its tag, and each action's licence. Verify:
   - the jobs, permissions, timeouts, concurrency, time zone, Node.js pin and hygiene rules match design D6 and D10, and the app's job and its `changes` output are named `landing`;
   - the aggregate is called `ci-required` in a run of a pull request that targets `main` and in one of a push, and `ci-required (informational)` in any other (design D6);
-  - in `landing`, the audit gate runs before the installation and the suites (design D6);
+  - in `changes`, the secret scan and the workflow lint run before the tests of `scripts/ci/` and the selection (design D6);
+  - in `landing`, the audit gate and then the registry check of 8.3 run before the installation, and `node` starts the suites, not `npm run` (design D6);
   - every job checks out the event's default commit, which on a pull request is the test merge commit, and none checks out the pull request's head (design D14);
   - the `changes` and `ci-required` jobs check out the full history (`fetch-depth: 0`), and each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`: the `filter` step, the step `licences`, and the coverage check and the trace check of `ci-required` (design D6, D14);
   - the structure step and the step `licences` each warn and pass while their check is missing, and `ci-required` requires the success of both (`STRUCTURE_OUTCOME`, `LICENCES_OUTCOME`);
@@ -232,6 +243,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - each step checks its binary before it runs it, and only the binary is extracted from the archive;
   - in the first CI run (11.6), the script prints the name and SHA-256 of each licence file in each archive, hashed as a stream, and each equals the SHA-256 of the licence file of the tool's repository at the release's tag, read through GitHub's API; where an archive holds no licence file, the repository's file is read. A licence that differs from the plan stops the task, and the owner decides. The verification report records the hashes and the licence of each tool;
   - gitleaks runs with `--redact` and `--ignore-gitleaks-allow`, reads its files from `scripts/quality/secrets/`, and prints only the rule and the fingerprint of a finding;
+  - its step gives git the empty tree as the source of its attributes (design D11). The verification report records the probe: with a `-diff` line in `.gitattributes`, `git log -p` hides the lines of the file without that variable, and shows them with it;
   - the pinned version's source confirms that gitleaks also reads a root `.gitleaksignore`, and the step fails when a `.gitleaks.toml` or a `.gitleaksignore` sits at the root;
   - the step of actionlint fails when a `.github/actionlint.yaml` or a `.github/actionlint.yml` exists;
   - no step uploads its report.
@@ -266,7 +278,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - until each lint tool and the licence check land, the specialist audit of 14.2 checks by hand, in every file the change touches: every function against a cognitive complexity of 15, every regular expression for super-linear backtracking, and each item that the standard's `stack-profiles.md`, section 10.1, gives the licence check;
   - Sonar's downloadable analyzers never run, SonarQube for IDE included, and agents read editor diagnostics only in a folder where the development guide records, with its date, that it is off;
   - SonarQube Cloud's gate and rule check do not apply, because no part of this project is in its scope yet (the development guide's gap table);
-  - the coverage gates, the trace check, the audit gate, the link check and `bash scripts/link-agent-artifacts.sh --check` pass.
+  - the coverage gates, the trace check, the audit gate, the registry check, the link check and `bash scripts/link-agent-artifacts.sh --check` pass.
   - Verify: the report lists each gate as passed or missing, with its owner.
 - [ ] 14.2 Specialist audit of the diff: `software-architect`, `application-security`, `devops-infrastructure` and `qa-test-architect`, with the hand checks of 14.1. Verify: the findings, and the commit that fixed each one, are in `design.md`, section "Review after code".
 
@@ -282,7 +294,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 - [ ] 17.1 Development guide:
   - tools, with gitleaks and actionlint at their pinned versions and their review schedule, and the OpenSpec CLI's install in CI with its date (design D6);
-  - commands: `npm test`, `npm run test:coverage`, the gates;
+  - commands: `npm test`, `npm run test:coverage`, the gates, with the registry check of 8.3;
   - the stack profile's statuses;
   - the registries, at the paths of design D13, in place of the lines that say none exists yet and that floors start at 0 (design D4 and D5 set them);
   - "Project structure": 25 exceptions, with `test` and `coverage-exclusions.json` among those that go with `move-site-to-apps-landing`, and the gap table without the rows this change closes: `.github/`, the three registries, the app's `coverage-exclusions.json`, and `.nvmrc` with task 18.2;
@@ -299,7 +311,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - `AGENTS.md`, section 8: only the harness starts the server. The pull request shows the owner this change of a rule file;
   - the `qa-test-architect` agent, and the skill `show-spec-working`, whose live demo starts the server with the modules of the harness.
   - Verify: no document tells a later change to run the endpoint-check driver, or to call the server with `fetch`; a demo started as the skill says answers a page, a table and a message, and ends cleanly.
-- [ ] 17.3 `docs/infra/README.md`: the CI section covers the workflow, its jobs and permissions, the absence of secrets, Dependabot and its monthly alert review, the repository settings, the required check with its strict mode and the setting that keeps an administrator from bypassing it (design D12, D14), and the step `licences`, which warns until `analyzer-licence-check` lands. Under strict mode, each of Dependabot's grouped pull requests goes out of date when the other merges, and needs an update and a new run; "Update branch" is safe there, because those branches start from `main`, and the guarded merge's restriction binds only a stacked child. The monthly review also audits the OpenSpec CLI's tree in a scratch folder (design D6), reads the security advisories of the four actions, and once checks the first Dependabot run's log for `/.github/actions/*` (design D12). The section says how to run a failed guard again (design D6), and what to do when a release has a fault: the rollback in Render, the repair, and a revert with the owner's waiver (design, Migration Plan). The section records production's Node.js version and its source (design D10). Verify: the section matches `ci.yml` and `dependabot.yml`.
+- [ ] 17.3 `docs/infra/README.md`: the CI section covers the workflow, its jobs and permissions, the absence of secrets, Dependabot and its monthly alert review, the repository settings, the required check with its strict mode and the setting that keeps an administrator from bypassing it (design D12, D14), and the step `licences`, which warns until `analyzer-licence-check` lands. Under strict mode, each of Dependabot's grouped pull requests goes out of date when the other merges, and needs an update and a new run; "Update branch" is safe there, because those branches start from `main`, and the guarded merge's restriction binds only a stacked child. The monthly review also audits the OpenSpec CLI's tree in a scratch folder (design D6), reads the security advisories of the four actions, and once checks the first Dependabot run's log for `/.github/actions/*` (design D12). The section says how to run a failed guard again (design D6), asks the reviewer to open every file that GitHub shows closed (design D6), and says what to do when a release has a fault: the rollback in Render, the repair, and a revert with the owner's waiver (design, Migration Plan). The section records production's Node.js version and its source (design D10). Verify: the section matches `ci.yml` and `dependabot.yml`.
 - [ ] 17.4 The documents that say no gate is installed: the quality-gates line of `openspec/config.yaml`, and the "Tests" line of the `software-architect` agent. The `qa-test-architect` and `devops-infrastructure` agents describe the workflow, the gates and the harness. `AGENTS.md`, section 4, and the backend standards, section 8, say where the tests and the gates are; the pull request shows the owner this change of a rule file. The reports go to `artifacts/`, which `.gitignore` already ignores, with the root `/coverage/` (design D13). Verify: each document matches the code at the end of this change; `git check-ignore --no-index` matches each report path and none of the versioned paths of design D13.
 - [ ] 17.5 Known gaps:
   - the base standards' row "No tests, linter or CI" keeps only the linter, owned by C7;

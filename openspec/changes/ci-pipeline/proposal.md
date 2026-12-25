@@ -34,6 +34,7 @@ This change gives the project what every later change needs:
 - **Trace check:** a project script with its own tests. It reads the OpenSpec specs with their deltas, the release scope, the manual marks and the `// spec:` tags, and runs in ratchet mode. Its floors live in a new trace-floors registry (design D5).
 - **Dependency audit:** runtime advisories fail the gate. A development advisory fails unless the owner approved it, with an expiry, in a baseline (design D8).
 - **Runtime upgrades:** within the current version ranges, after the suite is green, with a five-day release age, for six packages: `axios`, `body-parser`, `follow-redirects`, `form-data`, `proxy-addr` and `qs`. A new lockfile check judges the upgrade, and `npm audit --omit=dev` must report no advisory (design D7).
+- **The lockfile against npm's registry:** before CI installs anything, a second check compares each package of the lockfile with what npm's registry publishes. Without it, a package that only the lockfile named reached the installation, and no gate said so. The audit of the workflow found this (design D7).
 - **Two corrections of `server.js`,** the first of which the upgrades need (design D2 and D7):
   - A provider can answer 200 and fail in the middle of the body. The fixed `axios` keeps that 200 in its error, and the routes copied it to the client. The contact form would have read a failure as a success.
   - A failed provider call now passes the provider's status on only when it is 400 or higher, and answers 500 in any other case.
@@ -42,7 +43,7 @@ This change gives the project what every later change needs:
 - **Live tools under `scripts/`**, each with its tests: the gates above, the lockfile check and the link check of `cleanup-unused-files`, which moves here, under `scripts/quality/`; the job selection, and the base commit that it shares with the diff gates, under `scripts/ci/` (design D9, D13 and D14).
 - **CI workflow** (`.github/workflows/ci.yml`), from the standard's skeleton (design D6):
   - a `changes` job, which selects jobs by path and skips the suites on a verified push;
-  - a `landing` job, named after the app as the standard asks (design D13), which runs the suites with coverage and the audit;
+  - a `landing` job, named after the app as the standard asks (design D13), which audits the locked packages, compares the lockfile with npm's registry, and then runs the suites with coverage;
   - the `ci-required` aggregate, which runs the gates and their tests, the trace check, the link check and `openspec validate --all --strict`. The OpenSpec CLI is installed globally at its pinned version, as the skeleton does, after a check of its integrity, with no install script and its dependency tree bound to a date.
   - Cheap guards run as steps: the secret scan (gitleaks, with redacted output) and the workflow lint (actionlint), both pinned binaries checked by SHA-256. The skeleton's structure step warns until the structure check exists, and its step `licences` warns until the analyzer licence check exists; `ci-required` requires the success of both (design D14).
   - Every action is pinned by commit SHA. Permissions are least-privilege, every job has a timeout, the time zone is America/Bogota, and the scripts follow rules against injection.

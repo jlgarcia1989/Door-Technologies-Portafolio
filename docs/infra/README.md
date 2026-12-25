@@ -36,6 +36,17 @@ No workflow runs yet. The change `ci-pipeline` adds one, with a single aggregate
 
 `.github/dependabot.yml` is in place, and acts once it reaches `main`. Every month it opens one pull request with the updates of the GitHub actions, and one with npm's minor and patch updates. It takes no version younger than five days, and no major version. Its security updates, once the owner turns them on, come at any time, in one pull request for all the packages of npm that have an alert, and they can bring a major version.
 
+## Reviewing a pull request
+
+GitHub shows the changes of some files closed, with only their name, because it takes them for generated ones:
+
+- `package-lock.json`;
+- anything in a `node_modules` folder, which this repository never holds;
+- what `.gitattributes` marks with `linguist-generated`;
+- a file whose name or text looks generated, such as a minified one.
+
+Open each closed file before you approve the pull request. What it holds reaches production like the rest.
+
 ## Open questions
 
 Render's build command, Node.js version, time zone, `NODE_ENV` and auto-deploy setting, and whether the domain points at it, are recorded in the [development guide](../standards/development-guide.md#open-questions). Only the owner checks them.

@@ -1251,7 +1251,7 @@ Done on 2026-12-24, before section 11, on the 162 JavaScript files that this cha
 
 ### 14.2: the specialist audit
 
-The task stays open. The first two audits are done and their findings are closed. `devops-infrastructure` and `qa-test-architect` read the fixed code after them, and part of their findings is closed. The workflow and the last documents get their audit once they exist.
+The task stays open. The first two audits are done and their findings are closed. `devops-infrastructure` and `qa-test-architect` read the fixed code after them, and part of their findings is closed. The workflow had its audit as a draft, on 2026-12-25, and the plan holds its corrections. The last documents get theirs once they exist.
 
 **The first two audits** ran on 2026-12-24 on commit `3cafa53`: `application-security` and `software-architect`, at the same time and each on its own, in folders outside the repository. They found no blocker, 6 major problems, 9 minor ones and 7 notes on the files of this change. The design lists each one with its fix ("Review after code").
 
@@ -1316,6 +1316,28 @@ The task stays open. The first two audits are done and their findings are closed
   - The trace check covers 3 of 3 requirements and 14 of 14 scenarios. It and the coverage check still fail for one reason, the floors files.
 - **Open:** the other corrections are decided, and they come next.
 - **Editor diagnostics:** one of SonarQube for IDE arrived on 2026-12-24, after an edit of `test/support/provider-double.cjs`. Nobody used it or quoted it. The agent stopped editing, and went on when the owner renewed the confirmation, on 2026-12-25. No diagnostic arrived during the edits of `19232a1`. After them, the list of processes showed the extension still at work in the window of the session, which had not been reloaded since before the first confirmation. It started again with VS Code later that day. So no code file is edited there while it runs. The development guide records it.
+
+**The audit of the workflow** ran on 2026-12-25. `application-security` read the draft of `ci.yml` and of the files that come with it, which no commit holds yet, next to commit `fd47405`. It changed nothing. It found no blocker, a major problem, two minor ones and a note. Each one was checked again before the plan changed, with npm 11.21.3 and git 2.56.1, outside the repository.
+
+- **A package that only the lockfile names** (major). npm installs what the entries of the lockfile ask for, and GitHub shows a change of that file closed.
+  - In memory, on this repository's lockfile, with an invented package in the `dependencies` of another one:
+
+    | Where it hangs | The rules that CI runs | The comparison with the base, by hand |
+    |---|---|---|
+    | From `express`, at the version that the base has | 0 failures | 3 failures, with `--packages express` |
+    | From a new version of `qs` | 0 failures | 0 failures, with `--packages qs` |
+
+  - In a sample project whose lockfile hangs `semver` from `ms`, which needs nothing: `npm ci --omit=dev --ignore-scripts` installed it and linked its command in `node_modules/.bin`, the first folder in the path of `npm run`. `npm ls --all --omit=dev` found no problem.
+  - When only the project's own entry of the lockfile names the package, `npm ci` does not install it.
+  - The audit proposed to compare with the base in every pull request. The second row shows what that would miss, so the plan has the registry check instead (design D7, task 8.3).
+  - A probe asked npm's registry for the 209 versions of the 218 entries, 12 at a time: no error, 3.0 to 4.7 seconds, 527 KiB. The fields that the check compares were equal in every entry, and so was `deprecated`. `funding` had another form in 28 entries. Both cases of the table were caught.
+- **A line of `.gitattributes` that hides a file from the secret scan** (minor). In a sample repository with `config/*.json -diff`, the git command that gitleaks runs printed "Binary files differ" for the file of that folder. With `GIT_ATTR_SOURCE` set to the empty tree, it printed the line that the file holds. In the whole history of this repository, the variable turns two more files into text, the site's PDF and one of its PNG files, and gitleaks leaves both out by their names (design D11).
+- **The order of the steps** (minor), confirmed in GitHub's documentation and in the draft: a test that writes to `GITHUB_PATH` changes the programs of the steps after it. The guards now come first (design D6).
+- **What gitleaks never reads** (note), confirmed in its default configuration at `v8.30.1` (design D11).
+- **Found while the first one was checked:** a `node_modules` folder that git tracks.
+  - In a sample project, a file of `ms` 2.1.3 was altered by hand. `npm install` said "up to date" and kept it, and `npm ls` exited with 0. `npm ci` put the published file back. So the suites of CI would run on other files than production, if Render installs with `npm install`, which is an open question.
+  - The rule for the code that nothing measures sees only the files with an extension of code, and gitleaks skips the folder. This repository tracks none. The audit gate will refuse it (design D8, task 8.3).
+- **Where it stands:** the plan holds the five corrections. Their code waits, with the rest of this task, for an editor without SonarQube for IDE.
 
 ## 17. Documentation
 
