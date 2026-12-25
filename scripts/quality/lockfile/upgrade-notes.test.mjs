@@ -23,10 +23,11 @@ const BEFORE = {
 /**
  * @param {Record<string, Record<string, unknown> & { version: string }>} after the packages after an upgrade
  * @param {Record<string, string>} [reasons] of its new versions
+ * @param {Record<string, Record<string, unknown> & { version: string }>} [before] the packages before it
  * @returns {string[]} what the check prints for it
  */
-function describe(after, reasons = {}) {
-  const [base, current] = [BEFORE, after].map((packages) =>
+function describe(after, reasons = {}, before = BEFORE) {
+  const [base, current] = [before, after].map((packages) =>
     openGraph(readLockfile(JSON.stringify(makeLockfile(PROJECT, packages))).entries));
   return describeChanges({ base, current, reasons: new Map(Object.entries(reasons)) });
 }
@@ -67,6 +68,24 @@ test('it prints a package that is new, one that is gone, and a new version witho
 
 test('a copy that only moves is no change of its package', () => {
   assert.deepEqual(describe({ ...BEFORE, 'tool > ms': { version: '2.1.3' } }), ['entries: 5 -> 6, versions of packages: 5 -> 5']);
+});
+
+test('it tells which new versions have a script that an install runs', () => {
+  const probe = { version: '1.0.0', hasInstallScript: true };
+  const after = {
+    ...BEFORE,
+    bell: { version: '1.1.0' },
+    tool: { ...BEFORE.tool, version: '1.1.0', hasInstallScript: true },
+    ms: { version: '2.2.0', hasInstallScript: true },
+    probe,
+  };
+  assert.deepEqual(describe(after, {}, { ...BEFORE, probe }), [
+    'entries: 5 -> 5, versions of packages: 5 -> 5',
+    'bell: 1.0.0 -> 1.1.0',
+    'ms: 2.1.3 -> 2.2.0',
+    'tool: 1.0.0 -> 1.1.0',
+    'new versions with an install script: ms@2.2.0, tool@1.1.0',
+  ]);
 });
 
 test('it tells which development packages production gets now, even through an optional package', () => {

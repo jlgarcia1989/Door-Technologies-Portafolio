@@ -1,6 +1,7 @@
-// Runs `npm audit` for the gate (design D8 of ci-pipeline). A setting of the machine, of the environment or of
-// an .npmrc can hide an advisory: with `offline`, npm asks nobody and reports none. So the command line names
-// each of those settings, and it wins over all of them.
+// Runs `npm audit` for the gate (design D8 of ci-pipeline). A setting of the machine or of the environment can
+// hide an advisory: with `offline`, npm asks nobody and reports none. So the command line, which wins over both,
+// names each setting that chooses what npm asks and where. The gate accepts no .npmrc in the repository, because
+// one can also change how npm runs (npm-files.mjs).
 
 import { spawnSync } from 'node:child_process';
 

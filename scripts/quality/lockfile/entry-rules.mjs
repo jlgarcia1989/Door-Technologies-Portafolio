@@ -1,7 +1,8 @@
 // The rules for each entry of a lockfile that need no other lockfile (design D7 of ci-pipeline): it comes from
-// npm's registry, nothing that it needs is missing, somebody needs it, and its flags are those that npm
-// derives from what leads to it. npm trusts the flags of a lockfile: with a wrong one, `npm audit --omit=dev`
-// and `npm ci --omit=dev` leave a runtime package out.
+// npm's registry, it has only the fields of a plain package, nothing that it needs is missing, somebody needs
+// it, and its flags are those that npm derives from what leads to it. npm trusts a lockfile. With a wrong flag,
+// `npm audit --omit=dev` and `npm ci --omit=dev` leave a runtime package out. With the field `name`, `npm audit`
+// asks for the advisories of that name, and not for those of the package that it installs.
 
 import { reach } from './dependency-graph.mjs';
 
@@ -11,6 +12,11 @@ import { reach } from './dependency-graph.mjs';
 
 const REGISTRY = 'https://registry.npmjs.org';
 const SHA_512 = /^sha512-[A-Za-z0-9+/]{86}==$/;
+/** What npm writes for a plain package of its registry, next to its flags and to the notice that it is deprecated. */
+const FIELDS = [
+  'version', 'resolved', 'integrity', 'license', 'engines', 'os', 'cpu', 'libc', 'bin', 'funding', 'hasInstallScript',
+  'dependencies', 'optionalDependencies', 'peerDependencies', 'peerDependenciesMeta',
+];
 
 /**
  * The flags of npm, in the order in which it writes them. An entry has a flag when only the dependencies of
@@ -41,6 +47,15 @@ function sourceFailures({ path, name, id, content }) {
     failures.push(`${path}: ${id} has no SHA-512 integrity`);
   }
   return failures;
+}
+
+/**
+ * @param {Entry} entry of a package
+ * @returns {string[]} each field that a plain package of the registry does not have
+ */
+function fieldFailures({ path, id, content }) {
+  return Object.keys(content).filter((field) => !FIELDS.includes(field))
+    .map((field) => `${path}: ${id} has the field ${field}, which this check does not accept`);
 }
 
 /**
@@ -79,6 +94,6 @@ export function entryFailures(graph) {
   };
   return [
     ...missing(project),
-    ...packages.flatMap((entry) => [...missing(entry), ...sourceFailures(entry), ...placeFailures(entry)]),
+    ...packages.flatMap((entry) => [...missing(entry), ...sourceFailures(entry), ...fieldFailures(entry), ...placeFailures(entry)]),
   ];
 }

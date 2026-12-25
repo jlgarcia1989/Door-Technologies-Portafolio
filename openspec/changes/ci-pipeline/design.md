@@ -270,6 +270,7 @@
       - So the server, the site's files, the scripts, the tests, the registries, the package files, the workflow and `.nvmrc` (D10) select the job, and so does a path that nobody thought of.
       - The first plan listed what selects the job instead. A run of the suites that recorded the files they open (2026-12-24) found one that the list lacked: `project-structure.json`, which the coverage scope reads. Such a list fails in silence, because a change of a file that it lacks runs no suite.
       - A page can start to show a file of those folders, so a test fails when a file of the inventory (D3) would not select the job.
+      - A symbolic link of the app could lead to a file of those folders too, so a test fails when git tracks anything but plain files.
     - A manual dispatch selects every job, so a dispatch never runs fewer suites than a pull request (D14).
     - A push to `main` runs no suite when it is verified, and every job when it is not, whatever it changed. Two conditions verify it:
       - the pushed tree equals the tree of the head of the pull request that was merged;
@@ -316,7 +317,7 @@
     - They are new dependencies, so the owner approves them with the plan (constitution 5.8; task 0.2).
   - No secret, and no write permission.
   - A pull request can change its own workflow and gates:
-    - The pull-request template asks the author to flag changes to `.github/`, `scripts/ci/`, `scripts/quality/` (the gates, their registries, the audit baseline and the gitleaks files), the app's `coverage-exclusions.json`, `.nvmrc`, and a `.gitleaks.toml` or `.gitleaksignore` anywhere in the tree.
+    - The pull-request template asks the author to flag changes to `.github/`, `scripts/ci/`, `scripts/quality/` (the gates, their registries, the audit baseline and the gitleaks files), `test/` (every test of a gate starts with `test/support/loads-guard.cjs`), `package.json` (it holds the command of the audit gate), the app's `coverage-exclusions.json`, `.nvmrc`, and a `.gitleaks.toml` or `.gitleaksignore` anywhere in the tree.
     - The owner is asked to require approval for workflows from every outside contributor.
 - **Alternatives:**
   - One job for everything. Rejected: the standard asks for path selection and an aggregate that tolerates skipped jobs.
@@ -349,11 +350,14 @@
   - The project itself changes only the ranges of the named packages.
   - Each named package changes, so a wrong name or a wrong base never passes.
   - Every entry comes from npm's registry, from the address of its own package and version, with a SHA-512 integrity. So a package and a version always mean the same content.
+  - Every entry has only the fields that npm writes for a plain package of its registry.
   - No needed package is missing, nothing is there that nobody needs, and the flags of each entry (`dev`, `optional`, `devOptional` and `peer`) are those that npm derives from what leads to it.
-  - For the review, it prints the versions of each changed package before and after, why each new one is there, and which development packages now reach the runtime.
+  - For the review, it prints the versions of each changed package before and after, why each new one is there, which new ones have an install script, and which development packages now reach the runtime.
 - **Why these rules:**
   - A trial of this upgrade on a copy of the lockfile (2026-12-24, npm 11.21.3) changed more than the six packages. Six others took new versions that the upgrade requires, and the 14 copies of `debug` became one, as those of `ms` did. One of the six others, `type-is`, also serves `express`. The plan's first rules, "only the named packages change" and "a new entry is reachable only from them", would have failed this upgrade.
   - npm trusts the flags of the lockfile. In a sample project with a wrong `dev` flag, `npm audit --omit=dev` lost a critical advisory of a runtime package and exited with 0 (same day).
+  - npm trusts its other fields too. In another sample project, the entry of a vulnerable package got the field `name` with the name of another one. `npm audit` lost its critical advisory and exited with 0, and `npm ci` still installed the vulnerable package (same day). The specialist audit found this one (task 14.2).
+  - No gate runs an install script, but the build of production may. So an upgrade must not bring one unseen.
 - **Where it runs:**
   - By hand, in the session that upgrades, because only that session knows the names: in task 9.1, and on a grouped pull request of Dependabot, with the names that it lists.
   - A test applies the rules that need no base to this repository's lockfile, so `npm test` applies them to every pull request.
@@ -387,6 +391,10 @@
   - `package-lock=false`: it judges the versions that it would install today, not the locked ones;
   - `omit=dev`, `only=prod`, `production` and `NODE_ENV=production`: the development advisories are missing;
   - `registry`: npm asks another registry than its own, which serves every locked package.
+- **Two files that npm obeys first** (`npm-files.mjs`). The command line cannot answer them, so the gate fails when the repository has one, before it asks npm anything:
+  - an `.npmrc` can name the shell of `npm run`. With one that does nothing, `npm run audit:gate` exits with 0 and no gate runs (npm 11.21.3, tried on 2026-12-24). It can also name a proxy that answers for the registry;
+  - with an `npm-shrinkwrap.json`, npm does not read `package-lock.json`, which the gates judge.
+  - A gate that never runs reports nothing. So a test applies the rule to this repository too, and `ci-required` runs that test with `node`, not with npm, in every run (D6).
 - **The registry:** one file with two lists, `development` and `waivers`, whose entries are keyed by package and GHSA id. Each holds the owning change, the last day on which it holds (`expires`, in UTC), and the owner's approval with the fields of the other registries: who, the day and the reference. A waiver also states its risk (constitution, Article 8).
   - Adding an advisory to the baseline accepts it, and agents never waive a gate (constitution, Article 8).
   - So the owner approves the first baseline and every new entry, and a runtime advisory gets only a dated waiver.

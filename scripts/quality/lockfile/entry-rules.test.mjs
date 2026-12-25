@@ -110,6 +110,33 @@ for (const [name, fields, failure] of WRONG_SOURCES) {
   });
 }
 
+test('it accepts every field that npm writes for a plain package of its registry', () => {
+  assert.deepEqual(judge(shopWith('cart', {
+    license: 'MIT', engines: { node: '>=18' }, os: ['linux'], cpu: ['x64'], libc: ['glibc'], bin: { cart: 'cart.js' },
+    funding: 'https://example.invalid', hasInstallScript: true, deprecated: 'Use the next one.',
+  })), []);
+});
+
+/** What npm writes for another kind of package, or never, with a value that it could have. */
+const OTHER_FIELDS = {
+  // `npm audit` asks for the advisories of this name, and not for those of the folder's.
+  name: 'curt',
+  link: true,
+  inBundle: true,
+  bundleDependencies: ['@shop/log'],
+  hasShrinkwrap: true,
+  workspaces: ['packages/log'],
+  acceptDependencies: { '@shop/log': '^2.0.0' },
+  devDependencies: { '@shop/log': '^1.0.0' },
+  scripts: { install: 'node cart.js' },
+};
+
+for (const [field, value] of Object.entries(OTHER_FIELDS)) {
+  test(`it finds a package with the field ${field}`, () => {
+    assert.deepEqual(judge(shopWith('cart', { [field]: value })), [`node_modules/cart: cart@1.0.0 has the field ${field}, which this check does not accept`]);
+  });
+}
+
 test('it finds each needed package that has no copy, a peer too, and who needs it', () => {
   const { chime, theme, ...rest } = PACKAGES;
   assert.ok(chime && theme);

@@ -2,14 +2,16 @@
 // packages, and compares them with those that the owner accepted. It is the npm script `audit:gate`.
 //
 // Usage: npm run audit:gate [-- <absolute path of the repository root>]
-// Without a path it audits its own repository. It exits with 0 when the gate passes, 1 when it fails and 2
-// when it cannot use the root or does not know where npm is.
+// Without a path it audits its own repository. It asks npm nothing, and fails, when the repository has a file that
+// changes what npm does. It exits with 0 when the gate passes, 1 when it fails and 2 when it cannot use the root or
+// does not know where npm is.
 
 import { InputError } from '../trace/input-error.mjs';
 import { printResult, runCommand } from '../trace/command-line.mjs';
 import { BASELINE_FILE } from './audit-baseline.mjs';
 import { checkAudit } from './audit-rules.mjs';
 import { runNpmAudit } from './npm-audit.mjs';
+import { npmFileFailures } from './npm-files.mjs';
 
 const NAME = 'audit gate';
 
@@ -20,6 +22,10 @@ process.exitCode = runCommand({
     const npmCli = process.env.npm_execpath;
     if (npmCli === undefined) {
       throw new InputError('run it with npm run audit:gate, because npm tells its scripts where npm is');
+    }
+    const misleading = npmFileFailures(repository.files);
+    if (misleading.length > 0) {
+      return printResult(NAME, { notes: [], failures: misleading });
     }
     return printResult(NAME, checkAudit({
       all: runNpmAudit(npmCli, repoRoot, 'all'),

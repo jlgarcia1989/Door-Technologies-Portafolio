@@ -116,6 +116,15 @@ test('it fails when npm fails, and when the registry is missing', (t) => {
   });
 });
 
+test('it asks npm nothing when the repository has a file that npm obeys first', (t) => {
+  const root = makeRepository(t, { ...shop([ENTRY], [WAIVER]), '.npmrc': 'strict-ssl=false\n' }, 'audit-gate-');
+  assert.deepEqual(run(t, { args: [root] }), {
+    status: 1,
+    output: ['audit gate: fail.'],
+    errors: ['- .npmrc changes what npm does before any check can run, so this project keeps none'],
+  });
+});
+
 test('without a root it audits its own repository', (t) => {
   const modules = ['audit', 'trace'].flatMap((folder) => fs.readdirSync(path.join(QUALITY, folder))
     .filter((file) => file.endsWith('.mjs') && !file.endsWith('.test.mjs'))

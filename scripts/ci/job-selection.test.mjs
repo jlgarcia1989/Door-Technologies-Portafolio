@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { runGit } from '../quality/trace/git-command.mjs';
 import { changedPaths, isOfTheApp, selectsLanding } from './job-selection.mjs';
 
 const require = createRequire(import.meta.url);
@@ -62,6 +63,13 @@ test('every file that the site shows is of the app', () => {
   const shown = files.map(({ file }) => file);
   assert.ok(shown.includes('index.html') && shown.includes('css/variables.css'));
   assert.deepEqual(shown.filter((file) => !isOfTheApp(file)), []);
+});
+
+test('git tracks only plain files', () => {
+  // Through a link of the app to a file of docs/, a change of that file would change the app and run no suite.
+  const entries = runGit(REPO_ROOT, ['ls-files', '-z', '--stage']).split('\0').filter((entry) => entry !== '');
+  assert.ok(entries.some((entry) => entry.endsWith('\tserver.js')));
+  assert.deepEqual(entries.filter((entry) => !/^100(?:644|755) /.test(entry)), []);
 });
 
 test('the changed files are those that the commits changed, with both names of one that moved', (t) => {
