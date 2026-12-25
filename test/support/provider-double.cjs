@@ -91,6 +91,26 @@ function assertAnswer(provider, { status, body, cutShort = false }) {
 }
 
 /**
+ * @param {http.IncomingMessage} request
+ * @param {http.ServerResponse} response
+ * @param {ProviderAnswer} answer
+ * @returns {void}
+ */
+function sendAnswer(request, response, { status, body, cutShort }) {
+  const isText = typeof body === 'string';
+  const payload = Buffer.from(isText ? body : JSON.stringify(body));
+  response.writeHead(status, {
+    'content-type': isText ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8',
+    'content-length': payload.length,
+  });
+  if (cutShort) {
+    response.write(payload.subarray(0, Math.floor(payload.length / 2)), () => request.socket.destroy());
+    return;
+  }
+  response.end(payload);
+}
+
+/**
  * Starts the double on 127.0.0.1, on a port the operating system chooses.
  * @returns {Promise<ProviderDouble>}
  */
@@ -162,17 +182,7 @@ async function startProviderDouble() {
       refuse('no answer set', request, response);
       return;
     }
-    const isText = typeof answer.body === 'string';
-    const payload = Buffer.from(isText ? String(answer.body) : JSON.stringify(answer.body));
-    response.writeHead(answer.status, {
-      'content-type': isText ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8',
-      'content-length': payload.length,
-    });
-    if (answer.cutShort) {
-      response.write(payload.subarray(0, Math.floor(payload.length / 2)), () => request.socket.destroy());
-      return;
-    }
-    response.end(payload);
+    sendAnswer(request, response, answer);
   };
 
   const server = http.createServer((request, response) => {

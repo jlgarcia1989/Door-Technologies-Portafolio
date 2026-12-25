@@ -120,6 +120,7 @@ On 2026-12-23, `test/support/inventory.test.cjs` was written and run first, and 
   - It runs the tests once without a mutation. Then it applies each of 63 literal mutations to `inventory.cjs`, one at a time; each text must occur exactly once.
   - A mutant is caught when its run exits with a code other than 0, with a failed or cancelled test.
   - The final run, at 17:45: the baseline passed 17 of 17, and 63 of 63 mutations were caught, in 254 s. The work folder was removed.
+  - Task 14.1 split the inventory into smaller functions, and the script follows it (section 14).
 - **Parity with the endpoint check of `cleanup-unused-files`:** run on this repository with that check's owned lists, the collector lists 30 files and no problem. The check's evidence, `endpoint-after.json`, ran at `972c3f5` and requested 39 paths with GET:
   - 30 of them are exactly the collector's 30 files.
   - The other 9 are the route `/api/emailjs-config`, the known missing `/assets/og-image.png`, and the 7 files that `cleanup-unused-files` deleted. The check requested those 7 to prove they were gone: each answered the `index.html` fallback, with the SHA-256 of `/index.html`.
@@ -1183,6 +1184,31 @@ Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configur
 ## 12. Existing tests
 
 - **12.1** On 2026-12-24, `git ls-tree -r --name-only 353496d` lists 142 files, the tree this change starts from. None sits in a folder for tests, carries the name of a test file or configures a test tool, and no script or page loads `node:test` or an assertion library. The only match of the search is `openspec/specs/.gitkeep`, in the folder of the specs. As a control, the same search on this branch finds its 76 test files. So there was no test to update.
+
+## 14. Static quality gates
+
+### 14.1: the hand checks of the code written so far
+
+Done on 2026-12-24, before section 11, on the 162 JavaScript files that this change adds or modifies. The task stays open: the workflow and its scripts do not exist yet, and the list of the passed and the missing gates comes with them.
+
+- **Cognitive complexity,** at most 15 in each function (constitution 3.5), counted as Biome's `noExcessiveCognitiveComplexity` counts it. A probe in the session's scratch folder follows Biome's source, with six controls of a known score.
+  - The first run found 4 of 2,150 functions over the limit: `judge` (27) and `validateOwnedLists` (16) in `test/support/inventory.cjs`, `handle` (17) in `test/support/provider-double.cjs`, and `main` (19) in `inventory-mutation-check.cjs`.
+  - Each one is now split into smaller functions. The last run found none of 2,163 over the limit, and the highest is 14.
+- **Cyclomatic complexity,** counted as ESLint's core rule `complexity` counts it, from its source, with five controls. The highest is 16, in the contact route of `server.js`, which `harden-contact-email` changes. The rule's default limit is 20, and the owner sets the one of this project with `lint-and-complexity-gates`.
+- **Regular expressions:** a second probe measures each one. For every quantifier without an upper limit, it repeats what the quantifier accepts, ends the text so that the match fails, and reads how the time grows, both from one start and along the text. Its four controls (exponential, quadratic from one start, quadratic along the text, linear) fall in the expected class. It finds a slow text only when one quantifier alone builds it, so it proves nothing about the rest.
+  - The first run found 6 of the 137 patterns of the live code slow from one start, which the `recommended` config of eslint-plugin-regexp refuses (`no-super-linear-backtracking`): the two for `url(...)` in the inventory; the heading, the inline code and the list of marks that holds it in `markdown-anchors.mjs`; and the target of a link in `markdown-links.mjs`. They read only files of this repository, and none of them is code of the site.
+  - The last run found none of 140, and none of the 96 of the tests and the evidence scripts. Four more, built from a word, hold one quantifier each.
+  - Eight are slow only while the search moves along the text, at most 32 ms on their worst text of 3,840 signs. The rule for that, `no-super-linear-move`, is off in the `recommended` config, so they stay.
+- **The items of the licence check** (the standard's stack profiles, section 10.1), on every tracked file: no package, lock or update file names an analyzer of Sonar; no file configures a linter or recommends an editor extension; and no code file holds a suppression comment, but for the texts of the coverage gate that refuses them. As a control, the same search finds axios in both package files.
+
+**The fixes change no result, but for the defect below.**
+
+- The readers of the link check, before and after, give the same links and the same anchors on the 78 documents and on 600,000 random texts.
+- The inventory, before and after, gives the same result on this site (30 files, no problem) and on 200 random sites with random owned lists.
+- A new test holds every form of `url(...)`, and it also passes on the old code.
+- `inventory-mutation-check.cjs` follows the new code: 74 of 74 mutations caught, run in four parts at the same time. The same kind of check on the two readers and on the double's answer, from the scratch folder, caught 118 of 118. Its first run left 4 alive, and each one now has its case in the tests. Two changes that only slow a pattern down are not among them, because no test measures time.
+
+**Found by the check, and fixed, test first:** the link check gave some headings an anchor that is not GitHub's. Backticks that start no code hid the emphasis marks after them, and the space that only keeps code apart from its marks counted as part of the code. Three of the new cases failed on the old code. GitHub's own rendering of each new case, read from its API on 2026-12-24, gives the text that the test expects. No document of this repository has such a heading.
 
 ## 17. Documentation
 

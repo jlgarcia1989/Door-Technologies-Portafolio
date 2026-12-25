@@ -127,6 +127,41 @@ test('a page also names files in srcset, content, poster, data-src, inline style
   assert.deepEqual(sources['/docs/guide.pdf'], ['about.html (inline script string)']);
 });
 
+test('a stylesheet and an inline style name a file with quotes or without them, whatever the spaces', (t) => {
+  const files = baseSite();
+  files['css/parts.css'] = [
+    'a { background: url(../assets/bare.png); }',
+    'b { background: URL( ../assets/bare-spaced.png ); }',
+    'c { background: url( "../assets/double.png" ); }',
+    "d { background: url(\n  '  ../assets/single.png '\n); }",
+    '@IMPORT "more.css"; @import url("url.css");',
+    "e { background: url('../assets/nothing-1.png); }",
+    'f { background: url("../assets/nothing-2.png\'); }',
+    'g { background: url() url( ) url(""); }',
+    '',
+  ].join('\n');
+  files['about.html'] = '<div style="background: url( assets/bare-inline.png ), url(\'assets/single-inline.png\')"></div>\n';
+  const named = {
+    'assets/bare.png': 'css/parts.css (url)',
+    'assets/bare-spaced.png': 'css/parts.css (url)',
+    'assets/double.png': 'css/parts.css (url)',
+    'assets/single.png': 'css/parts.css (url)',
+    'css/more.css': 'css/parts.css (@import)',
+    'css/url.css': 'css/parts.css (url)',
+    'assets/bare-inline.png': 'about.html (url)',
+    'assets/single-inline.png': 'about.html (url)',
+  };
+  for (const file of Object.keys(named)) {
+    files[file] = 'content';
+  }
+  const inventory = collectInventory({ repoRoot: makeRepository(t, files), owned: NO_OWNED });
+  assert.deepEqual(inventory.problems, []);
+  const sources = sourcesBySitePath(inventory);
+  for (const [file, source] of Object.entries(named)) {
+    assert.deepEqual(sources[`/${file}`], [source], file);
+  }
+});
+
 test('outside URLs, look-alike origins, other schemes and fragments name no file', (t) => {
   const files = baseSite();
   files['about.html'] = [

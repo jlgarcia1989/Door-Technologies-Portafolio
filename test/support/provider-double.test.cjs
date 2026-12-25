@@ -83,6 +83,7 @@ test('the double answers a call to the EmailJS send endpoint, and records its bo
       body: payload,
     });
     assert.equal(response.status, 200);
+    assert.equal(response.headers['content-type'], 'text/plain; charset=utf-8');
     assert.equal(response.body.toString('utf8'), 'OK');
     assert.equal(double.calls.length, 1);
     assert.equal(double.calls[0].provider, 'emailjs');

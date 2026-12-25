@@ -17,8 +17,9 @@ const FILE_EXTENSION = /\.(?:html|png|jpe?g|svg|webp|gif|ico|pdf|css|js|mjs|json
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const HTML_ATTRIBUTE = /\b(href|src|content|poster|data-src)\s*=\s*(["'])(.*?)\2/gis;
 const SRCSET = /\bsrcset\s*=\s*(["'])(.*?)\1/gis;
-const CSS_URL = /url\(\s*(['"]?)([^'")]+)\1\s*\)/gi;
-const CSS_REFERENCE = /url\(\s*(['"]?)([^'")]+)\1\s*\)|@import\s+(['"])([^'"]+)\3/gi;
+// A target between quotes, or a bare one with the spaces around it, which resolveReference drops.
+const CSS_URL = /url\((?:\s*(['"])([^'")]+)\1\s*|([^'")]+))\)/gi;
+const CSS_IMPORT = /@import\s+(['"])([^'"]+)\1/gi;
 const INLINE_SCRIPT = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
 const IMPORT_SPECIFIER = /\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)|^\s*import\s*['"]([^'"]+)['"]/gm;
 const SCRIPT_STRING = /(['"`])([^'"`\s]+?)\1/g;
@@ -26,6 +27,11 @@ const ROOT_FILES = [
   { file: 'sitemap.xml', pattern: /<loc>\s*([^<\s]+)\s*<\/loc>/gi, kind: 'loc' },
   { file: 'robots.txt', pattern: /^Sitemap:\s*(\S+)/gim, kind: 'Sitemap' },
 ];
+/** @type {readonly ScannedKind[]} */
+const SCANNED_KINDS = Object.freeze([
+  { found: 'references', listName: 'knownMissing', untracked: 'reference not tracked', unused: 'nothing references it any more' },
+  { found: 'scriptStrings', listName: 'notUrls', untracked: 'script file name not tracked', unused: 'no script names it any more' },
+]);
 const GIT_BUFFER_BYTES = 64 * 1024 * 1024;
 const CASE_NOTE = ", and Render's file system is case-sensitive";
 const OUTSIDE = Object.freeze({ kind: 'outside' });
@@ -75,6 +81,25 @@ const UNREADABLE = Object.freeze({ kind: 'unreadable' });
  */
 
 /**
+ * @typedef {object} ScannedKind
+ * @property {'references' | 'scriptStrings'} found what the scan found
+ * @property {'knownMissing' | 'notUrls'} listName the owned list that can excuse it
+ * @property {string} untracked the words of its problem when git does not track it
+ * @property {string} unused why an entry of its list is stale when the scan did not find it
+ */
+
+/**
+ * @typedef {object} Judgement the scan, what it is judged against, and the result so far
+ * @property {Scan} scan
+ * @property {OwnedLists} owned
+ * @property {Set<string>} tracked the files that git tracks
+ * @property {Map<string, string>} trackedByLowerCase
+ * @property {Map<string, Set<string>>} requested every path to request, and why
+ * @property {{ knownMissing: OwnedFinding[], notUrls: OwnedFinding[] }} findings
+ * @property {Set<string>} problems
+ */
+
+/**
  * @typedef {{ kind: 'outside' } | { kind: 'unreadable' } | { kind: 'dynamic', template: string }
  *   | { kind: 'local', sitePath: string }} Resolution
  */
@@ -93,11 +118,38 @@ function byCodeUnit(a, b) {
 }
 
 /**
+ * @param {Iterable<string>} values
+ * @returns {string[]} in code-unit order
+ */
+function inOrder(values) {
+  return [...values].sort(byCodeUnit);
+}
+
+/**
  * @param {unknown} value
  * @returns {value is Record<string, unknown>}
  */
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * @param {string} name
+ * @param {unknown} list
+ * @returns {void}
+ */
+function assertOwnedList(name, list) {
+  if (!isPlainObject(list)) {
+    throw new Error(`${name} must be an object of site paths and their owners`);
+  }
+  for (const [sitePath, owner] of Object.entries(list)) {
+    if (!sitePath.startsWith('/')) {
+      throw new Error(`${name}: ${sitePath} is not a site path, which starts with /`);
+    }
+    if (typeof owner !== 'string' || owner.trim() === '') {
+      throw new Error(`${name}: ${sitePath} needs its owner`);
+    }
+  }
 }
 
 /**
@@ -115,18 +167,7 @@ function validateOwnedLists(owned) {
     }
   }
   for (const name of OWNED_LIST_NAMES) {
-    const list = owned[name];
-    if (!isPlainObject(list)) {
-      throw new Error(`${name} must be an object of site paths and their owners`);
-    }
-    for (const [sitePath, owner] of Object.entries(list)) {
-      if (!sitePath.startsWith('/')) {
-        throw new Error(`${name}: ${sitePath} is not a site path, which starts with /`);
-      }
-      if (typeof owner !== 'string' || owner.trim() === '') {
-        throw new Error(`${name}: ${sitePath} needs its owner`);
-      }
-    }
+    assertOwnedList(name, owned[name]);
   }
   return /** @type {OwnedLists} */ (owned);
 }
@@ -260,6 +301,19 @@ function scanScript(scan, code, file, moduleBase, kindPrefix) {
 }
 
 /**
+ * Scans the url(...) of a stylesheet or of a page.
+ * @param {Scan} scan
+ * @param {string} text
+ * @param {string} file
+ * @param {string} basePath
+ */
+function scanUrls(scan, text, file, basePath) {
+  for (const [, , quoted, bare] of text.matchAll(CSS_URL)) {
+    record(scan, 'references', quoted ?? bare, basePath, `${file} (url)`);
+  }
+}
+
+/**
  * Scans a page or a fragment. Fragments are injected into the root pages, so every reference
  * resolves against the site root.
  * @param {Scan} scan
@@ -280,9 +334,7 @@ function scanHtml(scan, html, file) {
       record(scan, 'references', candidate.trim().split(/\s+/)[0], '/', `${file} (srcset)`);
     }
   }
-  for (const [, , value] of html.matchAll(CSS_URL)) {
-    record(scan, 'references', value, '/', `${file} (url)`);
-  }
+  scanUrls(scan, html, file, '/');
   for (const [, code] of html.matchAll(INLINE_SCRIPT)) {
     if (code.trim() !== '') {
       scanScript(scan, code, file, '/', 'inline ');
@@ -296,6 +348,19 @@ function scanHtml(scan, html, file) {
  */
 function folderOf(file) {
   return `/${file.slice(0, file.lastIndexOf('/') + 1)}`;
+}
+
+/**
+ * Scans a stylesheet. Its references resolve against its own folder.
+ * @param {Scan} scan
+ * @param {string} css
+ * @param {string} file
+ */
+function scanCss(scan, css, file) {
+  scanUrls(scan, css, file, folderOf(file));
+  for (const [, , imported] of css.matchAll(CSS_IMPORT)) {
+    record(scan, 'references', imported, folderOf(file), `${file} (@import)`);
+  }
 }
 
 /**
@@ -324,10 +389,7 @@ function scanSite(repoRoot, files) {
     scanScript(scan, read(file), file, folderOf(file), '');
   }
   for (const file of files.filter((name) => name.startsWith('css/') && name.endsWith('.css'))) {
-    for (const match of read(file).matchAll(CSS_REFERENCE)) {
-      const isImport = match[4] !== undefined;
-      record(scan, 'references', isImport ? match[4] : match[2], folderOf(file), `${file} (${isImport ? '@import' : 'url'})`);
-    }
+    scanCss(scan, read(file), file);
   }
   for (const { file, pattern, kind } of ROOT_FILES.filter((rootFile) => files.includes(rootFile.file))) {
     addSource(scan.references, `/${file}`, 'a root file of the site');
@@ -339,6 +401,89 @@ function scanSite(repoRoot, files) {
 }
 
 /**
+ * @param {string} sitePath
+ * @returns {string} the tracked file that answers it, when there is one
+ */
+function fileOf(sitePath) {
+  return sitePath === '/' ? 'index.html' : sitePath.slice(1);
+}
+
+/**
+ * @param {Judgement} judgement
+ * @param {string} sitePath an untracked path, so a match in another letter case differs from it
+ * @returns {string} the end of its problem
+ */
+function caseNote({ trackedByLowerCase }, sitePath) {
+  const near = trackedByLowerCase.get(fileOf(sitePath).toLowerCase());
+  return near === undefined ? '' : `; git tracks it only as ${near}${CASE_NOTE}`;
+}
+
+/**
+ * Requests every page, and the site root.
+ * @param {Judgement} judgement
+ */
+function judgePages({ tracked, requested, problems }) {
+  for (const page of [...tracked].filter(isPage)) {
+    addSource(requested, `/${page}`, 'a page of the site');
+  }
+  if (tracked.has('index.html')) {
+    addSource(requested, '/', 'the site root');
+  } else {
+    problems.add('index.html is not tracked, so / has nothing to serve');
+  }
+}
+
+/**
+ * Judges what the scan found: a tracked file is requested, and any other one needs its owner.
+ * @param {Judgement} judgement
+ * @param {ScannedKind} kind
+ */
+function judgeFound(judgement, { found, listName, untracked }) {
+  const { scan, owned, tracked, requested, findings, problems } = judgement;
+  for (const [sitePath, sources] of scan[found]) {
+    if (tracked.has(fileOf(sitePath))) {
+      sources.forEach((source) => addSource(requested, sitePath, source));
+    } else if (Object.hasOwn(owned[listName], sitePath)) {
+      findings[listName].push({ sitePath, owner: owned[listName][sitePath], sources: inOrder(sources) });
+    } else {
+      problems.add(`${untracked}: ${sitePath} <- ${inOrder(sources).join('; ')}${caseNote(judgement, sitePath)}`);
+    }
+  }
+}
+
+/**
+ * Judges the entries of an owned list: each one must still excuse something.
+ * @param {Judgement} judgement
+ * @param {ScannedKind} kind
+ */
+function judgeEntries({ scan, owned, tracked, problems }, { found, listName, unused }) {
+  for (const [sitePath, owner] of Object.entries(owned[listName])) {
+    if (tracked.has(fileOf(sitePath))) {
+      problems.add(`stale ${listName} entry ${sitePath} (${owner}): git tracks it now`);
+    } else if (!scan[found].has(sitePath)) {
+      problems.add(`stale ${listName} entry ${sitePath} (${owner}): ${unused}`);
+    }
+  }
+}
+
+/**
+ * Judges the run-time references, after everything else: each one is stale once anything else requests it.
+ * @param {Judgement} judgement
+ */
+function judgeRuntimeReferences(judgement) {
+  const { owned, tracked, requested, problems } = judgement;
+  for (const [sitePath, owner] of Object.entries(owned.runtimeReferences)) {
+    if (!tracked.has(fileOf(sitePath))) {
+      problems.add(`run-time reference not tracked: ${sitePath} (${owner})${caseNote(judgement, sitePath)}`);
+    } else if (requested.has(sitePath)) {
+      problems.add(`stale runtimeReferences entry ${sitePath} (${owner}): the inventory already requests it`);
+    } else {
+      addSource(requested, sitePath, `a run-time reference, owned by ${owner}`);
+    }
+  }
+}
+
+/**
  * Judges the scan against the tracked files and the owned lists.
  * @param {Scan} scan
  * @param {Set<string>} tracked
@@ -346,88 +491,34 @@ function scanSite(repoRoot, files) {
  * @returns {Inventory}
  */
 function judge(scan, tracked, owned) {
-  /** @type {Map<string, { file: string, sources: Set<string> }>} */
-  const files = new Map();
-  const problems = new Set(scan.unreadable);
-  /** @type {{ knownMissing: OwnedFinding[], notUrls: OwnedFinding[] }} */
-  const findings = { knownMissing: [], notUrls: [] };
-  const trackedByLowerCase = new Map([...tracked].map((file) => [file.toLowerCase(), file]));
-  /** @param {string} sitePath */
-  const fileOf = (sitePath) => (sitePath === '/' ? 'index.html' : sitePath.slice(1));
-  /** @param {string} sitePath */
-  const isTracked = (sitePath) => tracked.has(fileOf(sitePath));
-  /** @param {string} sitePath an untracked path, so a match in another letter case differs from it */
-  const caseNote = (sitePath) => {
-    const near = trackedByLowerCase.get(fileOf(sitePath).toLowerCase());
-    return near === undefined ? '' : `; git tracks it only as ${near}${CASE_NOTE}`;
+  /** @type {Judgement} */
+  const judgement = {
+    scan,
+    owned,
+    tracked,
+    trackedByLowerCase: new Map([...tracked].map((file) => [file.toLowerCase(), file])),
+    requested: new Map(),
+    findings: { knownMissing: [], notUrls: [] },
+    problems: new Set(scan.unreadable),
   };
-  /**
-   * @param {string} sitePath
-   * @param {Iterable<string>} sources
-   */
-  const request = (sitePath, sources) => {
-    const entry = files.get(sitePath) ?? { file: fileOf(sitePath), sources: new Set() };
-    for (const source of sources) {
-      entry.sources.add(source);
-    }
-    files.set(sitePath, entry);
-  };
-
-  for (const page of [...tracked].filter(isPage)) {
-    request(`/${page}`, ['a page of the site']);
+  judgePages(judgement);
+  for (const kind of SCANNED_KINDS) {
+    judgeFound(judgement, kind);
+    judgeEntries(judgement, kind);
   }
-  if (tracked.has('index.html')) {
-    request('/', ['the site root']);
-  } else {
-    problems.add('index.html is not tracked, so / has nothing to serve');
-  }
+  judgeRuntimeReferences(judgement);
 
-  /** @type {[Map<string, Set<string>>, 'knownMissing' | 'notUrls', string, string][]} */
-  const plainKinds = [
-    [scan.references, 'knownMissing', 'reference not tracked', 'nothing references it any more'],
-    [scan.scriptStrings, 'notUrls', 'script file name not tracked', 'no script names it any more'],
-  ];
-  for (const [found, listName, untracked, unused] of plainKinds) {
-    for (const [sitePath, sources] of found) {
-      const sorted = [...sources].sort(byCodeUnit);
-      if (isTracked(sitePath)) {
-        request(sitePath, sorted);
-      } else if (Object.hasOwn(owned[listName], sitePath)) {
-        findings[listName].push({ sitePath, owner: owned[listName][sitePath], sources: sorted });
-      } else {
-        problems.add(`${untracked}: ${sitePath} <- ${sorted.join('; ')}${caseNote(sitePath)}`);
-      }
-    }
-    for (const [sitePath, owner] of Object.entries(owned[listName])) {
-      if (isTracked(sitePath)) {
-        problems.add(`stale ${listName} entry ${sitePath} (${owner}): git tracks it now`);
-      } else if (!found.has(sitePath)) {
-        problems.add(`stale ${listName} entry ${sitePath} (${owner}): ${unused}`);
-      }
-    }
-  }
-
-  // A run-time reference is judged last, so that it is stale once anything else requests it.
-  for (const [sitePath, owner] of Object.entries(owned.runtimeReferences)) {
-    if (!isTracked(sitePath)) {
-      problems.add(`run-time reference not tracked: ${sitePath} (${owner})${caseNote(sitePath)}`);
-    } else if (files.has(sitePath)) {
-      problems.add(`stale runtimeReferences entry ${sitePath} (${owner}): the inventory already requests it`);
-    } else {
-      request(sitePath, [`a run-time reference, owned by ${owner}`]);
-    }
-  }
-
+  const { requested, findings, problems } = judgement;
   /** @param {OwnedFinding} a @param {OwnedFinding} b */
   const bySitePath = (a, b) => byCodeUnit(a.sitePath, b.sitePath);
   return {
-    files: [...files.entries()]
+    files: [...requested]
       .sort(([a], [b]) => byCodeUnit(a, b))
-      .map(([sitePath, entry]) => ({ sitePath, file: entry.file, sources: [...entry.sources].sort(byCodeUnit) })),
+      .map(([sitePath, sources]) => ({ sitePath, file: fileOf(sitePath), sources: inOrder(sources) })),
     knownMissing: findings.knownMissing.sort(bySitePath),
     notUrls: findings.notUrls.sort(bySitePath),
-    dynamic: [...scan.dynamic].sort(byCodeUnit),
-    problems: [...problems].sort(byCodeUnit),
+    dynamic: inOrder(scan.dynamic),
+    problems: inOrder(problems),
   };
 }
 
@@ -443,7 +534,7 @@ function collectInventory({ repoRoot, owned } = /** @type {any} */ ({})) {
   }
   const lists = validateOwnedLists(owned);
   const tracked = trackedFiles(repoRoot);
-  return judge(scanSite(repoRoot, [...tracked].sort(byCodeUnit)), tracked, lists);
+  return judge(scanSite(repoRoot, inOrder(tracked)), tracked, lists);
 }
 
 module.exports = { collectInventory };
