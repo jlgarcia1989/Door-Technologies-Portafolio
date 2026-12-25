@@ -723,3 +723,34 @@ Two reviews ran on commit `66da634`: `devops-infrastructure` with `application-s
 | **G20.** No dispatch run was on record | Note | Task 11.6 |
 | **G21.** Under strict mode, each of Dependabot's grouped pull requests goes out of date when the other merges | Note | Task 17.3: the infra notes |
 | **G22.** The development guide still lists `feat/ci-pipeline` at 1.2.0, and D14 had no review section | Note | Task 17.1; this section |
+
+## Review after code (task 14.2)
+
+The hand checks of task 14.1 came first, and the verification report records what they found. On 2026-12-24, `application-security` and `software-architect` audited commit `3cafa53`, each on its own. They read the code, the plan and the evidence, ran probes outside the repository, and changed nothing. Neither found a blocker. Each finding was checked in the code before it was folded in, and the decisions above follow each fix.
+
+| Finding | Severity | What changed |
+|---|---|---|
+| **Security 1.** npm obeys two files that no gate read. With an `.npmrc`, `npm run audit:gate` can run nothing and exit with 0, or ask another server for the advisories. With an `npm-shrinkwrap.json`, npm ignores the lockfile that the gates judge | Major | D8: the audit gate refuses both files, and a test that Node.js runs, not npm, looks for them in this repository (`b47a4d5`) |
+| **Security 2.** The field `name` in an entry of the lockfile makes `npm audit` ask about another package, so a version with a critical advisory passed | Major | D7: an entry holds only the fields that npm writes for a plain package of its registry (`b47a4d5`) |
+| **Security 3.** A stacked pull request selects its jobs from the branch of its parent. Its result still counted after a retarget, which starts no run, and the push of its merge then skipped the suites for files that no suite ever ran on | Major | D6 and D14: only a run against `main`, or that of a push, has a job called `ci-required` (`6208791`; task 11.1 writes it) |
+| **Architecture 1.** A file that came from where nothing measured it passed the diff coverage without a test, because only its changed lines counted. A deleted test of a tool showed nowhere, because the tooling has no floor | Major | D4: such a file counts whole, and each file of the tooling reaches the minimums by itself (`42ae4da`) |
+| **Architecture 2.** A skipped or a `todo` test kept its scenario covered | Major | D5: in a file with a tag, such a test fails the check, and so does a test without a function (`e3fff98`) |
+| **Architecture 3.** An answer of Airtable that is no JSON reached the client as a success, although the new requirement asks for an error | Major | D2 and D5: both routes take only a JSON object, and a new scenario with its test proves it (`972d3c6`) |
+| **Security 4.** The server under test listened on every address, so the network of the machine could read the files of the work tree during a test | Minor | D3: the preload binds it to 127.0.0.1 (`c4f35e2`) |
+| **Security 5.** An upgrade that brings an install script passed unseen | Minor | D7: the lockfile check names each new version that has one (`b47a4d5`) |
+| **Security 6.** A test of the pull request could change what the audit gate runs after it, and the template did not ask for changes to the tests or to `package.json` | Minor | D6: the audit gate comes first (`6208791`; task 11.1 writes it), and the template asks for both (`b47a4d5`) |
+| **Architecture 4.** A change could lower its own floor, and no gate said so | Minor | D4 and D5: no floor goes below the one of the base (`42ae4da`) |
+| **Architecture 5.** A tag counted without a test of the product behind it: in a file with no test, and in a test of the tools | Minor | D5: both fail. What the check cannot see is a recorded limit (`e3fff98`) |
+| **Architecture 6.** The lists of fixtures and evidence could leave source code out in silence | Minor | D4: each list matches only files of its kind, and each run names the code in the fixtures (`42ae4da`) |
+| **Architecture 7.** A scenario with nothing under it disappeared from the count | Minor | D5: it fails (`e3fff98`) |
+| **Architecture 8.** A site with a wrong option left its server and its double running | Minor | D3: the cleanup is registered before anything that can throw (`c4f35e2`) |
+| **Architecture 9.** The inventory had its own copy of the git rule, without the filter of the `GIT_*` variables | Minor | It uses the code of the gates (`c4f35e2`) |
+| **Security 7.** A symbolic link could take a file of the app out of the job selection | Note | D6: a test fails when git tracks anything but plain files (`b47a4d5`) |
+| **Security 8.** The gates print names of files and pieces of documents as they are, so a pull request can write a false annotation in the log | Note | D6, "Hygiene": a recorded limit. No step reads that text, and the exit codes decide (`6208791`) |
+| **Architecture 10.** The preconditions let axios bring its own agent, socket or transport, which ignores the proxy variables | Note | D3: they refuse those options (`c4f35e2`) |
+| **Architecture 11.** A carriage return without a line feed, or an opening `/*` that nothing closes, hid changed code from the coverage gates | Note | D4: the first stops the check, and the second hides nothing (`42ae4da`) |
+| **Architecture 12.** The link check said nothing about a mistyped link that GitHub shows as text, nor about a code fence that never ends inside a quote or an item | Note | D9: the first fails, and the second is a recorded limit (`14d0f11`) |
+| **Architecture 13.** The code that the gates share sits in `trace/`, so a change for one gate can move another | Note | Nothing yet. The standard's layout names no folder for shared code under `scripts/quality/`, so the pull request asks the owner whether to propose one |
+| **Architecture 14.** A floor for the tooling was ignored in silence | Note | D4: a floor that no gate reads fails (`42ae4da`) |
+
+One more note of the first audit is about no file of this change, and the owner gets it outside the repository.

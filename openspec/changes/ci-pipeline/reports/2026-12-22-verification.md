@@ -1247,6 +1247,41 @@ Done on 2026-12-24, before section 11, on the 162 JavaScript files that this cha
 
 **Found by the check, and fixed, test first:** the link check gave some headings an anchor that is not GitHub's. Backticks that start no code hid the emphasis marks after them, and the space that only keeps code apart from its marks counted as part of the code. Three of the new cases failed on the old code. GitHub's own rendering of each new case, read from its API on 2026-12-24, gives the text that the test expects. No document of this repository has such a heading.
 
+### 14.2: the specialist audit
+
+The task stays open. The first two audits are done and their findings are closed. `devops-infrastructure` and `qa-test-architect` read the fixed code next, and the workflow and the last documents get their audit once they exist.
+
+**The first two audits** ran on 2026-12-24 on commit `3cafa53`: `application-security` and `software-architect`, at the same time and each on its own, in folders outside the repository. They found no blocker, 6 major problems, 9 minor ones and 7 notes on the files of this change. The design lists each one with its fix ("Review after code").
+
+| Fix | Failed before the fix, of the tests of the file | Mutations caught |
+|---|---|---|
+| `c4f35e2`, the harness | `server-process` 5 of 20, `site-under-test` 3 of 11, `preconditions` 1 of 12, `inventory` 1 of 19 | 15 of 17 |
+| `b47a4d5`, npm's own files and the lockfile | `entry-rules` 9 of 38, `upgrade-notes` 1 of 6, `audit-gate` 1 of 7; the module of `npm-files` did not exist | 33 of 33 |
+| `e3fff98`, the trace check | `trace-rules` 3 of 20, and then 1 of 20 for the test without a function; the function that `spec-tags` tests did not exist | 41 of 41 |
+| `42ae4da`, the coverage gates and the floors | `changed-lines` 2 of 3, `coverage-rules` 9 of 18, `coverage-check` 4 of 9, `judged-projects` 1 of 9; then `coverage-rules` 1 of 19, `changed-lines` 1 of 4, `code-lines` 1 of 22 and `spec-tags` 1 of 12; the other new functions did not exist | 78 of 78 |
+| `14d0f11`, the link check | `markdown-links` 17 of 81, `link-rules` 1 of 49 | 26 of 26 |
+| `972d3c6`, the answers of Airtable | `provider-failures` 1 of 7: the server answered 200 with a page of HTML | 8 of 8 |
+| `6208791`, the verified push | None. The script already refused a run without a job called `ci-required`, and the new case holds it to that | Not run: only a comment of the script changed |
+
+- **Mutations:** each one changes one piece of the new code in a copy of the repository, and the tests of that piece must fail. The first runs left 10 alive, and each one now has its test. The two of the harness that stay alive change no result: the harness always asks for port 0, and the empty text after the last name that git prints is no file of the site.
+- **Probes behind the fixes,** with npm 11.21.3, Node.js 26.15.1 and git 2.56.1, outside the repository:
+  - `minimist` 0.0.8 in a sample lockfile gives one critical advisory and the exit code 1. With `"name": "left-pad"` in its entry, `npm audit` finds nothing and exits with 0, and `npm ci` still installs `minimist` 0.0.8.
+  - A script that exits with 1 makes `npm run` exit with 1. With another `script-shell` in `.npmrc`, `npm run` exits with 0 and runs nothing.
+  - With a symbolic link in the index, the test of the plain files fails and names it.
+  - Node.js passes a `test`, an `it` and a `describe` that have only a name.
+  - The audit gate gives its answer with no package installed, so it can come first.
+  - GitHub's own rendering of 47 texts, read from its API, agrees with the new tests of the link check.
+- **Found by the new rules:** two files of the tooling had run fewer than 80 % of their branches, `run-coverage.mjs` (2 of 4) and `trace-check.mjs` (4 of 6). Both got tests.
+- **The checks with every fix in place:**
+  - `npm test` and `npm run test:coverage` pass 1,213 of 1,213.
+  - The coverage check: 59.68 % of the lines of the app ran (188 of 315) and 88.88 % of its branches (40 of 45); each of the 78 files of the tooling reaches its minimums; the changed lines of the app, 15 of 15; and none of the 19 files with code that nothing measures changed any of it.
+  - The trace check covers 3 of 3 requirements and 13 of 13 scenarios.
+  - Both checks still fail for one reason, the floors files, which task 11.6 adds.
+  - The link check, the agent links and `openspec validate --all --strict` pass.
+- **Limits:**
+  - The audits and the probes ran on Windows. Nothing ran on Linux or on GitHub, because the workflow does not exist yet.
+  - Three calls of the architecture audit were denied, and nobody did them in another way: two reads of the standard's registry rules, and a probe that would have checked the certificate of a tunnel.
+
 ## 17. Documentation
 
 ### 17.2: the HTTP suite takes the place of the local endpoint check
