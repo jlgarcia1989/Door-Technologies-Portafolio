@@ -127,7 +127,7 @@
 - **Positive control:** once per test process and repository, before its first server starts, a child with the same kind of environment sends one `https://` and one `http://` request to `positive-control.invalid` through the repository's axios. The double must record exactly those two, the `https://` one in a tunnel, or the suite stops.
 - **Port and readiness:**
   - The server starts with `PORT=0`, so the operating system chooses a free port. A preload of the harness, loaded with `--require`, reports over IPC the port the server really bound. So there is no race, and the harness never trusts another process that holds a port (probe of 2026-12-22).
-  - The harness waits for that report. Its limit is ten times the slowest start measured by the probe test on the development machine and in CI, rounded up to a second, with the measurement recorded (constitution 3.7).
+  - The harness waits for that report. Its limit is ten times the slowest start measured by the probe test on the development machine and in CI, rounded up to a second, with the measurement recorded (constitution 3.7). The first test of `server-process.test.cjs` prints how long its start took, in every run, so CI gives its own figures (task 11.6).
   - A server that exits first fails the test with its exit code.
 - **Clean stop:** V8 writes coverage only when a process exits normally, and on Windows `kill` ends a process at once.
   - The preload exits with code 0 on a stop message from the harness, and when the parent disconnects, so a test process that dies never leaves a server running.
@@ -302,6 +302,7 @@
     - The suites with coverage. Only the `lcov` file is uploaded, kept for seven days.
   - `ci-required`:
     - It always runs. It fails when `changes` did not succeed, when a guard, the structure step or the step `licences` did not succeed, or when a job failed or was cancelled.
+      - It names every guard that failed, the step that says why, and how to run it again. A failed guard leaves the job `changes` green, so "Re-run failed jobs" keeps its result: after a network error, only "Re-run all jobs" clears it.
     - It is called `ci-required` only in a run that judges the whole change against `main`: that of a pull request that targets `main`, and that of a push. In any other run, of a stacked pull request or of a dispatch, it is called `ci-required (informational)`.
       - A stacked pull request selects its jobs, and judges its lines, from the branch of its parent. With the same name, its result would still count after a retarget, which starts no run. The verified push would then skip the suites for files that no suite ever ran on. The specialist audit found this (task 14.2).
       - A retargeted pull request gets its `ci-required` with its next push, or when somebody closes it and opens it again. Running an old run again gives the old name, because GitHub keeps the event that started it.
@@ -331,7 +332,7 @@
   - Every action is pinned by commit SHA with its version comment, its licence is read in the licence file at that commit (constitution 5.8; D14), and no third-party action is used (D11).
     - The actions are GitHub's own, each under the MIT licence, as its repository states (read on 2026-12-23): `actions/checkout`, `actions/setup-node`, and `actions/upload-artifact` with `actions/download-artifact`, which carry the `lcov` file from `landing` to the coverage gates of `ci-required`.
     - Each is pinned at implementation to the commit of its latest stable release that is more than five days old. A licence file that differs from this plan stops the task, and the owner decides.
-    - They are new dependencies, so the owner approves them with the plan (constitution 5.8; task 0.2).
+    - They are new dependencies, so each one needs the owner's approval (constitution 5.8). The owner gave it on 2026-12-24, for the four and for gitleaks and actionlint (task 0.2).
   - No secret, and no write permission.
   - A pull request can change its own workflow and gates:
     - The pull-request template asks the author to flag changes to `.github/`, `scripts/ci/`, `scripts/quality/` (the gates, their registries, the audit baseline and the gitleaks files), `test/` (every test of a gate starts with `test/support/loads-guard.cjs`), `package.json` (it holds the command of the audit gate), the app's `coverage-exclusions.json`, `.nvmrc`, and a `.gitleaks.toml` or `.gitleaksignore` anywhere in the tree.
@@ -418,12 +419,12 @@
   - Adding an advisory to the baseline accepts it, and agents never waive a gate (constitution, Article 8).
   - So the owner approves the first baseline and every new entry, and a runtime advisory gets only a dated waiver.
   - Until the owner approves an entry, the three fields of its approval are empty and the gate fails on it. A gate that passed would let an agent accept an advisory alone. So the first CI run (task 11.6) needs the answer to question 6 of task 0.4, as the workflow needs the approval of its actions.
-  - The first baseline proposes 2027-03-24 as its last day, 90 days after it was written. The owner confirms or changes it with the approval.
+  - The first baseline has 2027-03-24 as its last day, 90 days after it was written. The owner approved its 23 entries, with that day, on 2026-12-24.
 - **Limits:**
   - While a list has an entry, a report that wrongly says "no advisory" fails, because the entry matches nothing. With both lists empty, the gate trusts a clean answer of npm's registry.
   - The gate cannot prove who approved an entry. The reviewer follows the approval's reference, and the pull-request template asks to flag every change to the registry (D6).
 - **Why a baseline for development packages:** they serve only the owner's CV scripts, which no suite covers and which `fix-cv-generation` decides about. Six of the fourteen have fixes inside their ranges, and eight need new major versions of Puppeteer or jsdom. Without a suite, neither kind of upgrade can be proven. The baseline keeps new advisories out without blocking every change on that decision.
-- **With Dependabot:** a grouped Dependabot pull request that fixes listed advisories leaves stale entries, so its gate fails until they are removed. When the owner asks to process that pull request, the agent removes the entries in a commit on its branch.
+- **With Dependabot:** a pull request of Dependabot that fixes listed advisories, of its security updates included (D12), leaves stale entries, so its gate fails until they are removed. When the owner asks to process that pull request, the agent removes the entries in a commit on its branch.
 - **Trade-off:** the audit reads the registry's live advisories, so a newly published advisory can turn a pull request red with no code change. That is the gate working.
 
 ### D9. The local endpoint-check mode is retired, and live tools move under `scripts/`
@@ -486,7 +487,9 @@
   - One POSIX `sh` script in `scripts/ci/`, with its tests, downloads and checks both binaries, as `project-structure.md`, section 7, asks of the scripts that CI runs. A negative control proves that a wrong checksum stops it.
   - Versions and hashes are confirmed at implementation. Each licence is read in its licence file, never in the release's metadata alone (constitution 5.8): the licence file inside the release archive at the pinned version. Nothing is downloaded to the development machine before the owner answers question 5 of task 0.4, so the agent compares each hash that CI printed with the SHA-256 of the licence file of the tool's repository at the release's tag, read through GitHub's API. Where an archive holds no licence file, the repository's file is the one read (D14). A licence that differs from this plan stops the task, and the owner decides; the step may print that licence text, which is public.
 - **gitleaks:**
-  - It scans the whole history with `--redact`, because the CI logs of a public repository are public. Its report is never uploaded.
+  - It scans the whole history of the commit that the run tests, which for a pull request is its merge into the base. It runs with `--redact`, because the CI logs of a public repository are public, and its report is never uploaded.
+    - By default it reads every branch that the checkout brings (`sources/git.go` at `v8.30.1`), so a finding in one branch would turn every pull request red. The step gives it the same options for `git log`, with `HEAD` in the place of `--all`.
+    - Two limits. A branch is scanned once it has a pull request. And `git log` shows no change for a merge commit, so a secret that only the resolution of a conflict adds is found on `main`, after the squash merge.
     - The log shows the rule and the fingerprint of each finding (commit, file, rule and line), through a report template, `findings.tmpl`. The tool's own verbose output would also print the name and the e-mail of the author of each commit.
     - A line with the comment `gitleaks:allow` hides its own finding, so the step passes `--ignore-gitleaks-allow`: only the reviewed files below accept one.
   - Its files sit in `scripts/quality/secrets/`: `.gitleaks.toml`, and `.gitleaksignore` once a finding needs it. The step passes both by path, with `--config` and `--gitleaks-ignore-path`, and the template sits beside them. A repository-wide tool keeps its configuration in `scripts/quality/` (`project-structure.md`, section 2.3), so no gitleaks file sits at the root.
@@ -494,7 +497,8 @@
   - `.gitleaks.toml` allows the test canaries (`^canary_[a-z0-9_]+$`), and nothing else.
   - A finding is either a real secret or a false positive:
     - The owner rotates a real secret. It still needs a `.gitleaksignore` entry with its fingerprint, because the history keeps it.
-    - A false positive goes to `.gitleaksignore` with its fingerprint and the reason in the pull request.
+    - A false positive goes to `.gitleaksignore`, under its reason, and the pull request says so.
+    - An entry is the fingerprint that the step prints, `commit:file:rule:line`, which accepts that finding and no other. A line that a pull request leaves in its final files needs the form without the commit, `file:rule:line`, with its number in those files: the squash merge gives the line to a new commit, so the first form would fail on `main` and in every later pull request. gitleaks takes both (`detect/detect.go` at `v8.30.1`). The second form also hides a later finding of that rule on that line, and the reviewer weighs it.
   - It finds a secret only after the secret is public. Prevention is GitHub's secret scanning with push protection, which is free on public repositories. The pull request asks the owner to turn that setting on.
   - Its README says that it is feature complete, that future releases are security patches only, and points to a successor project (read on 2026-12-23). The standard names gitleaks for CI (`project-structure.md`, section 10), so it stays. Another scanner is a question for the standard, and the pull request tells the owner.
 - **actionlint:**
@@ -515,6 +519,10 @@
   - ecosystems: npm at `/`, the app's folder, and GitHub Actions at `/` and `/.github/actions/*`, as the template lists them (`adopt-standard-1-2-0`, design D11). npm gains `/qa` when the browser suite creates `qa/`;
   - no composite action exists yet, so `/.github/actions/*` matches nothing, and Dependabot's documentation does not say how it treats such a glob: it documents `/`, which covers the workflows and a root `action.yml` (read on 2026-12-23). The monthly review checks the log of the first run, and an error for that entry is fixed in a reviewed change, with its reason in a comment (`docs/infra/README.md`);
   - a monthly run at 06:00 America/Bogota, minor and patch updates grouped, majors ignored, a five-day cooldown;
+  - security updates, once the owner turns them on, follow other rules than the comment of the template says (GitHub's documentation and the source of Dependabot, read on 2026-12-24):
+    - the schedule, the cooldown and the ignored update types hold for version updates only, so a security pull request can bring a major. A major is a migration: that pull request is not merged as it is, and the major is planned as its own change;
+    - a group holds for version updates unless it says otherwise. So npm has a second group, with `applies-to: security-updates`, and gets one pull request instead of one for each package;
+    - GitHub gives no alert for an action that is pinned by commit SHA. So the monthly review reads the advisories of the four actions (`docs/infra/README.md`);
   - commit prefixes `build` and `ci`.
 - `.github/pull_request_template.md` follows the standard's template, with this project's verification lines and the flag of D6. Its static-gates line names the structure check and the analyzer licence check, each with its recorded gap until `structure-check` and `analyzer-licence-check` land (D13, D14).
 - `docs/infra/README.md` records the monthly review of open Dependabot alerts (the standard's configuration, section 7).
@@ -623,6 +631,8 @@
 | A later Node.js refuses the certificate that the double makes | The positive control stops the suites before any server starts. The certificate's own tests say what is wrong with it (D3) |
 | The experimental coverage flag changes in a later Node.js | Node.js is pinned, in the workflow and then in `.nvmrc` (D10), and an upgrade repeats the probes (D4) |
 | A newly published advisory turns unrelated pull requests red | Expected behavior of the audit gate (D8). Runtime advisories need a fix or the owner's dated waiver |
+| npm's registry or GitHub's releases do not answer, and the run is red: the audit gate, the installation of the packages, gitleaks, actionlint and the OpenSpec CLI need the network on every run | Nothing passes without its check. Once the service answers, the run is repeated, and the messages of `ci-required` say how (D6) |
+| Once `ci-required` is required, the pull request of a revert cannot merge when a gate refuses it, not even in an emergency | The site goes back in Render, without a merge. The Migration Plan says what the owner does for the revert |
 | gitleaks finds a secret in the public history | The output is redacted. The owner rotates the secret; rewriting public history is the owner's decision |
 | A pull request changes its own gates | The template flags those paths, and the owner reviews every merge (D6) |
 | `express.static` serves `test/`, `scripts/` and `server.js` with the rest of the repository | Known gaps owned by C3. The canary values are generated for each run and live in no file |
@@ -645,7 +655,14 @@
     - before merging this pull request, its head holds `main`'s tip, and the latest `ci-required` of a run that a `pull_request` event started on that head is green. If `main` moved after the guarded merge, the agent merges it with a plain merge, which is safe once S is an ancestor of this branch, and the owner waits for that push's run. Once task 18.4 sets the strict required check, GitHub enforces the same; until then, or if the owner answers "no" to it, this rule holds it (D14).
   - No commit of this branch is rewritten, never a rebase or a force push, so the commit ids that the evidence records stay valid.
 - **Rollout:** the merge adds the workflow. Its first run on `main` shows the verified-push path. Then `ci-required` becomes required on `main`.
-- **Rollback:** revert the squash commit. No data and no production setting changes. The upgraded packages go back with the lockfile.
+- **Rollback.** `docs/infra/README.md` holds the steps (task 17.3), in this order:
+  - The site goes back first, without a merge: the owner rolls the service back to its last good deploy in Render. Render kept that build and does not make it again, and it turns automatic deploys off ([its documentation](https://render.com/docs/rollbacks), read on 2026-12-24).
+  - Then a new change repairs the fault, and passes every gate.
+  - A revert of the squash commit is the second choice. It changes no data and no production setting, and the upgraded packages go back with the lockfile. But once `ci-required` is required, its pull request can wait for ever or stay red:
+    - the revert of this whole change takes the workflow away. GitHub reads the workflow from the merge of the pull request, so no run starts, and the check never arrives;
+    - the revert of the upgrades alone brings the runtime advisories back, and the audit gate fails unless its registry holds a waiver for each one (D8);
+    - the revert of a later change that had raised a floor fails the ratchet, whichever floor it leaves.
+  - Then the owner signs a waiver for each gate that is red, in the pull request (constitution, Article 8), takes the required check off for that merge, and sets it again after it. With "Do not allow bypassing the above settings" there is no other way past it, which is its purpose (D12).
 
 ## Review before code (Step 0b)
 

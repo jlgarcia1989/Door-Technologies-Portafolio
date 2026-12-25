@@ -5,16 +5,18 @@
 # Policy (constitution 5.8 "cutting edge with judgment", 6.6 zero-cost CI):
 # - One MONTHLY run. Minor and patch updates arrive grouped: one pull request per
 #   ecosystem, so CI runs once per group instead of once per package.
-# - Major updates are ignored everywhere. A major is a migration decision and is
+# - The monthly run ignores major updates. A major is a migration decision and is
 #   planned as its own change.
 # - A cooldown of 5 days on every ecosystem keeps brand-new releases out: the
 #   window in which compromised package releases are usually found and pulled.
 # - Security updates, once the owner turns on "Dependabot security updates",
-#   skip the schedule and the cooldown, but they DO follow the ignore rules: a
-#   fix that exists only in an ignored major gets no security pull request.
-#   Dependabot alerts still report it, so the open alerts are reviewed whenever
-#   the monthly pull requests arrive, and each fix is planned as its own change
-#   (docs/infra/README.md).
+#   skip the schedule, the cooldown and the ignored update types. So a fix that
+#   exists only in a new major brings that major: its pull request is not merged
+#   as it is, and the major is planned as its own change. The open alerts are
+#   reviewed whenever the monthly pull requests arrive (docs/infra/README.md).
+# - A group holds for version updates unless it says otherwise, so npm has a
+#   second one for security updates. The actions need none: GitHub gives no alert
+#   for an action that is pinned by commit SHA.
 # - Nothing merges on its own: every pull request passes the CI aggregate check
 #   (ci-required) and waits for the owner's approval.
 # - Each ignore that is not a whole class carries a comment with its reason and
@@ -60,6 +62,9 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]

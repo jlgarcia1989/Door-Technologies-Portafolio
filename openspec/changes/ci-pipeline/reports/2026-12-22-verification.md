@@ -7,9 +7,11 @@ The evidence for each task of [tasks.md](../tasks.md) done so far, in task order
 - **0.1** `git branch --show-current` prints `feat/ci-pipeline`, and `git merge-base --is-ancestor 353496d HEAD` exits 0.
 - **0.2** The owner approved the Phase 2 queue, which names this change second, on 2026-12-22, in the session that planned the adoption. Pull request #3 states the date and how the approval was given, and lists gitleaks, actionlint and the split of the browser suite for the owner's approval.
   - The plan update to standard 1.3.1 (`7a29c16`) added the workflow's four actions and reopened the task (design D14). Later on 2026-12-23, the body of pull request #3 was updated again through the REST API. First the live body was read, and it equaled the last body sent, so no other edit was overwritten. The update and its read-back answered HTTP 200, and the body read back equals the body sent. Its approval paragraph lists the four actions, `actions/checkout`, `actions/setup-node`, `actions/upload-artifact` and `actions/download-artifact`, beside gitleaks, actionlint and the split of the browser suite.
+  - On 2026-12-24 the owner approved six dependencies, in the chat ("Si, apruebo las dependencias y los 23 avisos"). The question named each one with its version: actions/checkout 7.0.1, actions/setup-node 7.2.0, actions/upload-artifact 7.0.2, actions/download-artifact 8.0.2, gitleaks 8.30.1 and actionlint 1.7.12. The split of the browser suite still waits.
 - **0.3** `openspec/release-scope.json` parses as JSON and holds `{ "change": "ci-pipeline", "scope": "in" }`.
 - **0.4** On 2026-12-23, the body of pull request #3 was updated through the REST API and read back: HTTP 200 both times, and the body read back equals the body sent. It holds the seven questions of the task, in its order. Their answers are task 18.1.
   - The plan update to standard 1.3.1 (`7a29c16`) added two settings to question 4 and reopened the task (design D14). The second update of the body that day, recorded under 0.2, asks for both: "Require branches to be up to date before merging" and "Do not allow bypassing the above settings" (`enforce_admins`), so question 4 now asks for six settings. The seven questions keep their order, and the body's permalinks point at `7a29c16`.
+  - The same answer of 2026-12-24 accepts the 23 entries of the audit baseline until 2027-03-24 (question 6), and `audit-baseline.json` records it in each one. The other six questions wait.
 
 ## 1. Design review before code
 
@@ -1146,9 +1148,9 @@ A runner obeys a command such as `##[set-output name=landing]true` at any place 
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.
 
-### 11.1 and 11.3: the six dependencies that wait for the owner's approval
+### 11.1 and 11.3: the six dependencies
 
-Read on 2026-12-24 through GitHub's API. Nothing was downloaded, and nothing of the workflow is in the repository: the two tasks start when the owner approves the six (constitution 5.8; task 0.2).
+Read on 2026-12-24 through GitHub's API, before the owner approved the six that day (constitution 5.8; task 0.2). Nothing was downloaded to the development machine.
 
 | Dependency | Version | Published | Commit of the tag | SHA-256 of its licence file |
 |---|---|---|---|---|
@@ -1295,7 +1297,7 @@ The task stays open. The first two audits are done and their findings are closed
   - `npm test` and `npm run test:coverage` pass 1,221 of 1,221.
   - The trace check covers 3 of 3 requirements and 14 of 14 scenarios. It and the coverage check still fail for one reason, the floors files.
 - **Open:** the other corrections are decided, and they come next.
-- **Editor diagnostics:** one of SonarQube for IDE arrived on 2026-12-24, after an edit of `test/support/provider-double.cjs`. Nobody used it or quoted it. The agent stopped editing, and went on when the owner renewed the confirmation, on 2026-12-25. No diagnostic arrived during the edits of `19232a1`. After them, the list of processes showed the extension still at work in the window of the session, which had not been reloaded since before the first confirmation. So no code file is edited there until it is. The development guide records it.
+- **Editor diagnostics:** one of SonarQube for IDE arrived on 2026-12-24, after an edit of `test/support/provider-double.cjs`. Nobody used it or quoted it. The agent stopped editing, and went on when the owner renewed the confirmation, on 2026-12-25. No diagnostic arrived during the edits of `19232a1`. After them, the list of processes showed the extension still at work in the window of the session, which had not been reloaded since before the first confirmation. It started again with VS Code later that day. So no code file is edited there while it runs. The development guide records it.
 
 ## 17. Documentation
 
