@@ -37,3 +37,8 @@ When a call to Airtable or EmailJS fails, the server SHALL answer its client wit
 
 - **WHEN** a client sends a valid request to each API route, and the test double answers with status 399, the highest one under 400, and gives no other address
 - **THEN** the client receives status 500 and a JSON body that holds only an `error`
+
+#### Scenario: Airtable answers with no JSON object
+
+- **WHEN** a client reads a table, and another one saves a record, and the test double answers each with status 200 and a body that is a page of HTML, that is empty, that is JSON without its end, or that is the JSON value `null`
+- **THEN** each client receives status 500 and a JSON body that holds only an `error`

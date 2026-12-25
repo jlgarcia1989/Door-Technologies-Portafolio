@@ -25,6 +25,20 @@ function failureStatus(error) {
     return status >= 400 ? status : 500;
 }
 
+/**
+ * Takes the data of an answer of Airtable. axios gives the text of a body that is no JSON, so without
+ * this check an answer that nobody can read would reach the client with its status 200.
+ * @param {{ data: unknown }} response what axios returned
+ * @returns {object} the JSON object of the answer
+ * @throws {Error} when the answer holds none
+ */
+function airtableData({ data }) {
+    if (typeof data !== 'object' || data === null) {
+        throw new Error('The answer holds no JSON object');
+    }
+    return data;
+}
+
 // API Proxy for Airtable (Protects the API Key)
 app.get('/api/airtable/:tableId', async (req, res) => {
     try {
@@ -42,7 +56,7 @@ app.get('/api/airtable/:tableId', async (req, res) => {
             }
         });
 
-        res.json(response.data);
+        res.json(airtableData(response));
     } catch (error) {
         console.error("Airtable Proxy Error:", error.response?.data || error.message);
         res.status(failureStatus(error)).json({ error: "Failed to fetch data from Airtable" });
@@ -67,7 +81,7 @@ app.post('/api/airtable/:tableId', async (req, res) => {
             }
         });
 
-        res.json(response.data);
+        res.json(airtableData(response));
     } catch (error) {
         console.error("Airtable Proxy POST Error:", error.response?.data || error.message);
         res.status(failureStatus(error)).json({ error: "Failed to post data to Airtable" });

@@ -68,9 +68,10 @@
     - They characterize behavior that already holds, so their red runs come from single mutations of `server.js` too, among them a wrong Airtable host, a missing `Authorization` header and a missing `accessToken`. Each mutation must make its own scenario fail.
   - The mutations run on temporary copies of the repository's files, which `reports/http-mutation-check.cjs` makes and removes. So no run changes the working copy.
   - The backend standards' row "`harden-contact-email` owns the requirement" changes to say that this change adds it. C3 and C4 modify the requirements when they change the routes.
-- **The upgrades of D7 bring a second capability,** `provider-failures`, with one requirement, **A failed provider call is answered as an error**, and six scenarios.
+- **The upgrades of D7 bring a second capability,** `provider-failures`, with one requirement, **A failed provider call is answered as an error**, and seven scenarios.
   - Four of their tests are red on the upgraded packages before `server.js` is corrected: those of the three broken answers, and that of an answer that is neither a success nor an error.
-  - The other two scenarios, a provider's own error status and a provider that gives no answer, hold there too, so their red runs are mutations of the correction.
+  - Two others, a provider's own error status and a provider that gives no answer, hold there too, so their red runs are mutations of the correction.
+  - The seventh, an answer of Airtable that holds no JSON object, comes from the specialist audit (task 14.2). The requirement asked for it already, and its test is red before the second correction (D7).
 - **Why now, although `cleanup-unused-files` declared no spec** (its design D1 left the requirement to C4):
   - Constitution 3.3: an untagged test is tagged in the same change, and the trace check fails on a tag that names no requirement. So the requirements must exist when their tests do.
   - The upgrades of D7 move axios across seven minor versions, on the path that every Airtable read and every e-mail takes. A suite that never runs axios cannot prove them (constitution 5.8).
@@ -257,7 +258,7 @@
   - It takes a tagged test inside a template literal, or inside a block comment that opens after code, for a test.
   - It sees a skipped test only where its line says `skip` or `todo`, and a test without a function only when its call stands on one line.
 - **Reports:** `artifacts/trace/<date>.md` and `.json` (ignored, D13) and the job summary.
-- **Floors:** the first run measures three requirements and twelve scenarios, so both floors start at 100 %.
+- **Floors:** the first run measures three requirements and thirteen scenarios, so both floors start at 100 %.
 - **Tooling tests:** the tests of the harness and of the scripts prove the gates, not product behavior. They carry no tag and do not count toward traceability. Constitution 3.3 binds scenarios to tests, and the standard's QA rules, section 7.9, ask the tools to have tests of their own.
 - **Not now:**
   - Release mode, which needs test results for the build under release, comes with the release gate.
@@ -349,6 +350,8 @@
   - When a provider answered 200 and its body broke, the routes answered 500. With the fixed axios they answered 200 with an error text (Context). The contact form, the e-mail service and the CV page look at the status, so a visitor would have read that a message was sent when its call had failed.
   - `server.js` gets one function, `failureStatus`, which its three routes use. It passes the provider's status on when that is 400 or higher, and gives 500 in any other case. The requirement is in `provider-failures` (D2).
   - The rule has two other effects. A status under 400 that axios reports as a failure, such as a redirect without an address, becomes 500: the server used to pass it on. And an error status whose body broke reaches the client, where it was 500. For the site's pages both were failures, and still are.
+  - The specialist audit (task 14.2) found that an answer can also arrive whole and hold nothing to read. axios gives the text of a body that is no JSON, so a page of HTML, an empty body, or JSON that ends too early on a connection without a length, reached the client as a success when its status was 200. A second function, `airtableData`, takes only a JSON object, and both routes of Airtable use it. The fault is older than the upgrades, and the requirement covers it.
+  - The route of EmailJS stays as it is: its answer is a text, which the site's pages never read.
   - `secure-airtable-proxy` and `harden-contact-email` answer a provider's failure with 502 (backend standards, sections 3 and 4), and modify the requirement then.
 - **The lockfile check,** `lockfile-check.mjs`, compares `package-lock.json` with the one of the base (D14). `--packages` names the upgraded packages. It compares versions, not folders: npm keeps copies of a version in several folders, and an upgrade moves them. The rules:
   - Only the named packages change, with what their new versions require. A version that the base does not have passes in three cases only:

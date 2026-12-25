@@ -37,7 +37,8 @@ This change gives the project what every later change needs:
 - **One correction of `server.js`, which the upgrades need** (design D7):
   - A provider can answer 200 and fail in the middle of the body. The fixed `axios` keeps that 200 in its error, and the routes copied it to the client. The contact form would have read a failure as a success.
   - A failed provider call now passes the provider's status on only when it is 400 or higher, and answers 500 in any other case.
-  - A second capability, `provider-failures`, holds the requirement and its six HTTP scenarios.
+  - An answer of Airtable that holds no JSON object, such as a page of HTML, counts as a failed call too, whatever its status is.
+  - A second capability, `provider-failures`, holds the requirement and its seven HTTP scenarios.
 - **Live tools under `scripts/`**, each with its tests: the gates above, the lockfile check and the link check of `cleanup-unused-files`, which moves here, under `scripts/quality/`; the job selection, and the base commit that it shares with the diff gates, under `scripts/ci/` (design D9, D13 and D14).
 - **CI workflow** (`.github/workflows/ci.yml`), from the standard's skeleton (design D6):
   - a `changes` job, which selects jobs by path and skips the suites on a verified push;
@@ -126,7 +127,7 @@ None. `openspec/specs/` is empty.
 | 2.5 Spec first | This plan comes before code. The owner's go-ahead on the Phase 2 queue names this change (task 0.2) |
 | 2.7 Findings | Each gap this change finds and does not fix is a known-gap row with its owner |
 | 3.2 TDD | Every script and the harness are written test-first. The product tests fail before they pass here: on `2d15d41`, against single mutations of the server, or on the upgraded packages without the correction |
-| 3.3 BDD and trace | The twelve scenarios are bound to the HTTP tests by `// spec:` tags. The trace check fails on stale or detached tags |
+| 3.3 BDD and trace | The thirteen scenarios are bound to the HTTP tests by `// spec:` tags. The trace check fails on stale or detached tags |
 | 3.4 Full suites | `npm test` runs every suite, locally and in CI |
 | 3.5 Static analysis | No linter yet (C7), no static security analyzer yet (`static-security-analysis`, whose part the `application-security` audit holds), and no analyzer licence check yet (`analyzer-licence-check`): its step warns. Until they land, the specialist audit checks by hand what they would check (task 14.1). actionlint lints the workflow, and every script passes `node --check`. Sonar's downloadable analyzers never run, SonarQube for IDE included. The editor's problems panel is part of the gate: an agent reads it only in a folder where the development guide records, with its date, that SonarQube for IDE is off, and where the owner keeps it on, only the owner checks the panel. The tasks that edit code wait for such a folder or for a session not connected to the editor (design D14) |
 | 3.6 Coverage | A recorded scope; floors from the first CI run, rounded down; diff coverage of 90 % lines and 80 % branches on every pull request and manual dispatch; unmeasured changed code fails; exclusions only through the registries |

@@ -76,3 +76,12 @@ test('a status under 400 that is no success never reaches the client', LIMITS, a
   site.double.answer('emailjs', { status: 399, body: 'Neither a success nor an error' });
   await expectErrors(site, 500, REQUESTS);
 });
+
+// spec: provider-failures/a-failed-provider-call-is-answered-as-an-error/airtable-answers-with-no-json-object
+test('an answer of Airtable that nobody can read never reaches the client as a success', LIMITS, async (t) => {
+  const site = await startSite(t, { apiPaths: [PROFILE, SUBMISSIONS] });
+  for (const body of ['<!DOCTYPE html><title>Airtable</title>', '', JSON.stringify(RECORDS).slice(0, -1), 'null']) {
+    site.double.answer('airtable', { status: 200, body });
+    await expectErrors(site, 500, [READ_TABLE, SAVE_RECORD]);
+  }
+});

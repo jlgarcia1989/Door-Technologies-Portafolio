@@ -68,7 +68,7 @@ paths:
             on the server."), or the request to Airtable failed ("Failed to
             fetch data from Airtable") without a response, with status 500,
             or with a status under 400, for example because the answer broke
-            before its end.
+            before its end or held no JSON object.
           content:
             application/json:
               schema:
@@ -115,7 +115,7 @@ paths:
             `AIRTABLE_API_KEY` is not set, or the request to Airtable failed
             ("Failed to post data to Airtable") without a response, with
             status 500, or with a status under 400, for example because the
-            answer broke before its end.
+            answer broke before its end or held no JSON object.
           content:
             application/json:
               schema:
