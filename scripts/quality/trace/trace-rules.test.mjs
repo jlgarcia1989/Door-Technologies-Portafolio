@@ -133,7 +133,7 @@ test('only .test.js, .test.cjs and .test.mjs files are read for tags', () => {
   const report = check({
     [FILES.tests]: null,
     'test/card.test.js': taggedTests('shop/checkout/paying-by-card'),
-    'scripts/twice.test.mjs': taggedTests('shop/checkout/paying-twice'),
+    'apps/shop/test/scripts/twice.test.mjs': taggedTests('shop/checkout/paying-twice'),
     'test/refunds.test.cjs': taggedTests('shop/refunds/refunding-an-order'),
     'test/support/helper.cjs': taggedTests('shop/gone'),
     'docs/test.md': taggedTests('shop/gone'),
@@ -248,6 +248,33 @@ test('a malformed, a detached and a stale tag each fail, and cover nothing', () 
   assert.equal(report.totals?.scenarios.covered, 0);
 });
 
+test('a tag in a test of the tools fails, and covers nothing', () => {
+  const report = check({
+    [FILES.floors]: traceFloors(0, 0),
+    [FILES.tests]: null,
+    'scripts/quality/shop.test.mjs': taggedTests('shop/checkout/paying-by-card'),
+    'test/support/double.test.cjs': taggedTests('shop/refunds', 'shop/gone'),
+  });
+  const reason = 'the tests of scripts/ and test/support/ prove the tools, not the product';
+  assert.deepEqual(report.failures, [
+    `misplaced tag at scripts/quality/shop.test.mjs:4: ${reason}`,
+    `misplaced tag at test/support/double.test.cjs:4: ${reason}`,
+    `misplaced tag at test/support/double.test.cjs:7: ${reason}`,
+  ]);
+  assert.equal(report.totals?.requirements.covered, 0);
+  assert.equal(report.totals?.scenarios.covered, 0);
+});
+
+test('a file with a tag and a test that proves nothing fails', () => {
+  const skipped = "test.skip('later', () => {});";
+  const report = check({
+    [FILES.tests]: `${taggedTests('shop/checkout/paying-by-card', 'shop/checkout/paying-twice', 'shop/refunds/refunding-an-order')}${skipped}\n`,
+    'test/untagged.test.cjs': text(skipped),
+    'test/support/double.test.cjs': text(skipped),
+  });
+  assert.deepEqual(report.failures, [`${FILES.tests}:13: a test that is skipped, to do or without a function proves nothing, and this file has a tag`]);
+});
+
 test('an invalid release scope fails and stops the run', () => {
   const report = check({
     ...change('wish-lists'),
@@ -344,14 +371,28 @@ test('a delta that OpenSpec would refuse fails in scope and out of it, and the r
   assert.deepEqual(report.outOfScope.map(({ requirements }) => requirements.map(({ key }) => key)), [['shop/checkout'], []]);
 });
 
-test('every part of a key is a slug, and a scenario with nothing under it is no scenario', () => {
+test('every part of a key is a slug', () => {
   const report = check({
     [FILES.spec]: null,
-    'openspec/specs/Gift_Cards/spec.md': mainSpec([...requirement('Buying & redeeming', 'The shop SHALL sell gift cards.', '¡Buying one!'), '#### Scenario: To be written']),
+    'openspec/specs/Gift_Cards/spec.md': mainSpec(requirement('Buying & redeeming', 'The shop SHALL sell gift cards.', '¡Buying one!')),
     [FILES.tests]: taggedTests('gift-cards/buying-redeeming/buying-one'),
   });
   assert.deepEqual(report.failures, []);
   assert.deepEqual(Object.keys(coverageOf(report)), ['gift-cards/buying-redeeming', 'gift-cards/buying-redeeming/buying-one']);
+});
+
+test('a scenario with nothing under it fails, in scope and out of it, and is no scenario', () => {
+  const draft = requirement('Gift cards', 'The shop SHALL sell gift cards.');
+  const report = check({
+    [FILES.spec]: mainSpec([...CHECKOUT, '#### Scenario: To be written', '', '### Notes', 'Some.', ''], REFUNDS),
+    ...change('gifts', { shop: text('## ADDED Requirements', ...draft, '#### Scenario: Buying one') }),
+    [FILES.scope]: releaseScope([{ change: 'gifts', scope: 'out', reason: 'Later.' }]),
+  });
+  assert.deepEqual(report.failures, [
+    'capability shop: the scenario "Buying one" of shop/gift-cards has nothing under it',
+    'capability shop: the scenario "To be written" of shop/checkout has nothing under it',
+  ]);
+  assert.deepEqual(report.totals?.scenarios.total, 3);
 });
 
 test('a title without a key of its own fails, and so does a nested capability folder', () => {

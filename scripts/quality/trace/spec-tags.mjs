@@ -1,6 +1,7 @@
 // Finds the `// spec: <key>` tags of a test file. A tag belongs to the test, it, describe or suite
 // call on the next line, and tags may stack above one call. Above all code, it belongs to the whole
-// file. The tags of tests that a block comment turns off are no tags.
+// file, which then has a test. The tags of tests that a block comment turns off are no tags. It also
+// finds the tests that prove nothing, because a run skips them or they have no function to run.
 
 import { isTraceKey } from './trace-keys.mjs';
 
@@ -8,6 +9,13 @@ const TEST_FILE = /\.test\.[cm]?js$/;
 const TAG_LIKE = /^\s*\/\/\s*spec\s*:/i;
 const TAG = /^\s*\/\/ spec: (\S+)\s*$/;
 const TEST_CALL = /^\s*(?:await\s+)?(?:test|it|describe|suite)(?:\.(?:only|skip|todo))?\s*\(/;
+/** `test.skip` and `t.todo()`, the options `skip: true` and `{ todo }`, and the like. */
+const SKIP =
+  /\.\s*(?:skip|todo)\b|(?<![\w$.'"-])(['"]?)(?:skip|todo)\1\s*:|(?:^|[{,])\s*(?:skip|todo)\s*(?:$|[,}])/;
+/** A call that ends after the name of the test, or after its options. Node.js passes such a test. */
+const WITHOUT_FUNCTION =
+  /^\s*(?:await\s+)?(?:test|it|describe|suite)(?:\.only)?\s*\(\s*(['"`])(?:\\.|(?!\1)[^\\])*\1\s*(?:,\s*\{[^{}]*\}\s*)?\)/;
+const LINE_COMMENT = /^\s*\/\//;
 const HEADER_LINE = /^\s*(?:\/\/.*|(['"])use strict\1;?\s*)?$/;
 
 /**
@@ -15,7 +23,7 @@ const HEADER_LINE = /^\s*(?:\/\/.*|(['"])use strict\1;?\s*)?$/;
  * @property {number} line counted from 1
  * @property {string} written the line as written, without the spaces around it
  * @property {string | null} key null when the tag is malformed
- * @property {boolean} attached whether it belongs to a test, or to the file
+ * @property {boolean} attached whether it belongs to a test, or to a file with tests
  */
 
 /**
@@ -50,11 +58,14 @@ export function withoutBlockComments(lines) {
 
 /**
  * @param {string[]} lines without block comments
- * @returns {number} how many lines come before the first line of code
+ * @returns {number} how many lines come before the first line of code; none in a file without a test, to which no
+ *   tag can belong
  */
 function headerLength(lines) {
-  const firstCode = lines.findIndex((line, index) => !HEADER_LINE.test(line) && !(index === 0 && line.startsWith('#!')));
-  return firstCode === -1 ? lines.length : firstCode;
+  if (!lines.some((line) => TEST_CALL.test(line))) {
+    return 0;
+  }
+  return lines.findIndex((line, index) => !HEADER_LINE.test(line) && !(index === 0 && line.startsWith('#!')));
 }
 
 /**
@@ -80,4 +91,15 @@ export function findTags(text) {
       attached: index < header || TEST_CALL.test(lines[next] ?? ''),
     }];
   });
+}
+
+/**
+ * @param {string} text a JavaScript test file, with line feeds only
+ * @returns {number[]} the lines with a test that a run can leave out (skip), that may fail (todo), or that has
+ *   no function
+ */
+export function findIdleTests(text) {
+  /** @param {string} line */
+  const isIdle = (line) => !LINE_COMMENT.test(line) && (SKIP.test(line) || WITHOUT_FUNCTION.test(line));
+  return withoutBlockComments(text.split('\n')).flatMap((line, index) => (isIdle(line) ? [index + 1] : []));
 }

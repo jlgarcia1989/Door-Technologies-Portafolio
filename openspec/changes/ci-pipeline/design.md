@@ -235,18 +235,23 @@
   - The reading and the merge follow OpenSpec 2.0.0. What its archive would refuse to merge fails this check, because `openspec validate --strict` reports it only as information. The other form problems of a delta stay the job of `openspec validate`.
   - The delta of an out-of-scope change is read and not merged. Its keys are defined, so a tag that names one is not stale.
 - **Keys:** built from the titles with the slug rule.
-- **Tags:** `// spec: <key>` on the line before a `node:test` `test`, `it`, `describe` or `suite` call, or at the top of a test file.
+- **Tags:** `// spec: <key>` on the line before a `node:test` `test`, `it`, `describe` or `suite` call, or at the top of a test file that has one.
 - **Coverage:**
   - A scenario is covered when a test carries its key, or when a valid manual mark names it.
   - A requirement is covered when a test carries its key, or when all of its scenarios are covered.
 - **Failures:**
-  - malformed, detached and stale tags;
+  - malformed, detached and stale tags, and a tag in a test of the tools (`scripts/` and `test/support/`);
+  - in a file with a tag, a test that proves nothing: one that a run skips, one that may fail (`todo`), or one without a function, which Node.js passes. A tag says that a test proves its scenario, and such a test would keep the scenario covered;
   - an invalid `release-scope.json`, including an active change left unclassified. The check then measures no coverage, because the scope decides what counts;
   - an invalid `manual-uat.json`. No mark is needed while the checklist index does not exist, but a mark needs it;
-  - a spec that cannot be traced: a delta that cannot be read or merged, a title without a letter or a digit, two titles with the same key, or a capability in a nested folder;
+  - a spec that cannot be traced: a delta that cannot be read or merged, a title without a letter or a digit, two titles with the same key, a scenario with nothing under it, which OpenSpec leaves out in silence, or a capability in a nested folder;
   - requirement text over 500 characters, in the main specs and in every active change, those out of scope included;
   - percentages below `scripts/quality/trace/trace-floors.json`.
 - **Percentages:** cut to two decimals and never rounded up, so 100 % means every one. With nothing in scope, the coverage is 100 %.
+- **Limits:** the check reads lines, and it does not parse JavaScript or run a test.
+  - It does not see that a test checks something. The review of the tests does.
+  - It takes a tagged test inside a template literal, or inside a block comment that opens after code, for a test.
+  - It sees a skipped test only where its line says `skip` or `todo`, and a test without a function only when its call stands on one line.
 - **Reports:** `artifacts/trace/<date>.md` and `.json` (ignored, D13) and the job summary.
 - **Floors:** the first run measures three requirements and twelve scenarios, so both floors start at 100 %.
 - **Tooling tests:** the tests of the harness and of the scripts prove the gates, not product behavior. They carry no tag and do not count toward traceability. Constitution 3.3 binds scenarios to tests, and the standard's QA rules, section 7.9, ask the tools to have tests of their own.

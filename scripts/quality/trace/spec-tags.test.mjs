@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findTags, isTestFile } from './spec-tags.mjs';
+import { findIdleTests, findTags, isTestFile } from './spec-tags.mjs';
 
 /**
  * @param {...string} lines
@@ -95,13 +95,88 @@ test('a tag above all code belongs to the file', () => {
     '// spec: shop/checkout',
     "const test = require('node:test');",
     '// spec: shop/checkout/paying-twice',
+    '',
+    "test('a', () => {});",
   ), [
     [5, 'shop/refunds', true],
     [7, 'shop/checkout', true],
     [9, 'shop/checkout/paying-twice', false],
   ]);
-  assert.deepEqual(tagsOf('// spec: shop/refunds'), [[1, 'shop/refunds', true]]);
-  assert.deepEqual(tagsOf('', '#!/usr/bin/env node', '// spec: shop/refunds'), [[3, 'shop/refunds', false]], 'only the first line is a shebang');
+  assert.deepEqual(tagsOf('// spec: shop/refunds', "test('a', () => {});"), [[1, 'shop/refunds', true]]);
+  assert.deepEqual(
+    tagsOf('', '#!/usr/bin/env node', '// spec: shop/refunds', '', "test('a', () => {});"),
+    [[3, 'shop/refunds', false]],
+    'only the first line is a shebang',
+  );
+});
+
+test('a tag above all code is detached when the file has no test', () => {
+  const files = [
+    [],
+    ["const test = require('node:test');", 'const testing = test;'],
+    ["// test('a', () => {});"],
+    ['/*', "test('a', () => {});", '*/'],
+  ];
+  for (const rest of files) {
+    assert.deepEqual(tagsOf('// spec: shop/refunds', '', ...rest), [[1, 'shop/refunds', false]], rest.join(' '));
+  }
+});
+
+test('it finds each line that can leave a test out of a run, or let it fail', () => {
+  const lines = [
+    "test.skip('a', () => {});",
+    "  it.todo('a');",
+    "describe . skip ('a', () => {});",
+    "const run = isLinux ? test : test.skip;",
+    "  t.skip('not today');",
+    '  context.todo();',
+    "test('a', { skip: true }, () => {});",
+    "test('a', { timeout: 1, skip: isSlow }, () => {});",
+    "test('a', { 'skip': true }, () => {});",
+    'test("a", { "todo": "later" }, () => {});',
+    '  todo : true,',
+    "test('a', { skip }, () => {});",
+    "test('a', { timeout, todo, plan }, () => {});",
+    '  skip,',
+  ];
+  assert.deepEqual(findIdleTests(text(...lines)), lines.map((_, index) => index + 1));
+});
+
+test('it finds each test without a function, which passes and runs nothing', () => {
+  const lines = [
+    "test('a');",
+    '  await it.only("it is \\"a\\"");',
+    'describe ( `a ${b}` )',
+    "suite('a (b)');",
+    "test('a', { timeout: 1 });",
+  ];
+  assert.deepEqual(findIdleTests(text(...lines)), lines.map((_, index) => index + 1));
+});
+
+test('no other line has such a test', () => {
+  assert.deepEqual(findIdleTests(text(
+    "test('a', () => {});",
+    "test('a', () => say('b'));",
+    "test('a', { timeout: 1 }, run);",
+    "test('a', LIMITS, run);",
+    'test("a", run);',
+    'test(run);',
+    'test(',
+    "  'a',",
+    "testing('a');",
+    "const name = suite('a');",
+    "test('the skip link moves the focus to the content', () => {});",
+    "test('a list of todo notes', () => {});",
+    'const skipped = todos.length;',
+    'skipLink.focus();',
+    'page.skipLink();',
+    'const options = { skipLink: 1, noskip: 2, todos };',
+    "// test.skip('a', () => {});",
+    '  // skip: it is slow',
+    '/*',
+    "test.skip('a', () => {});",
+    '*/',
+  )), []);
 });
 
 test('a tag inside a block comment is no tag, and a block comment may come before the code', () => {

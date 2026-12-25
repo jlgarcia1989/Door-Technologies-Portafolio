@@ -5,7 +5,7 @@
 
 import { percentOf } from './floors.mjs';
 import { DeltaError, applyDelta, parseDelta, parseSpec, statedBy } from './openspec-specs.mjs';
-import { findTags, isTestFile } from './spec-tags.mjs';
+import { findIdleTests, findTags, isTestFile } from './spec-tags.mjs';
 import { slugify } from './trace-keys.mjs';
 import { readFloors, readManualMarks, readReleaseScope } from './trace-registries.mjs';
 
@@ -16,6 +16,8 @@ const MARKS_FILE = 'openspec/manual-uat.json';
 const FLOORS_FILE = 'scripts/quality/trace/trace-floors.json';
 const SPEC_NAME = '/spec.md';
 const REQUIREMENT_TEXT_LIMIT = 500;
+/** The tests of the tools: the gates, the scripts of CI and the harness. */
+const TOOLING = /^(?:scripts|test\/support)\//;
 
 /** @typedef {import('./openspec-specs.mjs').Requirement} Requirement */
 /** @typedef {import('./trace-registries.mjs').ManualMark} ManualMark */
@@ -96,7 +98,8 @@ function forEachDelta(repository, change, problems, step) {
 
 /**
  * Gives every requirement and scenario of a capability its key. What cannot have a key of its own is a
- * problem, and is left out. A requirement whose text is too long is a problem too.
+ * problem, and is left out, and so is a scenario with nothing under it, which OpenSpec does not count. A
+ * requirement whose text is too long is a problem too.
  * @param {string} capability
  * @param {Requirement[]} requirements
  * @param {{ taken: Set<string>, problems: string[] }} context the keys already given, and the problems
@@ -131,6 +134,8 @@ function withKeys(capability, requirements, { taken, problems }) {
     if (text.length > REQUIREMENT_TEXT_LIMIT) {
       problems.push(`requirement ${key}: its text is ${text.length} characters, over the limit of ${REQUIREMENT_TEXT_LIMIT}`);
     }
+    problems.push(...scenarios.filter(({ empty }) => empty)
+      .map(({ title }) => `capability ${capability}: the scenario "${title}" of ${key} has nothing under it`));
     const keyed = scenarios
       .filter(({ empty }) => !empty)
       .map(({ title }) => ({ key: keyFor('scenario', key, title), title }))
@@ -180,6 +185,9 @@ function readSpecs(repository, changes) {
  * @returns {string | null}
  */
 function tagProblem({ key, written, attached }, at, knownKeys) {
+  if (TOOLING.test(at)) {
+    return `misplaced tag at ${at}: the tests of scripts/ and test/support/ prove the tools, not the product`;
+  }
   if (key === null) {
     return `malformed tag at ${at}: "${written}"`;
   }
@@ -200,7 +208,13 @@ function readTags(repository, knownKeys) {
   /** @type {string[]} */
   const problems = [];
   for (const file of repository.files.filter(isTestFile)) {
-    for (const tag of findTags(/** @type {string} */ (repository.read(file)))) {
+    const text = /** @type {string} */ (repository.read(file));
+    const found = findTags(text);
+    if (found.length > 0) {
+      problems.push(...findIdleTests(text)
+        .map((line) => `${file}:${line}: a test that is skipped, to do or without a function proves nothing, and this file has a tag`));
+    }
+    for (const tag of found) {
       const at = `${file}:${tag.line}`;
       const problem = tagProblem(tag, at, knownKeys);
       if (problem === null) {
