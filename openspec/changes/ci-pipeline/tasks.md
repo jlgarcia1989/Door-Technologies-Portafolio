@@ -247,7 +247,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 ## 12. Existing tests (Step N)
 
-- [ ] 12.1 No test existed before this change. Verify: `git ls-files` on `353496d` holds no test file; the verification report records that there was nothing to update.
+- [x] 12.1 No test existed before this change. Verify: `git ls-files` on `353496d` holds no test file; the verification report records that there was nothing to update.
 
 ## 13. Full suites (Step N+1)
 
@@ -280,19 +280,25 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - commands: `npm test`, `npm run test:coverage`, the gates;
   - the stack profile's statuses;
   - the registries, at the paths of design D13, in place of the lines that say none exists yet and that floors start at 0 (design D4 and D5 set them);
-  - the section "Local endpoint check" replaced by the HTTP suite and its harness (design D9);
   - "Project structure": 25 exceptions, with `test` and `coverage-exclusions.json` among those that go with `move-site-to-apps-landing`, and the gap table without the rows this change closes: `.github/`, the three registries, the app's `coverage-exclusions.json`, and `.nvmrc` with task 18.2;
   - the stack profile's row of the analyzer licence check, and the section "Sonar's analyzers", say that CI's step `licences` warns until `analyzer-licence-check` lands (design D14);
   - the owner's part of "The guarded merge": before a pull request merges, its head holds `main`'s tip, and the latest `ci-required` of a run that a `pull_request` event started on that head is green, until the strict required check enforces it, or for good if the owner answers "no" to it (design D14, Migration Plan);
   - the list of the branches that read an older tag of the standard no longer names `feat/ci-pipeline`, which took 1.3.1 (design D14);
   - open questions: Render's Node.js version, the local tools, the repository settings.
   - Verify: no row says "Planned: `ci-pipeline`" for a gate this change installs; each moved row names its new owner; the gap table names `ci-pipeline` only in the `.nvmrc` row, until task 18.2 deletes it.
-- [ ] 17.2 Step N+2 of `docs/standards/openspec-tasks-mandatory-steps.md` points to the HTTP suite, and section 7 of the backend standards names the harness and its request helper, in place of `fetch` (design D3). Verify: no document tells a later change to run the endpoint-check driver, or to call the server with `fetch`.
+- [x] 17.2 Every document that names the local endpoint check names the HTTP suite and its harness instead (design D9):
+  - the development guide: the section "Local endpoint check" becomes "The HTTP suite and its harness", and the limits of the deny rules and the row of `show-spec-working` follow it;
+  - `docs/standards/openspec-tasks-mandatory-steps.md`: Step N+2 points to the HTTP suite, with a test for every branch of a changed endpoint;
+  - the backend standards: section 7 names the harness and its request helper, in place of `fetch` (design D3), and the known-gap row on the regression test is closed;
+  - the base standards, section 9, and the `backend-developer` agent, which told a test to inject a client of its own: the double of the harness answers for both providers (constitution 2.3);
+  - `AGENTS.md`, section 8: only the harness starts the server. The pull request shows the owner this change of a rule file;
+  - the `qa-test-architect` agent, and the skill `show-spec-working`, whose live demo starts the server with the modules of the harness.
+  - Verify: no document tells a later change to run the endpoint-check driver, or to call the server with `fetch`; a demo started as the skill says answers a page, a table and a message, and ends cleanly.
 - [ ] 17.3 `docs/infra/README.md`: the CI section covers the workflow, its jobs and permissions, the absence of secrets, Dependabot and its monthly alert review, the repository settings, the required check with its strict mode and the setting that keeps an administrator from bypassing it (design D12, D14), and the step `licences`, which warns until `analyzer-licence-check` lands. Under strict mode, each of Dependabot's grouped pull requests goes out of date when the other merges, and needs an update and a new run; "Update branch" is safe there, because those branches start from `main`, and the guarded merge's restriction binds only a stacked child. The monthly review also audits the OpenSpec CLI's tree in a scratch folder (design D6), and once checks the first Dependabot run's log for `/.github/actions/*` (design D12). The section records production's Node.js version and its source (design D10). Verify: the section matches `ci.yml` and `dependabot.yml`.
 - [ ] 17.4 The documents that say no gate is installed: the quality-gates line of `openspec/config.yaml`, and the "Tests" line of the `software-architect` agent. The `qa-test-architect` and `devops-infrastructure` agents describe the workflow, the gates and the harness. The reports go to `artifacts/`, which `.gitignore` already ignores, with the root `/coverage/` (design D13). Verify: each document matches the code at the end of this change; `git check-ignore --no-index` matches each report path and none of the versioned paths of design D13.
 - [ ] 17.5 Known gaps:
   - the base standards' row "No tests, linter or CI" keeps only the linter, owned by C7;
-  - the backend standards' rows on the regression test and on the runtime advisories are closed;
+  - the backend standards' row on the runtime advisories is closed;
   - the backend standards' row on the development advisories points to the audit baseline;
   - the backend standards' rows on the static root and the hard-coded base id add `GET /server.js` and the future scenario of design D2;
   - the frontend standards gain a row for the browser code that nothing measures, owned by the browser suite.

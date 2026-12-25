@@ -403,6 +403,7 @@
 - **Choice:**
   - The development guide replaces its "Local endpoint check" section with a section on the HTTP suite and its harness.
   - Step N+2 of the mandatory steps points to that suite: each branch of a changed endpoint becomes a test.
+  - Every other document that names the mode follows, in the same task (17.2). In `AGENTS.md`, section 8, the harness becomes the only way in which an agent starts the server. The live demo of the skill `show-spec-working` starts it with the modules of the harness.
   - The link check of `cleanup-unused-files` moves to `scripts/quality/docs/`, with its tests, and runs in CI. Its upgrade comparison is replaced by D7's check.
   - The scripts in that change's `reports/` folder stay there as frozen evidence, and no later change runs them.
 - **Why:** constitution 2.3, one canonical implementation. Every check has tests of its own (the standard's registry rules), and a change's folder moves to the archive.

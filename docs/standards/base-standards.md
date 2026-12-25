@@ -62,7 +62,7 @@ The code is JavaScript with no type checker, so types are guarded by hand ([AGEN
 
 - **TDD** (C3.2): the failing test comes before the code. **BDD** (C3.3): behavior is specified as OpenSpec scenarios, and each automated test carries the key of the scenario it proves: `// spec: <capability>/<requirement>/<scenario>` before a `node:test` test, `@spec:<key>` on a Gherkin scenario.
 - **Tools:** `node:test` with `node:assert/strict` for modules and HTTP-level tests; Playwright with playwright-bdd and page objects for behavior in a real browser; `@axe-core/playwright` for accessibility.
-- **No real services:** tests replace Airtable and EmailJS at the HTTP boundary, through an injected client or request interception, and never read `.env`.
+- **No real services:** tests replace Airtable and EmailJS at the HTTP boundary and never read `.env`. The test double of the harness answers for both ([development guide](development-guide.md#the-http-suite-and-its-harness)); in the browser suite, request interception can answer for the server too.
 - **Deterministic** (C3.7): no dependence on the clock, the network or the order of tests.
 - Test names are English sentences that state the behavior.
 - Every `tasks.md` follows the [mandatory steps](openspec-tasks-mandatory-steps.md).

@@ -60,6 +60,7 @@ This change gives the project what every later change needs:
 - **Documentation:**
   - the development guide: tools, commands, stack profile, registries, the project structure and its gap table, the HTTP suite in place of the local endpoint check, the licence check's row and the section "Sonar's analyzers", the owner's part of the guarded merge, the list of the branches at an older tag of the standard, and the open questions;
   - the mandatory steps (Step N+2);
+  - the other documents that named the local endpoint check, or another way to replace the providers: `AGENTS.md` (section 8), the base and backend standards, the agents `qa-test-architect` and `backend-developer`, and the skill `show-spec-working`;
   - the infrastructure notes: the CI section, with the strict required check and the setting that keeps an administrator from bypassing it;
   - `openspec/config.yaml` and the agents that say no gate is installed;
   - `README.md`, without its preview image, which never existed, and three skill documents where GitHub showed code as text and text as code, with their record in the development guide. The link check found both (design D9);

@@ -76,25 +76,31 @@ The merge names two commits, both read through the REST API from the parent's pu
 
 Never run a plain `git merge origin/main` before step 4, and never let GitHub's buttons do it. Its base would be the commit the parent started from, so it conflicts wherever the child edited the parent's lines again. Worse, it brings back, with no conflict, any line or file that the parent added and the child removed. A rebase is never used: it needs a force push, which the settings deny in every form, and it changes the commit ids that each change's evidence records.
 
-## Local endpoint check
+## The HTTP suite and its harness
 
-The mandatory steps (Step N+2) allow an endpoint check on a local server only with Airtable and EmailJS replaced by test doubles, never with the real credentials of `.env`. Until `ci-pipeline` ports this check to an automated HTTP test and retires the mode, the check runs as described here. `cleanup-unused-files` built it: its driver is `endpoint-check.cjs`, in that change's `reports/` folder (under `openspec/changes/archive/` once the change is archived). A later change never copies the driver: it writes its own plan file, modeled on that change's `endpoint-plan.json`, and gives the driver its own output folder.
+The HTTP tests (`test/*.test.cjs`) run the real `server.js` and send it requests. The harness in `test/support/` starts the server for them, and no agent starts it in any other way ([AGENTS.md](../../AGENTS.md), section 8). The suite is also the endpoint check of the mandatory steps (Step N+2). Design D3 of the change `ci-pipeline` holds each rule with its reason.
 
-- **Preconditions, which the driver checks before it starts anything:**
-  - `server.js` loads dotenv with no path, so dotenv looks for `.env` in the working directory only.
-  - The server's only outbound client is axios, which honors the proxy variables. The driver stops if `server.js` loads a network module, uses Node's own `fetch`, `WebSocket` or `EventSource`, or sets the axios options `proxy` or `adapter`. Node's own clients ignore the proxy variables unless `NODE_USE_ENV_PROXY=1` is set, and with that flag Node refuses every axios request before it connects, so no environment lets the sink see both kinds; `env-proxy-probe.cjs`, next to the driver, shows it. A server that needs another client is checked by the automated tests of `ci-pipeline` instead.
-- **Packages:** `npm ci --omit=dev --ignore-scripts` installs the runtime packages and runs no install script.
-- **Process:** the driver starts `node server.js`, never `npm start`, with its working directory outside the repository, so dotenv finds no `.env`. npm runs a script from the package root, where dotenv would load the real `.env`.
-- **Environment:** built from scratch, never inherited, because dotenv never overrides a variable that is already set. It holds `SystemRoot`, `PATH`, `PORT`, `HTTPS_PROXY` and `HTTP_PROXY`, plus the plan's canary values. A plan may never set `AIRTABLE_API_KEY`, `EMAILJS_PRIVATE_KEY` or `NODE_USE_ENV_PROXY`, so the Airtable routes answer 500 before any outbound call.
-- **Sink:** both proxy variables point at a port that the driver holds. It closes every connection, and any connection while the server runs fails the run.
-- **Positive control:** before the server starts, a child process with the same environment sends one `https://` and one `http://` request to `positive-control.invalid` through the repository's axios. The sink must count exactly two connections, or the run stops.
-- **Requests:** only paths that call no provider. The driver refuses a plan that holds any other `/api/` path, in any letter case.
-- **Files:** a referenced file counts as present only if HEAD tracks it with exactly that letter case, because Render runs Linux. A served file's bytes on disk must equal its blob in HEAD, so the evidence records the committed bytes.
-- **Bodies, not only status codes:** the fallback answers every unknown path with `index.html` and 200, so a file passes only when its body equals the file on disk.
-- **What it proves:** no requested response reflects a canary, and nothing reached the sink. It says nothing about files it did not request.
-- **Evidence:** the commit, the hashes of the plan and the driver, and per request the method, path, status, length and SHA-256 of the body, with the control, sink and canary counts. Never environment values, machine paths or server logs.
+**Writing a test.** `test/provider-failures.test.cjs` is the shortest example.
 
-Run it as `node endpoint-check.cjs <repository> <work folder outside the repository> <plan.json> <baseline|after> <output folder>`. `controls.cjs`, in the same folder, proves that its guards fail on bad input.
+- `startSite(t, options)`, in `site-under-test.cjs`, starts the server on a free port, with a test double for Airtable and EmailJS. Both end with the test. `apiPaths` lists the `/api/` paths that the test may request, none by default. `configured` lists the provider variables that the server gets, all seven by default.
+- `site.send(path, options)` is the request helper, and the only way in which a test calls the server: never `fetch` or another client.
+- `site.double.answer('airtable', { status, body })` sets what a provider answers, and `cutShort: true` breaks that answer in the middle. `site.double.refuseProviderCalls()` drops the connection of each later call. `site.double.calls` holds what the server sent to the providers.
+- `api-requests.cjs` holds the routes, a valid request for each of them with synthetic data, and `expectStatus`, which sends requests and checks their status.
+
+**What the harness does in every test:**
+
+- **Before the server starts:** once for each test file, a positive control sends two requests through the repository's axios, and the double must record both. Then the harness reads `server.js` and the local modules that it loads. It stops when one of them could call a provider without the double (another network client, or an axios with its own proxy or adapter), or loads dotenv with options.
+- **No `.env` and no credential:** the server's working directory is a new temporary folder, where dotenv finds no `.env`. Its environment is built from scratch, and its provider variables hold values made up for the run.
+- **No provider:** the proxy variables send every call of the server to the double, which forwards nothing. The test fails when the double refused a request, such as one to another address.
+- **No leak:** the test fails when a response holds one of the values made up for the run.
+- **Only the local server:** the request helper refuses every other address, and an `/api/` path that the test did not declare. It follows no redirect.
+
+**Running it.** `npm test` runs every suite. For one file: `node --test --test-force-exit --require ./test/support/loads-guard.cjs <file>`. The first flag ends a test process that still has a server. The second keeps the test processes from loading dotenv, `server.js` or a CV script.
+
+- Each run writes the requests of each test file to `artifacts/http/<test file>.md`, which git ignores: the method, path and status, with the length and SHA-256 of the body, never the body. A verification report copies the list that it needs.
+- `HARNESS_REPO_ROOT` names another repository to test, such as a worktree of an older commit, to see a test fail there. The axios installed in it must be 1.16.1 or later, or the positive control stops the tests.
+
+**A live demo** (the skill `show-spec-working`) starts the server with the same modules, from a script outside the repository.
 
 ## Project structure
 
@@ -242,7 +248,7 @@ Each skill was vetted in isolation before the first commit (the standard's skill
 | `enrich-us` | Refine a user story before an OpenSpec proposal | Jira mode removed; the result stays in chat |
 | `explain` | Teach a concept | New description |
 | `meta-prompt` | Rewrite a prompt | New description; `$ARGUMENTS` placeholder |
-| `show-spec-working` | Live local demo of a change | `localhost` only, with Airtable and EmailJS replaced by test doubles; the server starts as in the local endpoint check, never with `npm start` (change `adopt-standard-1-2-0`); the plan needs approval first |
+| `show-spec-working` | Live local demo of a change | The local server only, never with `npm start` (change `adopt-standard-1-2-0`): the test harness starts it, and its double answers for Airtable and EmailJS (change `ci-pipeline`). The plan needs approval first |
 | `sync-agent-symlinks` | Maintain the links in `.claude/skills/` and `.claude/agents/` | Uses only `scripts/link-agent-artifacts.sh` and its problem names; Cursor removed; covers subagents and OpenSpec's tool-managed skills |
 | `update-docs` | Update the documentation a change affects | Path to `docs/standards/documentation-standards.md` |
 | `using-git-worktrees` | Isolated worktrees for parallel work | `npm ci` or a `node_modules` junction; copies only `.claude/settings.json`; `ExitWorktree`; recreates the links in the worktree |
@@ -309,7 +315,7 @@ Limits:
 - The rules match the text of a command, so they cannot see what a script file does, and some forms (for example `env` before the command) are not unwrapped. Bash rules are not a security boundary (the standard's `configuration.md`, section 4): the `pre-push` hook, CI and the owner's approval of every merge stay the controls that hold.
 - `Read` and `Edit` rules cover Claude Code's file tools and the file commands it recognizes in Bash, not PowerShell. So the environment files and the signing keys also have `Get-Content` and `Select-String` rules; other cmdlets that read a file are not covered. A PowerShell rule cannot carry an exception, so `.env.*` has no PowerShell twin, which would also deny `.env.example`.
 - A path rule without a leading `/` or `**/` is anchored at the folder where the session started. That is why the tool-managed skills have a `**/` rule as well as the template's.
-- `node *server.js` also denies `node --check server.js`; the tests and the linter cover the file's syntax. The only starts allowed are those of the test harness and the [local endpoint check](#local-endpoint-check), which launch the server from Node, outside the repository.
+- `node *server.js` also denies `node --check server.js`; the tests and the linter cover the file's syntax. The only start allowed is that of the [test harness](#the-http-suite-and-its-harness), which launches the server from Node, with its working directory outside the repository.
 - Claude Code reads the project's settings only when a session starts at the repository root.
 - A protected word inside a commit message also trips a rule: write the message to a file and commit with `git commit -F <file>`.
 

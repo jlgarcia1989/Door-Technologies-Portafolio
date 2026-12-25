@@ -1179,3 +1179,22 @@ Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configur
 
 - Both files have LF line endings only, one final newline, no BOM, no tab and no trailing space.
 - On the tree of the commit, exported to a temporary folder that was then removed: `openspec validate --all --strict` passes 4 of 4, `openspec validate ci-pipeline --strict` is valid, and the change is at 12 of 48 tasks.
+
+## 12. Existing tests
+
+- **12.1** On 2026-12-24, `git ls-tree -r --name-only 353496d` lists 142 files, the tree this change starts from. None sits in a folder for tests, carries the name of a test file or configures a test tool, and no script or page loads `node:test` or an assertion library. The only match of the search is `openspec/specs/.gitkeep`, in the folder of the specs. As a control, the same search on this branch finds its 76 test files. So there was no test to update.
+
+## 17. Documentation
+
+### 17.2: the HTTP suite takes the place of the local endpoint check
+
+Done on 2026-12-24, before section 11, because it depends on nothing that waits.
+
+- **The plan changed first.** The task named two documents. A search of every live document found the retired mode in four more: `AGENTS.md`, the development guide, the agent `qa-test-architect` and the skill `show-spec-working`. Two others, the base standards and the agent `backend-developer`, told a test to inject a client of its own, which would have been a second test double (constitution 2.3). The task, design D9 and the proposal took them in, and tasks 17.1 and 17.5 each gave it one point.
+- **A rule file changed:** section 8 of `AGENTS.md` allowed two ways to start the server, and now allows one, the harness. The pull request shows the sentence to the owner.
+- **Search after the change,** over the root documents, `docs/`, `ai-specs/`, `.github/` and `openspec/config.yaml`:
+  - "endpoint check", "endpoint-check", "localhost:3000" and "sink" give three lines, all as they should be: the address of the server in the API specification, and two sentences that call the HTTP suite the endpoint check. As a control, the same search on `58dbf0d` gives 20 lines in 7 documents.
+  - `fetch` appears in four documents, and only one speaks of a test that calls the server: the development guide, which forbids it.
+  - The designs, tasks and reports of the earlier changes still name the mode. They record what was done then, and tell no later change to run it (design D9).
+- **The demo of the skill:** a script outside the repository started the server with the modules that the skill names, and synthetic data. The home page, the contact page, a table and a contact message answered 200. The double recorded one call to Airtable and two to EmailJS, and refused none. `server.stop`, which rejects any exit code but 0, ended the server, and its working folder was gone. The step of the skill that opens a browser was not run.
+- **Checks:** the link check passes on 78 documents, with the new section and its links, and `bash scripts/link-agent-artifacts.sh --check` finds 34 links and 0 problems.
