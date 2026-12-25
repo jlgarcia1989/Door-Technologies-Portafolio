@@ -62,11 +62,25 @@ test('every route answers with an error when its provider gives no answer', LIMI
 });
 
 // spec: provider-failures/a-failed-provider-call-is-answered-as-an-error/a-provider-answers-with-an-error-status
-test('an error status of a provider reaches the client, from the lowest one on', LIMITS, async (t) => {
+test('an error status of a provider reaches the client, whether the request or the provider is at fault', LIMITS, async (t) => {
   const site = await startSite(t, { apiPaths: API_PATHS });
-  site.double.answer('airtable', { status: 400, body: { error: { type: 'INVALID_REQUEST' } } });
-  site.double.answer('emailjs', { status: 400, body: 'The template is not valid' });
-  await expectErrors(site, 400, REQUESTS);
+  for (const status of [400, 503]) {
+    site.double.answer('airtable', { status, body: { error: { type: 'NOT_ANSWERED' } } });
+    site.double.answer('emailjs', { status, body: 'The e-mail was not sent' });
+    await expectErrors(site, status, REQUESTS);
+  }
+});
+
+// spec: provider-failures/a-failed-provider-call-is-answered-as-an-error/emailjs-refuses-only-one-of-the-two-e-mails
+test('a contact message answers with an error when EmailJS refuses only one of its two e-mails', LIMITS, async (t) => {
+  for (const [email, template] of [['notification', 'EMAILJS_TEMPLATE_ID'], ['confirmation', 'EMAILJS_AUTOREPLY_TEMPLATE_ID']]) {
+    await t.test(`the ${email}`, LIMITS, async (subtest) => {
+      const site = await startSite(subtest, { apiPaths: [SEND_EMAIL] });
+      site.double.answer('emailjs', { status: 200, body: 'OK' });
+      site.double.answer('emailjs', { status: 400, body: 'The template is not valid', templateId: site.canaries[template] });
+      await expectErrors(site, 400, [SEND_MESSAGE]);
+    });
+  }
 });
 
 // spec: provider-failures/a-failed-provider-call-is-answered-as-an-error/a-provider-answers-with-neither-a-success-nor-an-error
@@ -80,7 +94,7 @@ test('a status under 400 that is no success never reaches the client', LIMITS, a
 // spec: provider-failures/a-failed-provider-call-is-answered-as-an-error/airtable-answers-with-no-json-object
 test('an answer of Airtable that nobody can read never reaches the client as a success', LIMITS, async (t) => {
   const site = await startSite(t, { apiPaths: [PROFILE, SUBMISSIONS] });
-  for (const body of ['<!DOCTYPE html><title>Airtable</title>', '', JSON.stringify(RECORDS).slice(0, -1), 'null']) {
+  for (const body of ['<!DOCTYPE html><title>Airtable</title>', '', JSON.stringify(RECORDS).slice(0, -1), 'null', '[]', '7']) {
     site.double.answer('airtable', { status: 200, body });
     await expectErrors(site, 500, [READ_TABLE, SAVE_RECORD]);
   }

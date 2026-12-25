@@ -102,12 +102,15 @@ test('the former configuration route reveals nothing', LIMITS, async (t) => {
 
 // spec: provider-configuration/no-response-reveals-provider-configuration/missing-configuration-answers-without-the-configured-values
 test('missing configuration answers without the configured values', LIMITS, async (t) => {
-  const missing = ['AIRTABLE_API_KEY', 'EMAILJS_PUBLIC_KEY'];
-  const configured = PROVIDER_VARIABLES.filter((name) => !missing.includes(name));
-  const site = await startSite(t, { configured, apiPaths: [PROFILE, SUBMISSIONS, SEND_EMAIL] });
-  await expectStatus(site, 500, VALID_REQUESTS);
-  assert.deepEqual(site.leaks, []);
-  assert.equal(site.double.calls.length, 0);
+  for (const missing of ['EMAILJS_SERVICE_ID', 'EMAILJS_TEMPLATE_ID', 'EMAILJS_PUBLIC_KEY']) {
+    await t.test(`without AIRTABLE_API_KEY and ${missing}`, LIMITS, async (subtest) => {
+      const configured = PROVIDER_VARIABLES.filter((name) => !['AIRTABLE_API_KEY', missing].includes(name));
+      const site = await startSite(subtest, { configured, apiPaths: [PROFILE, SUBMISSIONS, SEND_EMAIL] });
+      await expectStatus(site, 500, VALID_REQUESTS);
+      assert.deepEqual(site.leaks, []);
+      assert.equal(site.double.calls.length, 0);
+    });
+  }
 });
 
 /**
@@ -128,7 +131,7 @@ function expectNoValueOfTheOtherProvider(site) {
 // spec: provider-configuration/provider-configuration-goes-only-to-its-provider/reading-a-table
 test('a table is read from the configured base with the API key', LIMITS, async (t) => {
   const site = await startSite(t, { apiPaths: [PROFILE] });
-  site.double.answer('airtable', { status: 200, body: RECORDS });
+  site.double.answer('airtable', { status: 200, body: RECORDS, compressed: true });
   const [{ body }] = await expectStatus(site, 200, [READ_TABLE]);
   assert.deepEqual(JSON.parse(String(body)), RECORDS);
 
@@ -142,7 +145,7 @@ test('a table is read from the configured base with the API key', LIMITS, async 
 // spec: provider-configuration/provider-configuration-goes-only-to-its-provider/saving-a-record
 test('a record is saved in the configured base with the API key', LIMITS, async (t) => {
   const site = await startSite(t, { apiPaths: [SUBMISSIONS] });
-  site.double.answer('airtable', { status: 200, body: RECORDS });
+  site.double.answer('airtable', { status: 200, body: RECORDS, compressed: true });
   const [{ body }] = await expectStatus(site, 200, [SAVE_RECORD]);
   assert.deepEqual(JSON.parse(String(body)), RECORDS);
 
@@ -159,9 +162,9 @@ test('a record is saved in the configured base with the API key', LIMITS, async 
 // spec: provider-configuration/provider-configuration-goes-only-to-its-provider/sending-a-contact-message
 test('a contact message becomes two e-mails with the EmailJS values, one for each template', LIMITS, async (t) => {
   const site = await startSite(t, { apiPaths: [SEND_EMAIL] });
-  site.double.answer('emailjs', { status: 200, body: 'OK' });
+  site.double.answer('emailjs', { status: 200, body: 'OK', compressed: true });
   const [{ body }] = await expectStatus(site, 200, [SEND_MESSAGE]);
-  assert.equal(JSON.parse(String(body)).success, true);
+  assert.deepEqual(JSON.parse(String(body)), { success: true, notification: 'OK', confirmation: 'OK' });
 
   const { EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY, EMAILJS_TEMPLATE_ID, EMAILJS_AUTOREPLY_TEMPLATE_ID } = site.canaries;
   const { calls } = site.double;

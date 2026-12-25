@@ -33,7 +33,7 @@ function failureStatus(error) {
  * @throws {Error} when the answer holds none
  */
 function airtableData({ data }) {
-    if (typeof data !== 'object' || data === null) {
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) {
         throw new Error('The answer holds no JSON object');
     }
     return data;

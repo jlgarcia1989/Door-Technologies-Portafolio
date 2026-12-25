@@ -22,7 +22,7 @@ The server SHALL NOT return, in any response body or header, a value it reads fr
 
 #### Scenario: Missing configuration answers without the configured values
 
-- **WHEN** the server runs with canary values in some provider variables, but without the Airtable API key and without the EmailJS public key
+- **WHEN** the server runs with canary values in some provider variables, but without the Airtable API key and without one of the EmailJS service id, template id and public key, once for each of the three
 - **AND** a client calls each API route with a valid request
 - **THEN** no response body or header contains any canary value
 - **AND** the test double receives no request
@@ -33,19 +33,19 @@ The server SHALL send the Airtable base id and API key only in requests to the A
 
 #### Scenario: Reading a table
 
-- **WHEN** a client sends `GET /api/airtable/<table>` and the test double answers with records
+- **WHEN** a client sends `GET /api/airtable/<table>` and the test double answers with records, compressed with gzip
 - **THEN** the double receives exactly one request, a `GET` of `https://api.airtable.com/v0/<base id>/<table>` with the header `Authorization: Bearer <API key>`
 - **AND** the client receives status 200 and the double's records
 
 #### Scenario: Saving a record
 
-- **WHEN** a client sends `POST /api/airtable/<table>` with a JSON body and the test double answers
+- **WHEN** a client sends `POST /api/airtable/<table>` with a JSON body and the test double answers with records, compressed with gzip
 - **THEN** the double receives exactly one request, a `POST` to `https://api.airtable.com/v0/<base id>/<table>` with the header `Authorization: Bearer <API key>` and the client's JSON body
 - **AND** the client receives the double's answer
 
 #### Scenario: Sending a contact message
 
-- **WHEN** a client sends `POST /api/send-email` with a name, an e-mail address and a message, and the test double answers both calls
+- **WHEN** a client sends `POST /api/send-email` with a name, an e-mail address and a message, and the test double answers both calls, compressed with gzip
 - **THEN** the double receives exactly two requests, each a `POST` to `https://api.emailjs.com/api/v1.0/email/send` whose JSON body holds the service id, the public key as `user_id` and the private key as `accessToken`
 - **AND** one request uses the template id and the other the auto-reply template id
-- **AND** the client receives a success answer
+- **AND** the client receives a success answer that holds the double's answer to each e-mail

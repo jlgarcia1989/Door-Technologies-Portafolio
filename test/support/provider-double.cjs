@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { makeTestCertificate } = require('./test-certificate.cjs');
 const { acceptTunnels } = require('./tls-tunnels.cjs');
 
@@ -32,6 +33,9 @@ const HIGHEST_STATUS = 599;
  * @property {number} status the status, from 200 to 599
  * @property {string | object} body a string is sent as text, anything else as JSON
  * @property {boolean} [cutShort] sends half of the body, and then closes the connection; false by default
+ * @property {boolean} [compressed] sends the body with gzip, as a provider may; false by default
+ * @property {string} [templateId] makes it the answer of EmailJS to the e-mails of that template, which wins over the
+ *   answer to the others
  */
 
 /**
@@ -56,7 +60,8 @@ const HIGHEST_STATUS = 599;
  * @property {string} certificateFile the certificate that the server must trust, removed when the double closes
  * @property {ProviderCall[]} calls a copy of the provider calls received
  * @property {RefusedRequest[]} refused a copy of the refused requests; any of them fails a test
- * @property {(provider: ProviderName, answer: ProviderAnswer) => void} answer sets a provider's answer
+ * @property {(provider: ProviderName, answer: ProviderAnswer) => void} answer sets a provider's answer to every later
+ *   call, or to the e-mails of one template
  * @property {() => void} refuseProviderCalls drops the connection of every later provider call
  * @property {() => void} reset clears the records, the answers and the refusal mode
  * @property {() => Promise<void>} close stops the double
@@ -75,19 +80,43 @@ function providerOf(url) {
  * @param {ProviderAnswer} answer
  * @returns {void}
  */
-function assertAnswer(provider, { status, body, cutShort = false }) {
-  if (typeof provider !== 'string' || !Object.hasOwn(PROVIDER_ENDPOINTS, provider)) {
-    throw new Error(`${String(provider)} is not a provider of the double: use airtable or emailjs`);
+function assertAnswer(provider, answer) {
+  const { status, body, cutShort = false, compressed = false, templateId } = answer;
+  /** @type {[isRight: boolean, problem: string][]} */
+  const rules = [
+    [typeof provider === 'string' && Object.hasOwn(PROVIDER_ENDPOINTS, provider), `${String(provider)} is not a provider of the double: use airtable or emailjs`],
+    [Number.isInteger(status) && status >= LOWEST_STATUS && status <= HIGHEST_STATUS, `the answer status must be an integer from ${LOWEST_STATUS} to ${HIGHEST_STATUS}`],
+    [typeof body === 'string' || (typeof body === 'object' && body !== null), 'the answer body must be a string or a JSON object or array'],
+    [typeof cutShort === 'boolean' && !(cutShort && body === ''), 'an answer is cut short or not, with true or false, and an empty body cannot be cut short'],
+    [typeof compressed === 'boolean', 'an answer is compressed or not, with true or false'],
+    // An undefined template comes from a wrong name, and the answer would then be for every e-mail.
+    [!('templateId' in answer) || (provider === 'emailjs' && typeof templateId === 'string' && templateId !== ''), 'only an answer of emailjs can be for one template, and its id is a text that is not empty'],
+  ];
+  const broken = rules.find(([isRight]) => !isRight);
+  if (broken !== undefined) {
+    throw new Error(broken[1]);
   }
-  if (!Number.isInteger(status) || status < LOWEST_STATUS || status > HIGHEST_STATUS) {
-    throw new Error(`the answer status must be an integer from ${LOWEST_STATUS} to ${HIGHEST_STATUS}`);
+}
+
+/**
+ * @param {Buffer} body the body of a call
+ * @returns {unknown} the template that it names, when it is the JSON of an e-mail
+ */
+function templateOf(body) {
+  try {
+    return JSON.parse(String(body))?.template_id;
+  } catch {
+    return undefined;
   }
-  if (typeof body !== 'string' && (typeof body !== 'object' || body === null)) {
-    throw new Error('the answer body must be a string or a JSON object or array');
-  }
-  if (typeof cutShort !== 'boolean' || (cutShort && body === '')) {
-    throw new Error('an answer is cut short or not, with true or false, and an empty body cannot be cut short');
-  }
+}
+
+/**
+ * @param {ProviderName} provider
+ * @param {unknown} [templateId]
+ * @returns {string} the key of an answer: one for each provider, and one for each template that has its own
+ */
+function answerKey(provider, templateId = '') {
+  return `${provider} ${templateId}`;
 }
 
 /**
@@ -96,12 +125,14 @@ function assertAnswer(provider, { status, body, cutShort = false }) {
  * @param {ProviderAnswer} answer
  * @returns {void}
  */
-function sendAnswer(request, response, { status, body, cutShort }) {
+function sendAnswer(request, response, { status, body, cutShort, compressed }) {
   const isText = typeof body === 'string';
-  const payload = Buffer.from(isText ? body : JSON.stringify(body));
+  const content = Buffer.from(isText ? body : JSON.stringify(body));
+  const payload = compressed ? zlib.gzipSync(content) : content;
   response.writeHead(status, {
     'content-type': isText ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8',
     'content-length': payload.length,
+    ...(compressed && { 'content-encoding': 'gzip' }),
   });
   if (cutShort) {
     response.write(payload.subarray(0, Math.floor(payload.length / 2)), () => request.socket.destroy());
@@ -119,7 +150,7 @@ async function startProviderDouble() {
   const calls = [];
   /** @type {RefusedRequest[]} */
   const refused = [];
-  /** @type {Map<ProviderName, ProviderAnswer>} */
+  /** @type {Map<string, ProviderAnswer>} by the key of answerKey */
   const answers = new Map();
   let refuseProviders = false;
 
@@ -177,7 +208,7 @@ async function startProviderDouble() {
       request.socket.destroy();
       return;
     }
-    const answer = answers.get(provider);
+    const answer = answers.get(answerKey(provider, templateOf(body))) ?? answers.get(answerKey(provider));
     if (answer === undefined) {
       refuse('no answer set', request, response);
       return;
@@ -254,7 +285,7 @@ async function startProviderDouble() {
     },
     answer(provider, answer) {
       assertAnswer(provider, answer);
-      answers.set(provider, { status: answer.status, body: answer.body, cutShort: answer.cutShort });
+      answers.set(answerKey(provider, answer.templateId), { ...answer });
     },
     refuseProviderCalls() {
       refuseProviders = true;

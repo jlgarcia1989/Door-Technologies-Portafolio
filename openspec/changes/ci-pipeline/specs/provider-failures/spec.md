@@ -30,8 +30,13 @@ When a call to Airtable or EmailJS fails, the server SHALL answer its client wit
 
 #### Scenario: A provider answers with an error status
 
-- **WHEN** a client sends a valid request to each API route, and the test double answers with status 400, the lowest error status
-- **THEN** the client receives status 400 and a JSON body that holds only an `error`
+- **WHEN** a client sends a valid request to each API route, and the test double answers with an error status, first 400, the lowest one, and then 503, a failure of the provider itself
+- **THEN** the client receives that status and a JSON body that holds only an `error`
+
+#### Scenario: EmailJS refuses only one of the two e-mails
+
+- **WHEN** a client sends `POST /api/send-email` with a name, an e-mail address and a message, and the test double accepts one of its two e-mails and answers the other with status 400, once for the notification and once for the confirmation
+- **THEN** the client receives status 400 each time, and a JSON body that holds only an `error`
 
 #### Scenario: A provider answers with neither a success nor an error
 
@@ -40,5 +45,5 @@ When a call to Airtable or EmailJS fails, the server SHALL answer its client wit
 
 #### Scenario: Airtable answers with no JSON object
 
-- **WHEN** a client reads a table, and another one saves a record, and the test double answers each with status 200 and a body that is a page of HTML, that is empty, that is JSON without its end, or that is the JSON value `null`
+- **WHEN** a client reads a table, and another one saves a record, and the test double answers each with status 200 and a body that is a page of HTML, that is empty, that is JSON without its end, or that is a JSON value but no object: `null`, an array or a number
 - **THEN** each client receives status 500 and a JSON body that holds only an `error`

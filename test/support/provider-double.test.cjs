@@ -9,6 +9,7 @@ const { once } = require('node:events');
 const fs = require('node:fs');
 const http = require('node:http');
 const net = require('node:net');
+const zlib = require('node:zlib');
 const { startProviderDouble } = require('./provider-double.cjs');
 const { openTunnel, sendThroughProxy } = require('./tunnel-client.cjs');
 
@@ -114,6 +115,44 @@ test('the double can cut an answer short: half of the body, and then a closed co
     assert.equal(String((await sendThroughProxy(double, { target: AIRTABLE_TABLE_URL })).body), 'two halves');
     assert.equal(double.calls.length, 4);
     assert.deepEqual(double.refused, []);
+  }));
+
+test('the double can compress an answer with gzip, which can be cut short too', () =>
+  withDouble(async (double) => {
+    const answer = { status: 200, body: { name: 'Ana Pérez' }, compressed: true };
+    double.answer('airtable', answer);
+    const { headers, body } = await sendThroughProxy(double, { target: AIRTABLE_TABLE_URL });
+    assert.deepEqual([headers['content-encoding'], headers['content-length']], ['gzip', String(body.length)]);
+    assert.equal(String(zlib.gunzipSync(body)), '{"name":"Ana Pérez"}');
+    double.answer('airtable', { ...answer, cutShort: true });
+    await assert.rejects(sendThroughProxy(double, { target: AIRTABLE_TABLE_URL }), (/** @type {any} */ error) => {
+      assert.deepEqual(error.received.body, body.subarray(0, Math.floor(body.length / 2)));
+      return true;
+    });
+    double.answer('airtable', { ...answer, compressed: false });
+    const plain = await sendThroughProxy(double, { target: AIRTABLE_TABLE_URL });
+    assert.deepEqual([plain.headers['content-encoding'], String(plain.body)], [undefined, '{"name":"Ana Pérez"}']);
+  }));
+
+test('an answer for one template is only for its e-mails, and wins over the answer to the others', () =>
+  withDouble(async (double) => {
+    const bodies = ['{"template_id":"one"}', '{"template_id":"other"}', '{}', 'null', 'no JSON', ''];
+    const statuses = async () => {
+      const responses = [];
+      for (const body of bodies) {
+        responses.push(await sendThroughProxy(double, { method: 'POST', target: EMAILJS_SEND_URL, body }));
+      }
+      return responses.map(({ status }) => status);
+    };
+    double.answer('emailjs', { status: 400, body: 'refused', templateId: 'one' });
+    assert.deepEqual(await statuses(), [400, 502, 502, 502, 502, 502]);
+    assert.deepEqual(double.refused.map(({ reason }) => reason), Array(5).fill('no answer set'));
+    double.answer('emailjs', { status: 200, body: 'OK' });
+    assert.deepEqual(await statuses(), [400, 200, 200, 200, 200, 200]);
+    double.answer('emailjs', { status: 503, body: 'down', templateId: 'one' });
+    assert.deepEqual(await statuses(), [503, 200, 200, 200, 200, 200]);
+    double.reset();
+    assert.deepEqual(await statuses(), Array(6).fill(502));
   }));
 
 test('the double refuses and records every request that is not a provider call', () =>
@@ -271,6 +310,14 @@ test('an answer must name a provider, a status from 200 to 599, and a text or JS
       assert.throws(() => double.answer('airtable', { status: 200, body: 'x', cutShort }), /cut short/, String(cutShort));
     }
     assert.throws(() => double.answer('airtable', { status: 200, body: '', cutShort: true }), /cut short/);
+    for (const compressed of ['yes', 1, null]) {
+      assert.throws(() => double.answer('airtable', { status: 200, body: 'x', compressed }), /compressed/, String(compressed));
+    }
+    // An undefined one comes from a wrong name, and the answer would be for every e-mail.
+    for (const templateId of [undefined, '', 7, null]) {
+      assert.throws(() => double.answer('emailjs', { status: 200, body: 'x', templateId }), /template/, String(templateId));
+    }
+    assert.throws(() => double.answer('airtable', { status: 200, body: 'x', templateId: 'one' }), /template/);
     double.answer('airtable', { status: 200, body: '' });
   }));
 
