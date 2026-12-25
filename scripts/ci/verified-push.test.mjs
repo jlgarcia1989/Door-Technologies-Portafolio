@@ -67,6 +67,7 @@ const REFUSED = [
   ['ci-required failed', ({ jobs }) => { jobs[2].conclusion = 'failure'; }, NOT_PASSED],
   ['ci-required was cancelled', ({ jobs }) => { jobs[2].conclusion = 'cancelled'; }, NOT_PASSED],
   ['the run has no job called ci-required', ({ jobs }) => { jobs.pop(); }, NOT_PASSED],
+  ['the run judged the change against another branch', ({ jobs }) => { jobs[2].name = 'ci-required (informational)'; }, NOT_PASSED],
   ['the run ended without a job', ({ jobs }) => { jobs.length = 0; }, NOT_PASSED],
   ['a later run did not pass', (push) => addFailedRun(push, '2026-12-24T14:00:01Z'), NOT_PASSED],
   [

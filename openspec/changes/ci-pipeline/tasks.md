@@ -216,6 +216,8 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 - [ ] 11.1 Write `.github/workflows/ci.yml` (design D6). Each action of design D6 is pinned to the commit of its latest stable release that is more than five days old, read through the GitHub API, with its version in a comment, and its licence is read in the licence file at that commit (constitution 5.8). A licence that differs from the plan stops the task, and the owner decides. The verification report records how each SHA was checked against its tag, and each action's licence. Verify:
   - the jobs, permissions, timeouts, concurrency, time zone, Node.js pin and hygiene rules match design D6 and D10, and the app's job and its `changes` output are named `landing`;
+  - the aggregate is called `ci-required` in a run of a pull request that targets `main` and in one of a push, and `ci-required (informational)` in any other (design D6);
+  - in `landing`, the audit gate runs before the installation and the suites (design D6);
   - every job checks out the event's default commit, which on a pull request is the test merge commit, and none checks out the pull request's head (design D14);
   - the `changes` and `ci-required` jobs check out the full history (`fetch-depth: 0`), and each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`: the `filter` step, the step `licences`, and the coverage check and the trace check of `ci-required` (design D6, D14);
   - the structure step and the step `licences` each warn and pass while their check is missing, and `ci-required` requires the success of both (`STRUCTURE_OUTCOME`, `LICENCES_OUTCOME`);
@@ -235,7 +237,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 - [x] 11.4 Add `.github/dependabot.yml` (design D12). Verify: it parses as YAML, and its ecosystems, schedule, cooldown, groups, ignores and prefixes match design D12.
 - [x] 11.5 Add `.github/pull_request_template.md` (design D12). Verify: its sections match the standard's template, with this project's verification lines and the flag of design D6; its static-gates line names the structure check and the analyzer licence check, each with its recorded gap (design D13, D14).
 - [ ] 11.6 First CI run on this pull request. It needs the owner's answer to question 6 of task 0.4 in the audit baseline, because the audit gate fails on an entry without approval (design D8). Verify:
-  - in the run that the pull request's event started, every job passes, and `ci-required` is green;
+  - in the run that the pull request's event started, every job passes, the aggregate included. While this pull request is stacked, the aggregate is called `ci-required (informational)` (design D6);
   - the coverage report lists `server.js` with lines hit;
   - actionlint and gitleaks report nothing, or each finding is handled as design D11 says;
   - the floors in `coverage-floors.json`, under `projects.landing`, and in `trace-floors.json` come from this run, on Linux, with the measurement and the platform in `basis`;

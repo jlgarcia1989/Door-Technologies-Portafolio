@@ -2,6 +2,9 @@
 // already proved the same files. It reads GitHub's API through the given function, because the branch of the
 // pull request is deleted after the merge. Anything that it cannot read or prove runs the suites.
 //
+// Only a run that judged the change against main has a job called ci-required. Any other run, such as the one of
+// a pull request that was stacked on another then, verifies nothing.
+//
 // A limit: the run of the pull request tested its head, merged into the tip that main had then. Those are the
 // files of the head when the head holds that tip, which a strict required check asks for.
 

@@ -284,7 +284,7 @@
     - A manual dispatch selects every job, so a dispatch never runs fewer suites than a pull request (D14).
     - A push to `main` runs no suite when it is verified, and every job when it is not, whatever it changed. Two conditions verify it:
       - the pushed tree equals the tree of the head of the pull request that was merged;
-      - the latest completed run of this workflow that a `pull_request` event started on that exact commit passed `ci-required`. A dispatch's run, or a run of another event, never verifies a push (D14).
+      - the latest completed run of this workflow that a `pull_request` event started on that exact commit passed `ci-required`. A dispatch's run, or a run of another event, never verifies a push (D14), and neither does a run of a stacked pull request, which has no job of that name.
     - The script reads both through the API, because the branch is deleted after the merge: the pull requests of the pushed commit, the two commits, the runs on the head, and the jobs of the latest one.
       - The token is read-only and is used only on pushes. Any API error, an answer that takes over ten seconds included, runs the suites.
       - It asks for version `2026-03-10` of the API, the latest on 2026-12-24. The API answers an unknown version with an error (probe of that day), so once GitHub retires this one, the suites run on every push until the version moves.
@@ -294,11 +294,14 @@
     - The skeleton's structure step (id `structure`) runs on every event. Until `scripts/quality/structure/check-structure.mjs` exists, it prints the skeleton's warning and passes. The change `structure-check` adds the check and removes the warning (D13).
     - The skeleton's step `licences` (id `licences`, name `Analyzer licences`) runs after it, on every event. Until `scripts/quality/licences/check-licences.mjs` exists, it prints the skeleton's warning and passes. The change `analyzer-licence-check` adds the check and removes the warning (D14).
   - `landing`:
+    - The audit gate (D8) comes first, and the job stops when it fails. It needs no installed package, and a test of the pull request that ran before it could change what it runs.
     - `npm ci --omit=dev --ignore-scripts`. The suites need no development package, so they run against the packages production installs.
     - The suites with coverage. Only the `lcov` file is uploaded, kept for seven days.
-    - The audit gate (D8).
   - `ci-required`:
     - It always runs. It fails when `changes` did not succeed, when a guard, the structure step or the step `licences` did not succeed, or when a job failed or was cancelled.
+    - It is called `ci-required` only in a run that judges the whole change against `main`: that of a pull request that targets `main`, and that of a push. In any other run, of a stacked pull request or of a dispatch, it is called `ci-required (informational)`.
+      - A stacked pull request selects its jobs, and judges its lines, from the branch of its parent. With the same name, its result would still count after a retarget, which starts no run. The verified push would then skip the suites for files that no suite ever ran on. The specialist audit found this (task 14.2).
+      - A retargeted pull request gets its `ci-required` with its next push, or when somebody closes it and opens it again. Running an old run again gives the old name, because GitHub keeps the event that started it.
     - Then the tests of `scripts/quality/`, so the gates are proven before they judge.
     - Then the coverage gates (D4). They and the trace check take the base from the module of D14, so this job also checks out the full history (`fetch-depth: 0`).
     - Then, on every run:
@@ -318,6 +321,7 @@
     - Each step that computes a base gets `EVENT_NAME`, `PR_BASE_SHA` and `PUSH_BEFORE_SHA` in its own `env`, because a step's `env` reaches no other step (GitHub itself sets `GITHUB_ACTIONS` and `GITHUB_SHA` in every step): the `filter` step, as in the skeleton; the step `licences`, whose skeleton step has none (D14); and the coverage check and the trace check of `ci-required`.
     - The selection script reads paths from `git diff-tree -z`, from the base of D14 (the merge base of the event's base commit and `HEAD`), and never passes them to a shell. A commit of the base branch that this branch has not merged is never a change of this branch.
     - It writes only booleans and fixed reasons to `GITHUB_OUTPUT`. It prints how many paths changed and never a path, because the runner obeys the commands that it finds anywhere in a line that a step prints (`ActionCommand.cs` of `actions/runner`, read on 2026-12-24). So the name of a file could set an output.
+    - A limit: the gates print names of files and pieces of documents as they are. So a pull request can write a false annotation in the log, or hide a part of it. No step reads that text, the log has no secret to hide, and the exit codes decide.
   - Concurrency groups as in the skeleton.
   - Runner `ubuntu-24.04`, and a timeout on every job.
   - `TZ: America/Bogota`, and telemetry off.
@@ -569,7 +573,7 @@
   - Its tests cover each event, the stacked base, a `HEAD` that is a merge commit with the base as its first parent, and each failure above.
   - Both jobs that compute a base check out the full history: `changes`, with the skeleton's `fetch-depth: 0` (line 59), and `ci-required`, where the coverage check and the trace check run.
 - **A manual dispatch** runs the diff gates from `origin/main`, so a dispatch never skips a gate that a pull request runs (D4), and it selects every job (D6).
-  - A dispatch is informational. GitHub does not evaluate a `workflow_dispatch` run's checks for a pull request (its documentation, "Checks from some workflow jobs are not evaluated"), so a dispatch never stands in for the pull request's run. "Green" in tasks 11.6 and 18.3 means a run that a `pull_request` event started.
+  - A dispatch is informational. GitHub does not evaluate a `workflow_dispatch` run's checks for a pull request (its documentation, "Checks from some workflow jobs are not evaluated"), and the aggregate of a dispatch has another name (D6), so a dispatch never stands in for the pull request's run. "Green" in tasks 11.6 and 18.3 means a run that a `pull_request` event started.
   - On a branch whose pull request targets `main`, the dispatch's base is that pull request's, so it runs the same comparisons.
   - On a stacked branch it also counts the parents' commits, so there a dispatch's result can differ from its pull request's.
   - On `main`, the diff is empty, and diff coverage reports "not run: no measured changed line" (D4).
@@ -583,7 +587,7 @@
 - **The pull-request template's** static-gates line names the licence check's recorded gap beside the structure check's (D12). The standard's template is the same at both tags; Step N+1b's item 3 lists the licence check.
 - **The stacked merge:** #5 is this pull request's parent, and the merge order is #1, #2, #4, #5, then this pull request. Each child targets `main` before its parent merges (constitution 6.5): the agent retargets it through the API when the owner asks, or the owner does it in GitHub. The plan no longer waits for GitHub to retarget it after the parent's branch is deleted (Migration Plan; task 18.3).
 - **The strict required check:** with the owner's approval (task 0.4, question 4), the protection also turns on "Require branches to be up to date before merging", so `ci-required` must have passed on a head that holds `main`'s tip (D12; task 18.4).
-  - A retarget alone starts no run (D6), so a child's last result can come from its old base. The strict check closes that gap: after the parent's squash merge, GitHub refuses the child's merge until it holds `main`'s tip, and the push of its guarded merge starts the run that judges it against `main`.
+  - A retarget alone starts no run, and no run against the old base gives the required check (D6). So the check is missing until a push starts a run against `main`. The strict check adds that the head holds `main`'s tip: after the parent's squash merge, GitHub refuses the child's merge until it does, and the push of its guarded merge starts that run.
   - An administrator can bypass the protection unless "Do not allow bypassing the above settings" is on, so question 4 asks for it too (D12). The owner's part never bypasses it.
   - Until task 18.4 sets the check, as for this pull request, and for good if the owner answers "no", the owner's part asks for the same: before a merge, the head holds `main`'s tip and the latest `ci-required` of a `pull_request` run on it is green (Migration Plan; task 18.3).
   - When the head holds `main`'s tip, a squash merge's tree equals the merged head's tree, the first condition of the verified push (D6).
