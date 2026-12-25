@@ -1249,7 +1249,7 @@ Done on 2026-12-24, before section 11, on the 162 JavaScript files that this cha
 
 ### 14.2: the specialist audit
 
-The task stays open. The first two audits are done and their findings are closed. `devops-infrastructure` and `qa-test-architect` read the fixed code next, and the workflow and the last documents get their audit once they exist.
+The task stays open. The first two audits are done and their findings are closed. `devops-infrastructure` and `qa-test-architect` read the fixed code after them, and part of their findings is closed. The workflow and the last documents get their audit once they exist.
 
 **The first two audits** ran on 2026-12-24 on commit `3cafa53`: `application-security` and `software-architect`, at the same time and each on its own, in folders outside the repository. They found no blocker, 6 major problems, 9 minor ones and 7 notes on the files of this change. The design lists each one with its fix ("Review after code").
 
@@ -1281,6 +1281,21 @@ The task stays open. The first two audits are done and their findings are closed
 - **Limits:**
   - The audits and the probes ran on Windows. Nothing ran on Linux or on GitHub, because the workflow does not exist yet.
   - Three calls of the architecture audit were denied, and nobody did them in another way: two reads of the standard's registry rules, and a probe that would have checked the certificate of a tunnel.
+
+**The second two audits** ran on 2026-12-24 on commit `45bd734`, with the fixes above in place: `devops-infrastructure` and `qa-test-architect`, at the same time and each on its own, in folders outside the repository. They found no blocker, 2 major problems, 13 minor ones and 5 notes. Each correction comes in its own commit, and the design lists them all when the last one is in.
+
+- **Closed first, the tests of the product** (`19232a1`): a major problem, two minor ones, a note and a gap that the audit named in passing.
+  - No test made only one of the two e-mails of a contact message fail. A server that lost the failure of one of them passed every test. The eighth scenario of `provider-failures` makes each of the two fail.
+  - No status of 500 or more and no compressed answer had a test. Now 503 and gzip have one.
+  - An array is no JSON object, and it reached the client as a success. The test failed before the correction, with the body `[]` and the status 200.
+  - Only one of the three EmailJS identifiers that the route needs was ever missing. Now each one is, in turn.
+  - The provider double learned two options for these tests. Of its 23 tests, three failed first.
+  - 23 of 23 mutations of `server.js` caught. Among them are the breaks that the audit had seen pass every test: the lost failure of one e-mail, the lost status of 500 or more, and the compressed answers.
+- **The checks with this correction:**
+  - `npm test` and `npm run test:coverage` pass 1,221 of 1,221.
+  - The trace check covers 3 of 3 requirements and 14 of 14 scenarios. It and the coverage check still fail for one reason, the floors files.
+- **Open:** the other corrections are decided, and they come next.
+- **Editor diagnostics:** one of SonarQube for IDE arrived on 2026-12-24, after an edit of `test/support/provider-double.cjs`. Nobody used it or quoted it. The agent stopped editing, and went on when the owner renewed the confirmation, on 2026-12-25. The development guide records both.
 
 ## 17. Documentation
 
