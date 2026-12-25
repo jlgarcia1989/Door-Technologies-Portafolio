@@ -13,13 +13,9 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { commitWorkTree, makeFolder, makeRepository, setRef } = require('../../test/support/fixture-repository.cjs');
 const { makeVerifiedPush, startGithubDouble } = require('../../test/support/github-double.cjs');
+const { environmentOfCommand } = require('../../test/support/with-environment.cjs');
 
 const SCRIPT = fileURLToPath(new URL('./ci-changes.mjs', import.meta.url));
-/** What a runner or a proxy sets, which must not reach the command from the run of these tests. */
-const OF_THE_RUN = [
-  'GITHUB_ACTIONS', 'GITHUB_SHA', 'GITHUB_OUTPUT', 'GITHUB_API_URL', 'GITHUB_REPOSITORY', 'GH_TOKEN',
-  'EVENT_NAME', 'PR_BASE_SHA', 'PUSH_BEFORE_SHA', 'NODE_USE_ENV_PROXY',
-];
 
 const SHOP = makeRepository(test, { 'server.js': 'one', 'docs/index.md': 'one' }, 'ci-changes-');
 
@@ -52,8 +48,7 @@ setRef(SHOP, 'refs/remotes/origin/main', tip);
  *   both outputs
  */
 function run(args, environment = {}) {
-  const inherited = Object.entries(process.env).filter(([name]) => !OF_THE_RUN.includes(name));
-  const env = { ...Object.fromEntries(inherited), ...environment };
+  const env = environmentOfCommand(environment);
   /** @param {string} text */
   const lines = (text) => text.split('\n').filter((line) => line !== '');
   return new Promise((resolve) => {

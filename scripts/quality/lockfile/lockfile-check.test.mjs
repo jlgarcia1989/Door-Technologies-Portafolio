@@ -14,11 +14,10 @@ import { LOCKFILE } from './lockfile.mjs';
 const require = createRequire(import.meta.url);
 const { commitWorkTree, makeRepository, setRef } = require('../../../test/support/fixture-repository.cjs');
 const { makeLockfile } = require('../../../test/support/fixture-lockfile.cjs');
+const { environmentOfCommand } = require('../../../test/support/with-environment.cjs');
 
 const SCRIPT = fileURLToPath(new URL('./lockfile-check.mjs', import.meta.url));
 const SCRIPTS = path.resolve(path.dirname(SCRIPT), '../..');
-/** What a runner sets, which must not reach the check from the run of these tests. */
-const OF_THE_RUN = ['GITHUB_ACTIONS', 'GITHUB_SHA', 'EVENT_NAME', 'PR_BASE_SHA', 'PUSH_BEFORE_SHA'];
 
 /**
  * @param {string} cart the version of cart
@@ -49,7 +48,7 @@ function shop(t, files) {
  *   both outputs
  */
 function run(args, script = SCRIPT) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !OF_THE_RUN.includes(name)));
+  const env = environmentOfCommand();
   const { status, stdout, stderr } = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env, windowsHide: true });
   const [printed, errors] = [stdout, stderr].map((text) => text.split(/\r?\n/).filter((line) => line !== ''));
   return { status, printed, errors };

@@ -1,13 +1,13 @@
 // The rules of the trace check, in the ratchet mode of the standard's registry rules (section 4; design
 // D5 of ci-pipeline). They bind every requirement and scenario in scope to the tests that carry its key
-// and to its manual marks, and fail on a tag or a registry that cannot be trusted and on a coverage
-// under its floor.
+// and to its manual marks, and fail on a tag or a registry that cannot be trusted, on a coverage under its
+// floor and on a floor under the one of the base.
 
 import { percentOf } from './floors.mjs';
 import { DeltaError, applyDelta, parseDelta, parseSpec, statedBy } from './openspec-specs.mjs';
 import { findIdleTests, findTags, isTestFile } from './spec-tags.mjs';
 import { slugify } from './trace-keys.mjs';
-import { readFloors, readManualMarks, readReleaseScope } from './trace-registries.mjs';
+import { readManualMarks, readReleaseScope, readTraceFloors } from './trace-registries.mjs';
 
 const SPECS_FOLDER = 'openspec/specs';
 const CHANGES_FOLDER = 'openspec/changes';
@@ -278,10 +278,13 @@ function floorProblems(name, { covered, total, percent, floor }) {
 /**
  * Traces a repository.
  * @param {Repository} repository
- * @param {Date} now the time of the report
+ * @param {object} context
+ * @param {Date} context.now the time of the report
+ * @param {(file: string) => string | null} context.readBase gives the text that a file has in the base, or null
+ *   when the base does not hold it
  * @returns {TraceReport} it passed when it lists no failure
  */
-export function checkTrace(repository, now) {
+export function checkTrace(repository, { now, readBase }) {
   /** @param {Pick<TraceReport, 'failures' | 'totals' | 'requirements' | 'outOfScope'>} found @returns {TraceReport} */
   const conclude = (found) => ({ mode: 'ratchet', generatedAt: now.toISOString(), passed: found.failures.length === 0, ...found });
   const scope = readReleaseScope(repository.read(SCOPE_FILE), activeChanges(repository.files));
@@ -294,7 +297,7 @@ export function checkTrace(repository, now) {
   const knownKeys = new Set(defined.flatMap(({ key, scenarios }) => [key, ...scenarios.map((scenario) => scenario.key)]));
   const { tags, problems: tagProblems } = readTags(repository, knownKeys);
   const { marks, problems: markProblems } = readManualMarks({ read: repository.read, file: MARKS_FILE, knownKeys });
-  const { floors, problems: floorFileProblems } = readFloors(repository.read(FLOORS_FILE));
+  const { floors, problems: floorFileProblems } = readTraceFloors(repository.read(FLOORS_FILE), readBase(FLOORS_FILE));
   const requirements = traceRequirements(inScope, tags, marks);
   const totals = {
     requirements: totalOf(requirements, floors?.requirements ?? null),

@@ -202,6 +202,12 @@ test('a tag inside a block comment is no tag, and a block comment may come befor
   ]);
 });
 
+test('an opening of a block comment that nothing closes hides no tag and no test that is skipped', () => {
+  const lines = ['const glob = `', '/*`;', '// spec: shop/refunds', "test.skip('a', () => {});"];
+  assert.deepEqual(tagsOf(...lines), [[3, 'shop/refunds', true]]);
+  assert.deepEqual(findIdleTests(text(...lines)), [4]);
+});
+
 test('a line that looks like a tag and is not written as one is malformed', () => {
   const malformed = [
     '// spec: Shop/Checkout/Paying-By-Card',

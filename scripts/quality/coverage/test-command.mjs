@@ -46,3 +46,11 @@ export function coverageArguments(projects, reportFile) {
     ...testGlobs(projects),
   ];
 }
+
+/**
+ * @param {{ signal: NodeJS.Signals | null, error?: Error }} run one that has no exit code
+ * @returns {string} why: it could not start, or a signal ended it. Windows gives an exit code in the place of a signal
+ */
+export function whyUnfinished({ signal, error }) {
+  return error?.message ?? String(signal);
+}

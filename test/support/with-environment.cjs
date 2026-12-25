@@ -1,6 +1,12 @@
 'use strict';
-// Changes the environment of the test process for as long as a body runs. A tooling test uses it
-// for what the harness reads from there.
+// The environment of the test process, changed for as long as a body runs, for what the harness reads from
+// there. And the environment of a command that a tooling test starts, without what the run of the tests sets.
+
+/** What a runner of GitHub, the workflow or a proxy sets. */
+const SET_FOR_THE_RUN = Object.freeze([
+  'GITHUB_ACTIONS', 'GITHUB_SHA', 'GITHUB_OUTPUT', 'GITHUB_STEP_SUMMARY', 'GITHUB_API_URL', 'GITHUB_REPOSITORY',
+  'GH_TOKEN', 'EVENT_NAME', 'PR_BASE_SHA', 'PUSH_BEFORE_SHA', 'NODE_USE_ENV_PROXY',
+]);
 
 /**
  * @param {Record<string, string | undefined>} variables name -> value, or undefined to unset it
@@ -33,4 +39,14 @@ async function withEnvironment(variables, body) {
   }
 }
 
-module.exports = { withEnvironment };
+/**
+ * @param {Record<string, string>} [variables] what the test gives the command
+ * @returns {Record<string, string | undefined>} the environment of the command: those variables and the ones of this
+ *   process, without what its run sets, because the command would take it for its own run
+ */
+function environmentOfCommand(variables = {}) {
+  const inherited = Object.entries(process.env).filter(([name]) => !SET_FOR_THE_RUN.includes(name));
+  return { ...Object.fromEntries(inherited), ...variables };
+}
+
+module.exports = { environmentOfCommand, withEnvironment };

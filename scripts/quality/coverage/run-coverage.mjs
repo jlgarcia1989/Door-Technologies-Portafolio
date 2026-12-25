@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { runCommand } from '../trace/command-line.mjs';
 import { loadScope } from './coverage-scope.mjs';
 import { REPORT_FILE } from './lcov.mjs';
-import { coverageArguments } from './test-command.mjs';
+import { coverageArguments, whyUnfinished } from './test-command.mjs';
 
 const NAME = 'coverage run';
 
@@ -28,13 +28,11 @@ process.exitCode = runCommand({
       return 1;
     }
     fs.mkdirSync(path.dirname(reportPath), { recursive: true });
-    const { status, signal, error } = spawnSync(process.execPath, coverageArguments(projects, REPORT_FILE), {
-      cwd: repoRoot,
-      stdio: 'inherit',
-    });
-    if (status === null) {
-      console.error(`${NAME}: the suites did not end by themselves: ${error?.message ?? signal}`);
+    const run = spawnSync(process.execPath, coverageArguments(projects, REPORT_FILE), { cwd: repoRoot, stdio: 'inherit' });
+    if (run.status === null) {
+      console.error(`${NAME}: the suites did not end by themselves: ${whyUnfinished(run)}`);
+      return 1;
     }
-    return status ?? 1;
+    return run.status;
   },
 });

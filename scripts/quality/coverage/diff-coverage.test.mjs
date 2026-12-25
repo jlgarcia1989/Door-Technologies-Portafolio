@@ -1,9 +1,9 @@
-// Tooling tests of the diff coverage (design D4 of ci-pipeline), with the negative controls of its two
-// minimums. They prove a gate, so they carry no trace tag.
+// Tooling tests of the diff coverage and of the files that it holds whole (design D4 of ci-pipeline), with
+// the negative controls of the two minimums. They prove a gate, so they carry no trace tag.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { judgeDiffCoverage } from './diff-coverage.mjs';
+import { judgeDiffCoverage, judgeEachFile } from './diff-coverage.mjs';
 
 /**
  * @param {number} first the number of the first line
@@ -52,4 +52,22 @@ test('without a changed line it does not run, and says so', () => {
   const expected = { notes: ['diff coverage of shop: not run: no measured changed line'], failures: [] };
   assert.deepEqual(judgeDiffCoverage('shop', new Map()), expected);
   assert.deepEqual(judgeDiffCoverage('shop', new Map([['server.js', coverage(1, [])]])), expected);
+});
+
+test('each file reaches the minimums by itself, so one that no suite runs does not hide behind the others', () => {
+  const files = new Map([
+    ['scripts/check.mjs', coverage(1, [1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [[1, 1], [2, 1], [3, 1], [4, 1], [5, 0]])],
+    ['scripts/no-branch.mjs', coverage(1, [1])],
+    ['scripts/no-code.mjs', coverage(1, [])],
+  ]);
+  assert.deepEqual(judgeEachFile('tooling', files), { notes: ['minimums of each file of tooling: 3 of 3 reach them'], failures: [] });
+  files.set('scripts/untested.mjs', coverage(3, [0, 0]));
+  files.set('scripts/half.mjs', coverage(1, [1, 1], [[1, 1], [2, 0]]));
+  assert.deepEqual(judgeEachFile('tooling', files), {
+    notes: ['minimums of each file of tooling: 3 of 5 reach them'],
+    failures: [
+      'scripts/untested.mjs: 0 % of its lines ran (0 of 2), under the minimum of 90 %. Not run: scripts/untested.mjs:3-4',
+      'scripts/half.mjs: 50 % of its branches ran (1 of 2), under the minimum of 80 %. Not run: scripts/half.mjs:2',
+    ],
+  });
 });

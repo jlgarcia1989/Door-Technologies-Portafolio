@@ -3,7 +3,7 @@
 // returns what it could trust, and one line for each problem.
 
 import path from 'node:path';
-import { readProjectFloors } from './floors.mjs';
+import { readFloors } from './floors.mjs';
 import {
   approvalProblems, isFilledString, isPlainObject, openRegistry,
 } from './registry-file.mjs';
@@ -12,6 +12,7 @@ import { isTraceKey } from './trace-keys.mjs';
 const SCOPE_NAME = 'release-scope.json';
 const MARKS_NAME = 'manual-uat.json';
 const FLOORS_NAME = 'trace-floors.json';
+const FLOORS_PROJECT = 'traceability';
 const SCOPE_ENTRY_FIELDS = ['change', 'scope', 'reason', 'note'];
 
 /**
@@ -186,8 +187,12 @@ export function readManualMarks({ read, file, knownKeys }) {
 
 /**
  * @param {string | null} text the text of trace-floors.json, or null when it does not exist
+ * @param {string | null} baseText the same in the base
  * @returns {{ floors: Floors | null, problems: string[] }} no floor when there is a problem
  */
-export function readFloors(text) {
-  return readProjectFloors({ name: FLOORS_NAME, text, project: 'traceability', measures: ['requirements', 'scenarios'] });
+export function readTraceFloors(text, baseText) {
+  const { floors, problems } = readFloors({
+    name: FLOORS_NAME, text, baseText, projects: [FLOORS_PROJECT], measures: ['requirements', 'scenarios'],
+  });
+  return { floors: floors.get(FLOORS_PROJECT) ?? null, problems };
 }

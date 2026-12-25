@@ -1,7 +1,7 @@
-// The commit that a change is compared with (design D14 of ci-pipeline). The job selection, the diff gates
-// and the analyzer licence check share this rule. It reads no environment itself: its callers pass what they
-// read from theirs. It never guesses: without a base that it can prove, it throws, because a comparison with
-// the wrong commit could pass a gate in silence.
+// The commit that a change is compared with (design D14 of ci-pipeline). The job selection, the coverage
+// check, the trace check and the analyzer licence check share this rule. It reads no environment itself: its
+// callers pass what they read from theirs. It never guesses: without a base that it can prove, it throws,
+// because a comparison with the wrong commit could pass a gate in silence.
 
 import { askGit, runGit } from '../quality/trace/git-command.mjs';
 import { InputError } from '../quality/trace/input-error.mjs';

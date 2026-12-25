@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { SCOPE_FILE, readScope } from './coverage-scope.mjs';
-import { coverageArguments, testCommand } from './test-command.mjs';
+import { coverageArguments, testCommand, whyUnfinished } from './test-command.mjs';
 
 const ROOT = new URL('../../../', import.meta.url);
 const PROJECTS = [
@@ -31,6 +31,11 @@ test('the coverage run adds what to measure and where the report goes, and keeps
     '--test-reporter=lcov', '--test-reporter-destination=artifacts/coverage/lcov.info',
     'test/**/*.test.cjs', 'scripts/**/*.test.mjs', 'e2e/a.test.js',
   ]);
+});
+
+test('a run without an exit code could not start, or a signal ended it', () => {
+  assert.equal(whyUnfinished({ error: new Error('spawnSync node ENOENT'), signal: null }), 'spawnSync node ENOENT');
+  assert.equal(whyUnfinished({ signal: 'SIGTERM' }), 'SIGTERM');
 });
 
 test('npm test runs exactly the tests globs of the scope, and npm run test:coverage takes them from it', () => {

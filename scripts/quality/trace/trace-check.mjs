@@ -1,12 +1,16 @@
 // The command line of the trace check (design D5 of ci-pipeline): it traces a repository, writes the
 // reports and prints the outcome.
 //
-// Usage: node trace-check.mjs [absolute path of the repository root]
-// Without a path it checks its own repository. It exits with 0 when the check passes, 1 when it
-// fails and 2 when it cannot use the root.
+// Usage: node trace-check.mjs [absolute path of the repository root] [--base <commit>]
+// Without a path it checks its own repository. No floor may be under the one of the base, which the event
+// names in CI (design D14). Locally it is origin/main unless --base names another, such as the parent of a
+// stacked branch. It exits with 0 when the check passes, 1 when it fails and 2 when it cannot use the root, an
+// option or the base.
 
+import { findBase } from '../../ci/base-commit.mjs';
 import { runCommand } from './command-line.mjs';
 import { NOTHING_MEASURED, writeReports } from './trace-report.mjs';
+import { readFileAt } from './trace-repository.mjs';
 import { checkTrace } from './trace-rules.mjs';
 
 /** @typedef {import('./trace-report.mjs').Total} Total */
@@ -28,8 +32,10 @@ function outcome({ passed, totals }) {
 process.exitCode = runCommand({
   name: 'trace check',
   args: process.argv.slice(2),
-  run: (repository, repoRoot) => {
-    const report = checkTrace(repository, new Date());
+  options: ['base'],
+  run: (repository, repoRoot, { base: localBase }) => {
+    const { commit } = findBase(repoRoot, process.env, localBase);
+    const report = checkTrace(repository, { now: new Date(), readBase: (file) => readFileAt(repoRoot, commit, file) });
     const { markdownPath, jsonPath } = writeReports({ repoRoot, report, summaryPath: process.env.GITHUB_STEP_SUMMARY });
     console.log(outcome(report));
     console.log(`Reports: ${markdownPath} and ${jsonPath}`);

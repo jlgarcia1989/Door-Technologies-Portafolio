@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { InputError } from '../trace/input-error.mjs';
 import { changedFiles, readPatch } from './changed-lines.mjs';
 
 const require = createRequire(import.meta.url);
@@ -39,25 +40,37 @@ function tenLines(name, changed = {}) {
 
 /** @param {ReturnType<typeof changedFiles>} changes @returns {object} the same as plain data */
 const plain = (changes) => Object.fromEntries([...changes].sort(([one], [other]) => (one < other ? -1 : 1))
-  .map(([file, { isNew, added, removed }]) => [file, { isNew, added: [...added], removed: [...removed] }]));
+  .map(([file, change]) => [file, { ...change, added: [...change.added], removed: [...change.removed] }]));
+
+/**
+ * @param {string} message
+ * @returns {(error: unknown) => boolean} whether the error is one of the input, with that message
+ */
+const inputError = (message) => (error) => {
+  assert.ok(error instanceof InputError);
+  assert.equal(error.message, message);
+  return true;
+};
+
+/** A line that looks like what git writes, after a carriage return, which ends no line for git. */
+const LIKE_GIT = 'five\r@@ -20,3 +20,3 @@\rdiff --git a/x.js b/x.js\n';
 
 test('it gives the changed lines of the code in the work tree, whatever the settings of git', (t) => {
   const root = makeRepository(t, {
     '.gitattributes': 'binary.js -diff\nown.js diff=own\n',
     '.gitignore': 'ignored.js\n',
-    ...Object.fromEntries(['same.js', 'touched.js', 'edited.js', 'BIG.JS', 'año y más.mjs', 'two\u2028parts.js', 'binary.js', 'own.js',
+    ...Object.fromEntries(['same.js', 'touched.js', 'BIG.JS', 'año y más.mjs', 'two\u2028parts.js', 'binary.js', 'own.js',
       'cut.cjs', 'top.js', 'moved.js', 'moved and edited.js', 'deleted.js', 'page.html', 'notes.md'].map((name) => [name, tenLines(name)])),
+    'edited.js': tenLines('edited.js', { 5: LIKE_GIT }),
   }, 'changed-lines-');
   const base = commitWorkTree(root, 'base');
   setRef(root, 'HEAD', base);
   fs.appendFileSync(path.join(root, '.git', 'config'), SETTINGS);
   /** @param {string} name @param {string} text */
   const write = (name, text) => fs.writeFileSync(path.join(root, name), text);
-  // Two lines look like what git writes: one at its start, and one after a carriage return, which ends no
-  // line for git. The others are a change of one line and a new one.
-  write('edited.js', tenLines('edited.js', {
-    3: '++ b/fake.js\n', 5: 'five\r@@ -20,3 +20,3 @@\rdiff --git a/x.js b/x.js\n', 7: 'seven\nseven and a half\n',
-  }));
+  // The new third line looks like what git writes, and so did the fifth one of the base. The other change
+  // makes two lines of one.
+  write('edited.js', tenLines('edited.js', { 3: '++ b/fake.js\n', 5: 'five\n', 7: 'seven\nseven and a half\n' }));
   write('BIG.JS', tenLines('BIG.JS', { 1: 'one\n' }));
   write('año y más.mjs', tenLines('año y más.mjs', { 10: 'ten, without a line end' }));
   // JavaScript ends a line at this character, and git writes it as it is.
@@ -91,8 +104,8 @@ test('it gives the changed lines of the code in the work tree, whatever the sett
     'own.js': { isNew: false, added: [2], removed: [2] },
     'page.html': { isNew: false, added: [6], removed: [6] },
     'staged.js': { isNew: true, added: [1, 2], removed: [] },
-    'to/edited.js': { isNew: true, added: [2], removed: [2] },
-    'to/moved here.js': { isNew: true, added: [], removed: [] },
+    'to/edited.js': { isNew: true, movedFrom: 'moved and edited.js', added: [2], removed: [2] },
+    'to/moved here.js': { isNew: true, movedFrom: 'moved.js', added: [], removed: [] },
     'top.js': { isNew: false, added: [], removed: [1] },
     'two\u2028parts.js': { isNew: false, added: [1], removed: [1] },
     'untracked too.js': { isNew: true, added: [1, 2], removed: [] },
@@ -101,12 +114,34 @@ test('it gives the changed lines of the code in the work tree, whatever the sett
   assert.deepEqual(plain(changedFiles(root, base, ['html'])), { 'page.html': { isNew: false, added: [6], removed: [6] } });
 });
 
+test('a changed file with a line end that git does not count is an error, and one that did not change is none', (t) => {
+  const files = { 'same.js': 'one\rtwo\n', 'edited.js': 'one\r\ntwo\r\n', 'notes.md': 'one\n' };
+  const root = makeRepository(t, files, 'changed-lines-');
+  const base = commitWorkTree(root, 'base');
+  setRef(root, 'HEAD', base);
+  /** @param {string} name @param {string} text */
+  const write = (name, text) => fs.writeFileSync(path.join(root, name), text);
+  write('edited.js', 'one\r\nthree\r\n');
+  assert.deepEqual(plain(changedFiles(root, base, ['js'])), { 'edited.js': { isNew: false, added: [2], removed: [2] } });
+  // For JavaScript the second line ends before send(), which git counts in the line of the comment.
+  write('edited.js', 'one\r\n// a note\rsend();\r\n');
+  write('new.js', 'one\r');
+  write('notes.md', 'one\rtwo\n');
+  assert.throws(() => changedFiles(root, base, ['js']), inputError(
+    'git and JavaScript do not number the lines of these files alike, because a carriage return without a line feed ends one: edited.js, new.js'));
+});
+
 test('a path that the gate cannot read is an error, unless the change leaves nothing at it', () => {
   const quoted = 'diff --git "a/odd\\t.js" "b/odd\\t.js"\n';
   const hunk = '@@ -1 +1 @@\n-one\n+two\n';
-  const unreadable = new Error('the check cannot read a path of git: "a/odd\\t.js" "b/odd\\t.js"');
+  const unreadable = inputError('the check cannot read a path of git: "a/odd\\t.js" "b/odd\\t.js"');
   assert.throws(() => readPatch(`${quoted}--- "a/odd\\t.js"\n+++ "b/odd\\t.js"\n${hunk}`), unreadable);
   assert.throws(() => readPatch(`${quoted}similarity index 100%\nrename from old.js\nrename to "odd\\t.js"\n`), unreadable);
   assert.equal(readPatch(`${quoted}deleted file mode 100644\n--- "a/odd\\t.js"\n+++ /dev/null\n${hunk}`).size, 0);
   assert.equal(readPatch(`${quoted}old mode 100644\nnew mode 100755\n`).size, 0);
+});
+
+test('an old path with odd characters stays as git writes it, so it names no file', () => {
+  const patch = 'diff --git "a/odd\\t.js" b/new.js\nsimilarity index 100%\nrename from "odd\\t.js"\nrename to new.js\n';
+  assert.deepEqual(plain(readPatch(patch)), { 'new.js': { isNew: true, movedFrom: '"odd\\t.js"', added: [], removed: [] } });
 });

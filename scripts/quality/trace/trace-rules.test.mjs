@@ -20,12 +20,13 @@ const DETACHED = 'is not on the line before a test, it, describe or suite call, 
 
 /**
  * @param {Record<string, string | null>} [changes] what differs from a repository that passes
+ * @param {Record<string, string>} [base] the files of the base
  * @returns {TraceReport}
  */
-function check(changes) {
+function check(changes, base = {}) {
   const files = tracedShop(changes);
   const repository = { files: Object.keys(files).sort(), read: (/** @type {string} */ file) => files[file] ?? null };
-  return checkTrace(repository, new Date('2026-12-23T15:04:05.000Z'));
+  return checkTrace(repository, { now: new Date('2026-12-23T15:04:05.000Z'), readBase: (file) => base[file] ?? null });
 }
 
 /**
@@ -330,6 +331,16 @@ test('a percentage under its floor fails, one at its floor passes, and no percen
   assert.deepEqual(check({ ...tags, [FILES.floors]: traceFloors(51, 67) }).failures, [
     'requirements covered: 50 % (1 of 2), under the floor of 51 %',
     'scenarios covered: 66.66 % (2 of 3), under the floor of 67 %',
+  ]);
+});
+
+test('a floor under the one of the base fails, whatever the percentages are', () => {
+  const base = { [FILES.floors]: traceFloors(90, 100) };
+  assert.deepEqual(check({ [FILES.floors]: traceFloors(91, 100) }, base).failures, []);
+  const report = check({ [FILES.floors]: traceFloors(89, 100) }, base);
+  assert.equal(report.passed, false);
+  assert.deepEqual(report.failures, [
+    'trace-floors.json: projects.traceability.requirements went down from 90 to 89. A floor never goes down: only the owner waives one',
   ]);
 });
 

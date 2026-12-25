@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFloors, readManualMarks, readReleaseScope } from './trace-registries.mjs';
+import { readManualMarks, readReleaseScope, readTraceFloors } from './trace-registries.mjs';
 
 const MARKS = 'openspec/manual-uat.json';
 const INDEX = 'docs/qa/manual-checklist-index.json';
@@ -172,9 +172,13 @@ const floors = editor(() => ({
 }));
 
 test('the floors of the trace are those of projects.traceability, for its requirements and scenarios', () => {
-  assert.deepEqual(readFloors(floors()), { floors: { requirements: 100, scenarios: 0 }, problems: [] });
-  assert.deepEqual(readFloors(null), { floors: null, problems: ['trace-floors.json is missing'] });
-  assert.deepEqual(readFloors(floors((value) => { value.projects.traceability = {}; })), {
+  assert.deepEqual(readTraceFloors(floors(), null), { floors: { requirements: 100, scenarios: 0 }, problems: [] });
+  assert.deepEqual(readTraceFloors(null, floors()), { floors: null, problems: ['trace-floors.json is missing'] });
+  assert.deepEqual(readTraceFloors(floors((value) => { value.projects.traceability.requirements = 99; }), floors()), {
+    floors: null,
+    problems: ['trace-floors.json: projects.traceability.requirements went down from 100 to 99. A floor never goes down: only the owner waives one'],
+  });
+  assert.deepEqual(readTraceFloors(floors((value) => { value.projects.traceability = {}; }), null), {
     floors: null,
     problems: [
       'trace-floors.json: projects.traceability.requirements must be a whole number from 0 to 100',

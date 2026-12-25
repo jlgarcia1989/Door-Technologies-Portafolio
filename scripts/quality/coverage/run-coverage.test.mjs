@@ -93,6 +93,18 @@ test('a run that something else ends never passes', (t) => {
   assert.equal(stderr.trimEnd(), process.platform === 'win32' ? '' : 'coverage run: the suites did not end by themselves: SIGTERM');
 });
 
+test('a run that cannot start never passes', (t) => {
+  const projects = structuredClone(PROJECTS);
+  // Every glob is an argument of the run, and this one is longer than Windows and Linux allow.
+  projects.shop.tests = [`test/**/{shop,${'€'.repeat(60000)}}.test.cjs`];
+  const scope = JSON.stringify({ version: 1, rule: 'What the gates measure.', projects, evidence: [] });
+  const root = makeRepository(t, shop({ [SCOPE_FILE]: scope }), 'run-coverage-');
+  const { status, stdout, stderr } = run(SCRIPT, [root]);
+  assert.equal(status, 1);
+  assert.equal(stdout, '');
+  assert.match(stderr.trimEnd(), /^coverage run: the suites did not end by themselves: spawnSync \S.* (?:ENAMETOOLONG|E2BIG)$/);
+});
+
 test('a problem of the scope stops the run, and no earlier report stays', (t) => {
   const stale = { [REPORT_FILE]: 'SF:server.js\nDA:1,1\nend_of_record\n' };
   const unmatched = structuredClone(PROJECTS);

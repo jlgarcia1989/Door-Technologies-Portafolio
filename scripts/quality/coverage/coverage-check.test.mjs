@@ -16,10 +16,10 @@ import { REPORT_FILE } from './lcov.mjs';
 
 const require = createRequire(import.meta.url);
 const { commitWorkTree, makeRepository, setRef } = require('../../../test/support/fixture-repository.cjs');
+const { environmentOfCommand } = require('../../../test/support/with-environment.cjs');
 
 const SCRIPT = fileURLToPath(new URL('./coverage-check.mjs', import.meta.url));
-/** What a runner sets, which must not reach the check from the run of these tests. */
-const OF_THE_RUN = ['GITHUB_ACTIONS', 'GITHUB_SHA', 'EVENT_NAME', 'PR_BASE_SHA', 'PUSH_BEFORE_SHA'];
+const FLOORS_FILE = 'scripts/quality/coverage/coverage-floors.json';
 const PROJECTS = {
   shop: { include: ['server.js'], tests: [], fixtures: [], exclusions: 'shop-exclusions.json' },
   tooling: { include: ['check.mjs'], tests: [], fixtures: [], exclusions: 'tooling-exclusions.json' },
@@ -39,9 +39,7 @@ function shop(t, lineFloor = 66) {
   const root = makeRepository(t, {
     [SCOPE_FILE]: JSON.stringify({ version: 1, rule: 'What the gates measure.', projects: PROJECTS, evidence: [] }),
     'project-structure.json': '{"version":1,"apps":[{"name":"shop"}]}',
-    'scripts/quality/coverage/coverage-floors.json': JSON.stringify({
-      version: 1, projects: { shop: { line: lineFloor, branch: 50, basis: 'Measured in the fixture.' } },
-    }),
+    [FLOORS_FILE]: JSON.stringify({ version: 1, projects: { shop: { line: lineFloor, branch: 50, basis: 'Measured in the fixture.' } } }),
     'shop-exclusions.json': '{"version":1,"project":"shop","entries":[]}',
     'tooling-exclusions.json': '{"version":1,"project":"tooling","entries":[]}',
     [CRITICAL_FILE]: '{"version":1,"basis":"The fixture says so.","projects":{"shop":[]}}',
@@ -76,8 +74,7 @@ function commitFile(root, file, text, ...parents) {
  *   both outputs
  */
 function run(args, environment = {}) {
-  const inherited = Object.entries(process.env).filter(([name]) => !OF_THE_RUN.includes(name));
-  const env = { ...Object.fromEntries(inherited), ...environment };
+  const env = environmentOfCommand(environment);
   const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', env, windowsHide: true });
   /** @param {string} text */
   const lines = (text) => text.split('\n').filter((line) => line !== '');
@@ -91,6 +88,7 @@ const MEASURED = [
   'shop: 50 % of its branches ran (1 of 2), floor 50 %',
   'tooling: 100 % of its lines ran (1 of 1), no floor',
   'tooling: 100 % of its branches ran (1 of 1), no floor',
+  'minimums of each file of tooling: 1 of 1 reach them',
   'critical modules of shop: none',
 ];
 const TOOLING_UNCHANGED = 'diff coverage of tooling: not run: no measured changed line';
@@ -165,6 +163,29 @@ test('a stacked branch names its parent as the base, and its own changes are jud
     ...ofTheBranch,
     '- nothing measures js/form.js, where this code of the base changed or is gone: js/form.js:1. The change browser-test-suite measures browser code, and comes before this one',
   ]);
+});
+
+test('code that moves into what the suites measure counts whole, unless the base measured it at its old path', (t) => {
+  const { root, base } = shop(t);
+  const scope = fs.readFileSync(path.join(root, SCOPE_FILE), 'utf8');
+  const unmeasured = commitFile(root, SCOPE_FILE, scope.replace('server.js', 'check.mjs'), base);
+  fs.renameSync(path.join(root, 'server.js'), path.join(root, 'app.js'));
+  fs.writeFileSync(path.join(root, REPORT_FILE), REPORT.replace('SF:server.js', 'SF:app.js'));
+  setRef(root, 'HEAD', commitFile(root, SCOPE_FILE, scope.replace('server.js', 'app.js'), unmeasured));
+  assert.deepEqual(run([root, '--base', base]).errors, []);
+  assert.deepEqual(run([root, '--base', unmeasured]).errors, [
+    '- shop: 66.66 % of its changed lines ran (2 of 3), under the minimum of 90 %. Not run: app.js:2',
+    '- shop: 50 % of its changed branches ran (1 of 2), under the minimum of 80 %. Not run: app.js:2',
+  ]);
+});
+
+test('a change that lowers a floor of the base fails, with or without a report', (t) => {
+  const { root } = shop(t);
+  const file = path.join(root, FLOORS_FILE);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('66', '60'));
+  const lowered = '- coverage-floors.json: projects.shop.line went down from 66 to 60. A floor never goes down: only the owner waives one';
+  assert.deepEqual(run([root]).errors, [lowered]);
+  assert.deepEqual(run([root, '--no-report', 'the push was verified']).errors, [lowered]);
 });
 
 test('a manual dispatch runs the diff gates from origin/main, and a push does not run the diff coverage', (t) => {

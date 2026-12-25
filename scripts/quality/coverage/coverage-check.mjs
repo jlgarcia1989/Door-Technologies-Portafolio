@@ -6,7 +6,7 @@
 // Without a path it checks its own repository. In CI the event names the base (design D14). Locally it is
 // origin/main unless --base names another, such as the parent of a stacked branch. --no-report says why the
 // suites did not run. It exits with 0 when the check passes, 1 when it fails and 2 when it cannot use the
-// root, an option or the base.
+// root, an option, the base or a changed file.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,7 +33,7 @@ process.exitCode = runCommand({
       noReport,
       event,
       changes: changedFiles(repoRoot, commit, CODE_EXTENSIONS),
-      readBase: (file) => /** @type {string} */ (readFileAt(repoRoot, commit, file)),
+      readBase: (file) => readFileAt(repoRoot, commit, file),
     });
     return printResult(NAME, result, `, compared with ${commit} (${event})`);
   },

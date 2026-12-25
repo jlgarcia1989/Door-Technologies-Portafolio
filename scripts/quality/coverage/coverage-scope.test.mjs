@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { openRepository } from '../trace/trace-repository.mjs';
-import { SCOPE_FILE, assignSources, loadScope, readScope } from './coverage-scope.mjs';
+import { SCOPE_FILE, assignSources, findMeasured, loadScope, readScope } from './coverage-scope.mjs';
 
 const MANIFEST = 'project-structure.json';
 const PROJECTS = {
@@ -19,7 +19,7 @@ const PROJECTS = {
   tooling: {
     include: ['scripts/**/*.mjs', 'test/support/**/*.cjs'],
     tests: ['scripts/**/*.test.mjs'],
-    fixtures: ['test/support/*-fixtures.cjs'],
+    fixtures: ['test/support/*-fixtures.*'],
     exclusions: 'scripts/tooling-exclusions.json',
   },
 };
@@ -130,9 +130,9 @@ test('a glob that matches nothing is a problem, whatever it lists', () => {
 });
 
 test('an include glob that matches only tests or fixtures measures nothing', () => {
-  const shop = { ...SHOP, include: ['server.js', 'test/*.cjs'], fixtures: ['server.js'] };
-  assert.deepEqual(assignSources({ ...SCOPE, projects: [shop, TOOLING] }, FILES).problems, [
-    'coverage-scope.json: the glob server.js of shop matches no source file',
+  const shop = { ...SHOP, include: ['test/data/*.cjs', 'test/*.cjs'], fixtures: ['test/data/*'] };
+  assert.deepEqual(assignSources({ ...SCOPE, projects: [shop, TOOLING] }, [...FILES, 'test/data/prices.cjs']).problems, [
+    'coverage-scope.json: the glob test/data/*.cjs of shop matches no source file',
     'coverage-scope.json: the glob test/*.cjs of shop matches no source file',
   ]);
 });
@@ -152,6 +152,33 @@ test('a test file that no test glob matches is a problem, because npm test never
   ]);
 });
 
+test('no list leaves source code out: tests are test files, fixtures sit in a test folder and evidence in a reports folder', () => {
+  const files = [...FILES, 'app/test/data.cjs', 'latest/data.cjs', 'reports/probe.cjs', 'my-reports/probe.cjs'];
+  const shop = { ...SHOP, tests: ['test/**/*.test.cjs', 'lib/*.js'], fixtures: ['app/test/*', 'latest/*', 'lib/deep/**'] };
+  const evidence = [...EVIDENCE, 'reports/*', 'my-reports/*', 'server.js'];
+  assert.deepEqual(assignSources({ projects: [shop, TOOLING], evidence }, files).problems, [
+    // The three lists took all of the source of the shop.
+    'coverage-scope.json: the glob server.js of shop matches no source file',
+    'coverage-scope.json: the glob lib/**/*.js of shop matches no source file',
+    'coverage-scope.json: a tests glob matches lib/cart.js, which is no test file',
+    'coverage-scope.json: a fixtures glob matches lib/deep/er/tax.js, which is in no test folder',
+    'coverage-scope.json: a fixtures glob matches latest/data.cjs, which is in no test folder',
+    'coverage-scope.json: an evidence glob matches server.js, which is in no reports folder',
+    'coverage-scope.json: an evidence glob matches my-reports/probe.cjs, which is in no reports folder',
+  ]);
+});
+
+test('the measured files of a scope are the source of its projects, and a scope that cannot be read measures none', () => {
+  assert.deepEqual(findMeasured(scope(), [...FILES, 'js/form.js']), new Set([
+    'lib/cart.js', 'lib/deep/er/tax.js', 'server.js', 'scripts/check.mjs', 'test/support/double.cjs',
+  ]));
+  assert.deepEqual(findMeasured(scope(), ['lib/old.js', 'old/cart.js']), new Set(['lib/old.js']));
+  const wider = scope((value) => { value.projects.shop.include.push('changes/**/*.cjs'); });
+  assert.deepEqual(findMeasured(wider, ['changes/pay/reports/probe.cjs', 'changes/pay/total.cjs']), new Set(['changes/pay/total.cjs']));
+  assert.deepEqual(findMeasured(null, FILES), new Set());
+  assert.deepEqual(findMeasured('{}', FILES), new Set());
+});
+
 /**
  * @param {Record<string, string>} changes the text of the scope or of the manifest
  * @returns {import('../trace/trace-repository.mjs').Repository} a shop whose files hold those texts
@@ -161,12 +188,14 @@ function shopWith(changes) {
   return { files: [...FILES, ...Object.keys(texts)], read: (file) => texts[file] ?? null };
 }
 
-test('the scope of a repository says which projects are apps of the manifest, and holds their source files', () => {
+test('the scope of a repository says which projects are apps of the manifest, and holds their source and their code in fixtures', () => {
   const { files, read } = shopWith({});
-  assert.deepEqual(loadScope({ files: [...files, 'js/form.js'], read }), {
+  assert.deepEqual(loadScope({ files: [...files, 'js/form.js', 'test/support/shop-fixtures.json'], read }), {
     projects: [
-      { ...SHOP, isApp: true, files: ['lib/cart.js', 'lib/deep/er/tax.js', 'server.js'] },
-      { ...TOOLING, isApp: false, files: ['scripts/check.mjs', 'test/support/double.cjs'] },
+      { ...SHOP, isApp: true, files: ['lib/cart.js', 'lib/deep/er/tax.js', 'server.js'], fixtureCode: [] },
+      {
+        ...TOOLING, isApp: false, files: ['scripts/check.mjs', 'test/support/double.cjs'], fixtureCode: ['test/support/shop-fixtures.cjs'],
+      },
     ],
     unmeasured: ['js/form.js'],
     problems: [],
@@ -202,4 +231,5 @@ test('the scope of this repository measures the app and the tooling, and all of 
   assert.ok(tooling.includes('scripts/ci/base-commit.mjs'));
   assert.ok(unmeasured.includes('js/main.js'));
   assert.deepEqual(unmeasured.filter((file) => !/^(?:js\/.+\.js|(?:components\/)?[^/]+\.html)$/.test(file)), []);
+  assert.deepEqual(projects.map(({ fixtureCode }) => fixtureCode), [[], ['test/support/spec-fixtures.cjs']]);
 });

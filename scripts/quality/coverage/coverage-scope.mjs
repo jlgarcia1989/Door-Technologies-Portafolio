@@ -30,8 +30,8 @@ const HOLDS_CODE = new RegExp(`\\.(?:${CODE_EXTENSIONS.join('|')})$`, 'i');
  */
 
 /**
- * @typedef {ProjectScope & { isApp: boolean, files: string[] }} MeasuredProject a project of the scope,
- *   whether the manifest declares it as an app, and its source files
+ * @typedef {ProjectScope & { isApp: boolean, files: string[], fixtureCode: string[] }} MeasuredProject a project
+ *   of the scope, whether the manifest declares it as an app, its source files, and its fixtures that can hold code
  */
 
 /**
@@ -99,19 +99,46 @@ function matchesAny(file, globs) {
 }
 
 /**
+ * @param {string} folder
+ * @returns {(file: string) => boolean} whether a file sits in a folder of that name, at any depth
+ */
+function isUnder(folder) {
+  return (file) => path.posix.dirname(file).split('/').includes(folder);
+}
+
+/**
+ * Finds what the lists that hold no source code take by mistake. Without this rule, one of them could hide
+ * source code from every gate in silence.
+ * @param {{ tests: string[], fixtures: string[], evidence: string[] }} globs
+ * @param {string[]} files the files of the repository
+ * @returns {string[]}
+ */
+function strayProblems({ tests, fixtures, evidence }, files) {
+  /** @param {string} name @param {string[]} globs @param {(file: string) => boolean} belongs @param {string} place */
+  const straysOf = (name, globs, belongs, place) => files
+    .filter((file) => matchesAny(file, globs) && !belongs(file))
+    .map((file) => `${name} glob matches ${file}, which is ${place}`);
+  return [
+    ...straysOf('a tests', tests, isTestFile, 'no test file'),
+    ...straysOf('a fixtures', fixtures, isUnder('test'), 'in no test folder'),
+    ...straysOf('an evidence', evidence, isUnder('reports'), 'in no reports folder'),
+  ];
+}
+
+/**
  * Gives each project its source files: those that its include globs match, without the test files and
  * the fixtures of any project, and without the evidence.
  * @param {Scope} scope
  * @param {string[]} files the files of the repository
  * @returns {{ sources: Map<string, string[]>, unmeasured: string[], problems: string[] }} the source files
  *   of each project, and the files that can hold code and that no project measures, in the order of the
- *   files. There is one problem for each glob that matches nothing and for each test file that npm test
- *   never runs
+ *   files. There is one problem for each glob that matches nothing, for each test file that npm test never
+ *   runs, and for each file that one of the other lists takes by mistake
  */
 export function assignSources({ projects, evidence }, files) {
   const testGlobs = projects.flatMap(({ tests }) => tests);
-  const noSource = [...testGlobs, ...projects.flatMap(({ fixtures }) => fixtures), ...evidence];
-  const code = files.filter((file) => !matchesAny(file, noSource));
+  const fixtureGlobs = projects.flatMap(({ fixtures }) => fixtures);
+  const code = files.filter((file) => !matchesAny(file, [...testGlobs, ...fixtureGlobs, ...evidence]));
   const idle = projects.flatMap((project) => GLOB_FIELDS.flatMap((field) => {
     const [candidates, kind] = field === 'include' ? [code, 'source file'] : [files, 'file'];
     return project[field]
@@ -124,12 +151,23 @@ export function assignSources({ projects, evidence }, files) {
   const neverRun = files
     .filter((file) => isTestFile(file) && !matchesAny(file, testGlobs))
     .map((file) => `no test glob matches ${file}`);
+  const strays = strayProblems({ tests: testGlobs, fixtures: fixtureGlobs, evidence }, files);
   const included = projects.flatMap(({ include }) => include);
   return {
     sources: new Map(projects.map(({ name, include }) => [name, code.filter((file) => matchesAny(file, include))])),
     unmeasured: code.filter((file) => HOLDS_CODE.test(file) && !matchesAny(file, included)),
-    problems: [...idle, ...idleEvidence, ...neverRun].map((problem) => `${SCOPE_NAME}: ${problem}`),
+    problems: [...idle, ...idleEvidence, ...neverRun, ...strays].map((problem) => `${SCOPE_NAME}: ${problem}`),
   };
+}
+
+/**
+ * @param {string | null} text the text of coverage-scope.json, or null when it does not exist
+ * @param {string[]} files
+ * @returns {Set<string>} those that a project of that scope measures: none when the scope has a problem
+ */
+export function findMeasured(text, files) {
+  const { sources } = assignSources(readScope(text), files);
+  return new Set([...sources.values()].flat());
 }
 
 /**
@@ -165,7 +203,11 @@ export function loadScope(repository) {
     .filter((app) => !sources.has(app))
     .map((app) => `${SCOPE_NAME}: the app ${app} of ${MANIFEST} has no entry`);
   const found = [...problems, ...manifestProblems, ...missing];
-  const projects = scope.projects.map((project) => (
-    { ...project, isApp: apps.includes(project.name), files: /** @type {string[]} */ (sources.get(project.name)) }));
+  const projects = scope.projects.map((project) => ({
+    ...project,
+    isApp: apps.includes(project.name),
+    files: /** @type {string[]} */ (sources.get(project.name)),
+    fixtureCode: repository.files.filter((file) => HOLDS_CODE.test(file) && matchesAny(file, project.fixtures)),
+  }));
   return found.length > 0 ? { projects: [], unmeasured: [], problems: found } : { projects, unmeasured, problems: [] };
 }

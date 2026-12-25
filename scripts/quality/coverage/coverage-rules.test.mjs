@@ -37,11 +37,12 @@ function registry(project, ...entries) {
 /**
  * @param {number} line
  * @param {string} code
- * @returns {object} the entry of a line of server.js that cannot run
+ * @param {string} [file]
+ * @returns {object} the entry of a line that cannot run
  */
-function defensive(line, code) {
+function defensive(line, code, file = 'server.js') {
   return {
-    kind: 'branch', pattern: `server.js:${line}`, category: 'defensive-unreachable', reason: 'It is kept.', code, evidence: 'No caller reaches it.',
+    kind: 'branch', pattern: `${file}:${line}`, category: 'defensive-unreachable', reason: 'It is kept.', code, evidence: 'No caller reaches it.',
   };
 }
 
@@ -53,7 +54,7 @@ function critical(...shop) {
   return JSON.stringify({ version: 1, basis: 'The fixture says so.', projects: { shop } });
 }
 
-/** The texts of a shop: six lines of code that the suites measure, two in its tooling, and a browser module. */
+/** The texts of a shop: six lines of code that the suites measure, ten in its tooling, and a browser module. */
 const TEXTS = Object.freeze({
   [SCOPE_FILE]: JSON.stringify({ version: 1, rule: 'What the gates measure.', projects: PROJECTS, evidence: [] }),
   'project-structure.json': '{"version":1,"apps":[{"name":"shop"}]}',
@@ -63,7 +64,7 @@ const TEXTS = Object.freeze({
   [CRITICAL_FILE]: critical(),
   'server.js': 'one\ntwo\nthree\nfour\n',
   'lib/cart.js': 'one\n\n// a note\nno line end',
-  'scripts/check.mjs': 'one\ntwo\n',
+  'scripts/check.mjs': 'one\n'.repeat(10),
   'js/form.js': '// a note\nsend();\n',
   'test/shop.test.cjs': 'one\n',
 });
@@ -88,7 +89,8 @@ function records(file, lineHits, branches = []) {
 const SERVER = records('server.js', [1, 1, 0, 0], [[1, 1], [2, 1], [3, 0]]);
 // Node.js reports the blank line and the comment as lines that ran, and a branch of the module on any line.
 const CART = records('lib\\cart.js', [2, 2, 2, 2], [[3, 9], [4, 0]]);
-const CHECK = records('scripts/check.mjs', [1, 0], [[1, 1], [2, 0], [2, 0]]);
+// Its lines and its branches are just at the minimums.
+const CHECK = records('scripts/check.mjs', [1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [[1, 1], [2, 1], [3, 1], [4, 1], [10, 0]]);
 const REPORT = SERVER + CART + CHECK;
 
 /**
@@ -110,13 +112,17 @@ function check(input = {}, texts = {}) {
   const files = Object.keys(all).filter((file) => all[file] !== null).sort();
   const repository = { files, read: (/** @type {string} */ file) => all[file] ?? null };
   return checkCoverage(repository, {
-    report: REPORT, event: 'pull_request', changes: new Map(), readBase: (file) => all[file] ?? '', ...input,
+    report: REPORT, event: 'pull_request', changes: new Map(), readBase: (file) => all[file] ?? null, ...input,
   });
 }
 
 const EXCLUSIONS = [`exclusions of shop: 0 listed in ${SHOP_REGISTRY}`, `exclusions of tooling: 0 listed in ${TOOLING_REGISTRY}`];
 const SHOP = ['shop: 66.66 % of its lines ran (4 of 6), floor 66 %', 'shop: 50 % of its branches ran (2 of 4), floor 50 %'];
-const TOOLING = ['tooling: 50 % of its lines ran (1 of 2), no floor', 'tooling: 33.33 % of its branches ran (1 of 3), no floor'];
+const TOOLING = [
+  'tooling: 90 % of its lines ran (9 of 10), no floor',
+  'tooling: 80 % of its branches ran (4 of 5), no floor',
+  'minimums of each file of tooling: 1 of 1 reach them',
+];
 const MEASURED = [...EXCLUSIONS, ...SHOP, ...TOOLING, 'critical modules of shop: none'];
 const [SHOP_UNCHANGED, TOOLING_UNCHANGED] = ['shop', 'tooling'].map((project) => `diff coverage of ${project}: not run: no measured changed line`);
 const UNMEASURED = 'unmeasured code: changed in 0 of 1 files';
@@ -137,6 +143,24 @@ test('an app without valid floors fails, and is still measured', () => {
   const { notes, failures } = check({}, { [FLOORS_FILE]: null });
   assert.deepEqual(notes.slice(2, 4), ['shop: 66.66 % of its lines ran (4 of 6), no floor', 'shop: 50 % of its branches ran (2 of 4), no floor']);
   assert.deepEqual(failures, ['coverage-floors.json is missing']);
+});
+
+test('floors that went down from the base fail, and so do floors that no gate reads, on every event and without a report', () => {
+  const inputs = [
+    ...(/** @type {const} */ (['pull_request', 'push', 'workflow_dispatch', 'local'])).map((event) => ({ event })),
+    { report: null, noReport: 'the push was verified' },
+  ];
+  for (const input of inputs) {
+    const readBase = (/** @type {string} */ file) => (file === FLOORS_FILE ? floors(67, 50) : null);
+    assert.deepEqual(check({ ...input, readBase }).failures, [
+      'coverage-floors.json: projects.shop.line went down from 67 to 66. A floor never goes down: only the owner waives one',
+    ]);
+    const entry = { line: 66, branch: 50, basis: 'Measured in the fixture.' };
+    const stray = JSON.stringify({ version: 1, projects: { shop: entry, tooling: entry } });
+    assert.deepEqual(check(input, { [FLOORS_FILE]: stray }).failures, [
+      'coverage-floors.json: no gate reads projects.tooling, so it must go',
+    ]);
+  }
 });
 
 test('files of the report that the scope does not measure are not counted', () => {
@@ -165,6 +189,62 @@ test('the changed lines of each project are judged by themselves, on every event
     notes: [...MEASURED, 'diff coverage: not run: the standard asks for it on a pull request', UNMEASURED],
     failures: [],
   });
+});
+
+test('each file of the tooling, which has no floor, reaches the minimums on every event, and an app has its floors', () => {
+  const report = SERVER + CART + records('scripts/check.mjs', Array(10).fill(0));
+  for (const event of /** @type {const} */ (['pull_request', 'push', 'workflow_dispatch', 'local'])) {
+    const { notes, failures } = check({ event, report });
+    assert.ok(notes.includes('minimums of each file of tooling: 0 of 1 reach them'));
+    assert.deepEqual(failures, [
+      'scripts/check.mjs: 0 % of its lines ran (0 of 10), under the minimum of 90 %. Not run: scripts/check.mjs:1-10',
+    ]);
+  }
+});
+
+test('a listed defensive line of the tooling counts for the minimums of no file', () => {
+  const report = SERVER + CART + records('scripts/check.mjs', [1, 1, 1, 1, 1, 1, 1, 1, 0, 0]);
+  assert.deepEqual(check({ report }).failures, [
+    'scripts/check.mjs: 80 % of its lines ran (8 of 10), under the minimum of 90 %. Not run: scripts/check.mjs:9-10',
+  ]);
+  const entries = [9, 10].map((line) => defensive(line, 'one', 'scripts/check.mjs'));
+  assert.deepEqual(check({ report }, { [TOOLING_REGISTRY]: registry('tooling', ...entries) }).failures, []);
+});
+
+test('a file that moved from where nothing measured it counts whole, and one that was measured counts its changed lines', () => {
+  /** @param {string} movedFrom @returns {CoverageInput['changes']} */
+  const movedServer = (movedFrom) => new Map([['server.js', { isNew: true, movedFrom, added: new Set([1]), removed: new Set([1]) }]]);
+  const projects = { shop: { ...PROJECTS.shop, include: ['old/**/*.js'], fixtures: ['old/test/*'] } };
+  const scope = JSON.stringify({ version: 1, rule: 'What the gates measured.', projects, evidence: ['old/reports/*'] });
+  /** @param {string} movedFrom @param {string | null} text the scope of the base */
+  const failuresOf = (movedFrom, text) => check({
+    changes: movedServer(movedFrom), readBase: (file) => (file === SCOPE_FILE ? text : null),
+  }).failures;
+  const whole = [
+    'shop: 50 % of its changed lines ran (2 of 4), under the minimum of 90 %. Not run: server.js:3-4',
+    'shop: 66.66 % of its changed branches ran (2 of 3), under the minimum of 80 %. Not run: server.js:3',
+  ];
+  assert.deepEqual(failuresOf('old/server.js', scope), []);
+  for (const place of ['js/server.js', 'test/server.test.cjs', 'old/test/server.js', 'old/reports/server.js']) {
+    assert.deepEqual(failuresOf(place, scope), whole, place);
+  }
+  assert.deepEqual(failuresOf('old/server.js', null), whole);
+  assert.deepEqual(failuresOf('old/server.js', '{}'), whole);
+});
+
+test('every run names the code in the fixtures, which nothing measures', () => {
+  const projects = { ...PROJECTS, shop: { ...PROJECTS.shop, fixtures: ['test/data/*'] } };
+  const texts = {
+    [SCOPE_FILE]: JSON.stringify({ version: 1, rule: 'What the gates measure.', projects, evidence: [] }),
+    'test/data/prices.cjs': 'prices();\n',
+    'test/data/page.html': '<p>One</p>\n',
+    'test/data/prices.csv': 'one\n',
+  };
+  for (const input of [{}, { report: null, noReport: 'the push was verified' }]) {
+    assert.deepEqual(check(input, texts).notes.slice(0, 3), [
+      EXCLUSIONS[0], 'code in the fixtures of shop, which nothing measures: test/data/page.html, test/data/prices.cjs', EXCLUSIONS[1],
+    ]);
+  }
 });
 
 test('blank lines and comments are no changed lines', () => {
@@ -203,7 +283,10 @@ test('code that nothing measures fails when it changes, whatever the event, and 
     assert.equal(notes.at(-1), 'unmeasured code: changed in 1 of 1 files');
     assert.deepEqual(failures, [`nothing measures the changed code js/form.js:2. ${remedy}`]);
   }
-  const removal = { changes: new Map([['js/form.js', { isNew: false, added: new Set(), removed: new Set([1]) }]]), readBase: () => 'check();\n' };
+  const removal = {
+    changes: new Map([['js/form.js', { isNew: false, added: new Set(), removed: new Set([1]) }]]),
+    readBase: (/** @type {string} */ file) => (file === 'js/form.js' ? 'check();\n' : null),
+  };
   assert.deepEqual(check(removal).failures, [`nothing measures js/form.js, where this code of the base changed or is gone: js/form.js:1. ${remedy}`]);
 });
 

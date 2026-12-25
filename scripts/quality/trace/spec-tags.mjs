@@ -36,20 +36,23 @@ export function isTestFile(file) {
 
 /**
  * Blanks every block comment that starts a line. One inside a line of code stays, because `/*` may
- * be part of a string there, as in a glob.
+ * be part of a string there, as in a glob. So does one that nothing ends: as a comment it would be an
+ * error of syntax, so it is text of a template literal, and what follows it is code.
  * @param {string[]} lines
  * @returns {string[]}
  */
 export function withoutBlockComments(lines) {
+  const lastEnd = lines.findLastIndex((line) => line.includes('*/'));
   let isOpen = false;
-  return lines.map((line) => {
+  return lines.map((line, index) => {
     let rest = line;
     while (isOpen || rest.trimStart().startsWith('/*')) {
       const end = rest.indexOf('*/', isOpen ? 0 : rest.indexOf('/*') + 2);
-      isOpen = end === -1;
-      if (isOpen) {
-        return '';
+      if (end === -1) {
+        isOpen = index < lastEnd;
+        return isOpen ? '' : rest;
       }
+      isOpen = false;
       rest = rest.slice(end + 2);
     }
     return rest;

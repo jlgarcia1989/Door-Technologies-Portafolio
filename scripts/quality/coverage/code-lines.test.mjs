@@ -22,6 +22,13 @@ test('a line of JavaScript holds code unless it is blank or a comment', () => {
   ))], [4, 7, 9]);
 });
 
+test('an opening of a comment inside a template literal hides the code below it only up to the next end of one', () => {
+  // As a comment it would be an error of syntax, so without an end it is text.
+  assert.deepEqual([...codeLines(text('const glob = `', '/*`;', 'send();'))], [1, 2, 3]);
+  assert.deepEqual([...codeLines(text('/* a note', 'on two lines */', 'const glob = `', '/* one */ /*`;', 'send();'))], [3, 4, 5]);
+  assert.deepEqual([...codeLines(text('const glob = `', '/*`;', 'send();', '/* a note */', 'send();'))], [1, 5]);
+});
+
 test('a file without code has no line of code', () => {
   assert.deepEqual([...codeLines('')], []);
   assert.deepEqual([...codeLines(text('// only a comment'))], []);
