@@ -17,7 +17,8 @@ const NETWORK_MODULE_LOAD = new RegExp(
 );
 const NODE_CLIENTS =
   /(?<![.\w$])fetch\s*\(|\b(?:globalThis|global)\s*\.\s*fetch\b|=\s*fetch\s*[;,)]|\bnew\s+(?:WebSocket|EventSource)\b/;
-const AXIOS_BYPASS_OPTIONS = /\b(?:proxy|adapter)\s*:/;
+// The first three are ordinary words, so each one counts only as the name of an option, with its colon.
+const AXIOS_BYPASS_OPTIONS = /\b(?:proxy|adapter|transport)\s*:|\b(?:httpAgent|httpsAgent|socketPath)\b/;
 const AXIOS_DEFAULTS = /\baxios\s*\.\s*defaults\b/;
 const PROXY_VARIABLE = /_(?:PROXY|proxy)\b/;
 const DOTENV_MENTION = /dotenv/g;
@@ -52,7 +53,7 @@ function checkServerSources(sources) {
       problems.push(`${file}: uses a Node.js client (fetch, WebSocket or EventSource) that ignores the proxy variables`);
     }
     if (AXIOS_BYPASS_OPTIONS.test(text) || AXIOS_DEFAULTS.test(text)) {
-      problems.push(`${file}: sets an axios proxy or adapter, or changes axios defaults`);
+      problems.push(`${file}: gives axios a proxy, an adapter, an agent, a socket or a transport, or changes its defaults`);
     }
     if (PROXY_VARIABLE.test(text)) {
       problems.push(`${file}: touches a proxy variable`);

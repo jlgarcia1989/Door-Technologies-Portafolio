@@ -8,7 +8,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { runGit } = require('../../scripts/quality/trace/git-command.mjs');
+const { checkRoot } = require('../../scripts/quality/trace/trace-repository.mjs');
 const { SITE_ORIGIN } = require('./request-helper.cjs');
 
 const OWNED_LIST_NAMES = ['knownMissing', 'notUrls', 'runtimeReferences'];
@@ -32,7 +33,6 @@ const SCANNED_KINDS = Object.freeze([
   { found: 'references', listName: 'knownMissing', untracked: 'reference not tracked', unused: 'nothing references it any more' },
   { found: 'scriptStrings', listName: 'notUrls', untracked: 'script file name not tracked', unused: 'no script names it any more' },
 ]);
-const GIT_BUFFER_BYTES = 64 * 1024 * 1024;
 const CASE_NOTE = ", and Render's file system is case-sensitive";
 const OUTSIDE = Object.freeze({ kind: 'outside' });
 const UNREADABLE = Object.freeze({ kind: 'unreadable' });
@@ -173,28 +173,11 @@ function validateOwnedLists(owned) {
 }
 
 /**
- * Lists the files that git tracks, by exact path, after checking that the root is the top
- * level of a work tree.
- * @param {string} repoRoot an absolute path
- * @returns {Set<string>}
+ * @param {string} repoRoot
+ * @returns {Set<string>} the files that git tracks, by their exact path
  */
 function trackedFiles(repoRoot) {
-  let toTopLevel;
-  try {
-    toTopLevel = execFileSync('git', ['rev-parse', '--show-cdup'], { cwd: repoRoot, encoding: 'utf8', stdio: 'pipe' });
-  } catch {
-    throw new Error(`${repoRoot} is not a git work tree`);
-  }
-  if (toTopLevel.trim() !== '') {
-    throw new Error(`${repoRoot} is not the top level of a git work tree`);
-  }
-  const listing = execFileSync('git', ['ls-files', '-z'], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    stdio: 'pipe',
-    maxBuffer: GIT_BUFFER_BYTES,
-  });
-  return new Set(listing.split('\0').filter((file) => file !== ''));
+  return new Set(runGit(repoRoot, ['ls-files', '-z']).split('\0').filter((file) => file !== ''));
 }
 
 /**
@@ -528,10 +511,8 @@ function judge(scan, tracked, owned) {
  *   top level of a git work tree; owned: the owned lists
  * @returns {Inventory}
  */
-function collectInventory({ repoRoot, owned } = /** @type {any} */ ({})) {
-  if (typeof repoRoot !== 'string' || !path.isAbsolute(repoRoot)) {
-    throw new Error('the repository root must be an absolute path');
-  }
+function collectInventory({ repoRoot, owned }) {
+  checkRoot(repoRoot);
   const lists = validateOwnedLists(owned);
   const tracked = trackedFiles(repoRoot);
   return judge(scanSite(repoRoot, inOrder(tracked)), tracked, lists);

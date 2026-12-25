@@ -132,6 +132,27 @@ test('the server reports the names of the environment the harness built', LIMITS
   }
 });
 
+test('the server listens only on this machine, whatever address it asks for', LIMITS, async (t) => {
+  // server.js names no address, so in production it listens on all of them.
+  for (const listenArguments of ['', ', ready', ", '0.0.0.0'", ", '::', ready"]) {
+    await t.test(`listen(PORT${listenArguments})`, () => withFakeRepository(
+      `const app = require(${JSON.stringify(EXPRESS)})();\n` +
+        "let state = '';\nfunction ready() {\n  state = ', ready';\n}\n" +
+        `const server = app.listen(process.env.PORT${listenArguments});\n` +
+        'app.use((request, response) => response.send(server.address().address + state));\n',
+      async (repoRoot) => {
+        const server = await startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries() });
+        try {
+          const { body } = await createRequester({ serverOrigin: server.origin }).send('/');
+          assert.equal(String(body), listenArguments.includes('ready') ? '127.0.0.1, ready' : '127.0.0.1');
+        } finally {
+          await server.stop();
+        }
+      },
+    ));
+  }
+});
+
 test('an unexpected environment name stops the server and fails the start', LIMITS, () =>
   withFakeRepository(
     `process.env.UNEXPECTED_NAME = 'x';\nrequire(${JSON.stringify(EXPRESS)})().listen(process.env.PORT);\n`,

@@ -76,6 +76,11 @@ test('axios options or defaults that bypass the proxy break the precondition', (
   for (const text of [
     'axios.get(url, { proxy: false });',
     'const client = axios.create({ adapter: custom });',
+    'axios.get(url, { httpsAgent: new HttpsProxyAgent(other) });',
+    'axios.get(url, { httpsAgent });',
+    'axios.get(url, { timeout: 1000, httpAgent });',
+    "axios.get(url, { socketPath: '/var/run/other.sock' });",
+    'axios.get(url, { transport: other });',
     'axios.defaults.proxy = false;',
     'axios . defaults . adapter = custom;',
   ]) {

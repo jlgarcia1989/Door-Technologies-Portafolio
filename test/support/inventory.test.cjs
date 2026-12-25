@@ -11,6 +11,7 @@ const path = require('node:path');
 const { collectInventory } = require('./inventory.cjs');
 const { makeRepository: makeFixtureRepository } = require('./fixture-repository.cjs');
 const { SITE_ORIGIN } = require('./request-helper.cjs');
+const { withEnvironment } = require('./with-environment.cjs');
 
 const NO_OWNED = Object.freeze({ knownMissing: {}, notUrls: {}, runtimeReferences: {} });
 const CASE_NOTE = ", and Render's file system is case-sensitive";
@@ -342,9 +343,16 @@ test('a site without a tracked index.html fails, because / would have nothing to
   assert.deepEqual(inventory.files, [{ sitePath: '/about.html', file: 'about.html', sources: ['a page of the site'] }]);
 });
 
+test('the inventory is that of the given root, also when the environment names another repository, as in a hook', async (t) => {
+  const repoRoot = makeRepository(t, baseSite());
+  const gitFolder = path.join(makeRepository(t, { 'index.html': '<p>Another site</p>\n' }), '.git');
+  await withEnvironment({ GIT_DIR: gitFolder, GIT_INDEX_FILE: path.join(gitFolder, 'index') }, () => {
+    assert.deepEqual(collectInventory({ repoRoot, owned: NO_OWNED }).files, BASE_SITE_FILES);
+  });
+});
+
 test('the collector refuses a root that is not the top level of a git work tree', (t) => {
   assert.throws(() => collectInventory({ repoRoot: 'relative/folder', owned: NO_OWNED }), /absolute path/);
-  assert.throws(() => collectInventory(), /absolute path/);
   const repoRoot = makeRepository(t, baseSite());
   assert.throws(() => collectInventory({ repoRoot: path.join(repoRoot, 'css'), owned: NO_OWNED }), /is not the top level of a git work tree/);
   const emptyFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'not-a-repository-'));

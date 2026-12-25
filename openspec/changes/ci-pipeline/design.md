@@ -92,7 +92,7 @@
   - dotenv is loaded with no path;
   - no network module is loaded (`http`, `https`, `http2`, `net`, `tls`, `dgram`, `undici`, and the common third-party clients);
   - the server makes no call to Node.js's own `fetch`, `WebSocket` or `EventSource`;
-  - no axios `proxy` or `adapter` option is set, and no assignment to `axios.defaults`.
+  - axios gets no proxy, adapter, agent, socket or transport of its own (the options `proxy`, `adapter`, `httpAgent`, `httpsAgent`, `socketPath` and `transport`), and nothing names `axios.defaults`.
   - Why: the double only sees clients that honor the proxy variables. `NODE_USE_ENV_PROXY=1` makes Node.js's own clients honor them, but not a client that brings its own agent or socket.
 - **Working directory:** a new temporary folder for each server, removed afterwards. dotenv looks for `.env` only in the working directory, so it finds none.
 - **Environment of the server:**
@@ -130,7 +130,8 @@
   - The harness waits for the server's `exit`, so the coverage is on disk before the runner reads it. It also waits for the end of the error output, and never for `close`, which Node.js 26 does not fire after a disconnect (probe of 2026-12-22).
   - The preload unrefs its IPC channel, so a server that ends on its own exits with its own code, which the harness reports.
   - The test runner runs with `--test-force-exit`. A test that fails while its server runs cannot keep the run alive: the test process ends, the channel closes, and the preload stops the server.
-  - The preload wraps `http.Server.prototype.listen` only to report the port. It adds no route and changes no response. When the server reports its own port and handles `SIGTERM`, which Render's deploys would also benefit from, the preload goes away.
+  - The preload wraps `http.Server.prototype.listen` to report the port, and to make the server listen only on 127.0.0.1. Production listens on every address. In a test, that would show the files of the work tree to the network of the machine that runs it.
+  - It adds no route and changes no response. When the server itself takes its address, reports its port and handles `SIGTERM`, which Render's deploys would also benefit from, the preload goes away.
   - The probe becomes a tooling test of the harness: the server writes its coverage on a clean stop.
 - **Requests:** one helper sends every request, with `node:http` and `agent: false`, from the test process. It follows no redirect, so a `Location` header is scanned like any other. It stops if `NODE_USE_ENV_PROXY` is set in the test process.
   - It maps the site's own origin, which the pages name in 48 absolute links (canonical and Open Graph tags), to local paths.
@@ -149,7 +150,7 @@
     - strings that are not URLs, such as the PDF's download file name in `js/cv-generator.js`;
     - references built at run time.
   - A served file passes only when its body equals the file on disk. That proves the request reached the real file, because the fallback answers every unknown path with `index.html` and status 200. The tagged THEN is the canary scan.
-- **A site for each test:** `site-under-test.cjs` joins these parts for an HTTP test: a server with new canary values, a double, the request helper and the scan. The server and the double end with the test.
+- **A site for each test:** `site-under-test.cjs` joins these parts for an HTTP test: a server with new canary values, a double, the request helper and the scan. The server and the double end with the test, also when an option of the site is wrong.
   - The rules hold without the test's help. When it ends, the test fails if a response held a configured value, if the double refused a request, or if the server did not end cleanly. The test cannot clear the record of a finding or of a refused request.
   - `HARNESS_REPO_ROOT` names another repository to test, such as the worktree of a red run. Each test then says so in its output, and an empty value fails. The axios installed there must open tunnels, as 1.16.1 and later versions do. With an older one, the positive control stops the tests.
   - `api-requests.cjs` holds what the HTTP test files share: the routes, a valid request for each of them, with synthetic data, and the check of a status.

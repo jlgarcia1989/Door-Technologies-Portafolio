@@ -25,10 +25,10 @@ export function normalizeText(text) {
 
 /**
  * @param {string} repoRoot
- * @returns {Repository}
+ * @returns {void}
  * @throws {RootError} when the path is not absolute, or is not the top level of a git work tree
  */
-export function openRepository(repoRoot) {
+export function checkRoot(repoRoot) {
   if (!path.isAbsolute(repoRoot)) {
     throw new RootError(`${repoRoot} is not an absolute path`);
   }
@@ -41,6 +41,15 @@ export function openRepository(repoRoot) {
   if (pathToTopLevel.trim() !== '') {
     throw new RootError(`${repoRoot} is not the top level of a git work tree`);
   }
+}
+
+/**
+ * @param {string} repoRoot
+ * @returns {Repository}
+ * @throws {RootError} when it cannot be the root, as checkRoot says
+ */
+export function openRepository(repoRoot) {
+  checkRoot(repoRoot);
   const listed = runGit(repoRoot, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']).split('\0');
   // The index still lists a file that was deleted from the folder and not yet from git.
   const files = new Set(listed.filter((file) => file !== '' && fs.existsSync(path.join(repoRoot, file))).sort());

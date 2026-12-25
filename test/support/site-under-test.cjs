@@ -115,8 +115,6 @@ async function startSite(t, options = {}) {
     throw error;
   }
   const { stop, origin } = server;
-  const requester = createRequester({ serverOrigin: origin, declaredApiPaths: apiPaths });
-
   // One cleanup ends everything, because Node.js skips the cleanups that follow a failed one.
   t.after(async () => {
     try {
@@ -134,6 +132,8 @@ async function startSite(t, options = {}) {
       throw new Error(problems.join('\n'));
     }
   });
+  // After the cleanup, because a wrong path throws here.
+  const requester = createRequester({ serverOrigin: origin, declaredApiPaths: apiPaths });
 
   return {
     repoRoot,

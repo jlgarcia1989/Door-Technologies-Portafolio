@@ -153,6 +153,14 @@ test('a test may request only the API paths that it declares', LIMITS, async (t)
   await assert.rejects(silent.send('/api/declared'), /did not declare/);
 });
 
+test('a site with an API path that is none ends with its test, like any other', LIMITS, async (t) => {
+  const { context, end } = fakeTest();
+  t.after(end);
+  await assert.rejects(startSite(context, { ...FAKE_SITE, apiPaths: ['/declared'] }), /\/api\//);
+  await end();
+  await assertNothingListens();
+});
+
 test('the positive control runs once for each repository, before its first server', LIMITS, async (t) => {
   const { context, end } = fakeTest();
   t.after(end);

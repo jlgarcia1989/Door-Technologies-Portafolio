@@ -82,14 +82,14 @@ The HTTP tests (`test/*.test.cjs`) run the real `server.js` and send it requests
 
 **Writing a test.** `test/provider-failures.test.cjs` is the shortest example.
 
-- `startSite(t, options)`, in `site-under-test.cjs`, starts the server on a free port, with a test double for Airtable and EmailJS. Both end with the test. `apiPaths` lists the `/api/` paths that the test may request, none by default. `configured` lists the provider variables that the server gets, all seven by default.
+- `startSite(t, options)`, in `site-under-test.cjs`, starts the server on a free port of 127.0.0.1, with a test double for Airtable and EmailJS. Both end with the test. `apiPaths` lists the `/api/` paths that the test may request, none by default. `configured` lists the provider variables that the server gets, all seven by default.
 - `site.send(path, options)` is the request helper, and the only way in which a test calls the server: never `fetch` or another client.
 - `site.double.answer('airtable', { status, body })` sets what a provider answers, and `cutShort: true` breaks that answer in the middle. `site.double.refuseProviderCalls()` drops the connection of each later call. `site.double.calls` holds what the server sent to the providers.
 - `api-requests.cjs` holds the routes, a valid request for each of them with synthetic data, and `expectStatus`, which sends requests and checks their status.
 
 **What the harness does in every test:**
 
-- **Before the server starts:** once for each test file, a positive control sends two requests through the repository's axios, and the double must record both. Then the harness reads `server.js` and the local modules that it loads. It stops when one of them could call a provider without the double (another network client, or an axios with its own proxy or adapter), or loads dotenv with options.
+- **Before the server starts:** once for each test file, a positive control sends two requests through the repository's axios, and the double must record both. Then the harness reads `server.js` and the local modules that it loads. It stops when one of them could call a provider without the double (another network client, or an axios with a proxy, an adapter, an agent or a socket of its own), or loads dotenv with options.
 - **No `.env` and no credential:** the server's working directory is a new temporary folder, where dotenv finds no `.env`. Its environment is built from scratch, and its provider variables hold values made up for the run.
 - **No provider:** the proxy variables send every call of the server to the double, which forwards nothing. The test fails when the double refused a request, such as one to another address.
 - **No leak:** the test fails when a response holds one of the values made up for the run.
