@@ -17,12 +17,12 @@ You are DoorPortafolio's software architect. DoorPortafolio is the public profes
 - **Browser modules** in `js/` (Vanilla JS ES modules, no bundler): `main.js` starts `component-loader.js` (fetches `components/header.html` and `components/footer.html`), `navigation.js`, `scrollEffect.js`, `cv-generator.js` and `contact.js`. `js/services/email-service.js` calls `/api/send-email` and falls back to the EmailJS browser SDK.
 - **CV export:** an inline module in `cv-print.html` reads six Airtable tables through the proxy and renders the CV. `js/cv-generator.js` loads that page into a hidden container, waits for `window.cvDataReady` and prints it with html2pdf.js 0.10.1 from a CDN.
 - **Scripts** in `scripts/`, run by hand: `scrape-to-airtable.js` (jsdom; rewrites Airtable tables from the HTML pages) and `generate-pdf.js` (Puppeteer).
-- **Tests:** none yet. The planned runner is `node:test` with V8 coverage, and Playwright for the browser ([development guide](../../docs/standards/development-guide.md)). Airtable and EmailJS have no test or QA double, so their behavior (rate limits, partial failures, slow answers) is reproduced only by replacing them at the HTTP boundary.
+- **Tests:** `node:test`. The HTTP suite in `test/` runs the real server through the harness of `test/support/` ([development guide](../../docs/standards/development-guide.md#the-http-suite-and-its-harness)), and each gate in `scripts/` has its own tests. There is no QA copy of Airtable or EmailJS: the harness's double answers for both, with the status, the body or the failure that a test sets. So the limits and the slow answers of the real services stay unproven. The browser code has no test until the browser suite lands.
 
 ## Known findings to start from (2026-12-22 - verify before trusting)
 
-- **SA-1:** `POST /api/send-email` sends both e-mails with `Promise.all` (`server.js:188-191`). If one call fails after the other succeeded, the visitor sees an error although one e-mail left, and a retry duplicates it. There is no idempotency key.
-- **SA-2:** no outbound call has a timeout (`server.js:28`, `52`, `189-190`).
+- **SA-1:** `POST /api/send-email` sends both e-mails with one `Promise.all`. If one call fails after the other succeeded, the visitor sees an error although one e-mail left, and a retry duplicates it. There is no idempotency key.
+- **SA-2:** no outbound call has a timeout (the four `axios` calls of `server.js`).
 - **SA-3:** the browser writes the Airtable record and sends the e-mail in parallel, and swallows the Airtable failure (`js/contact.js:104-114`), so a lost submission is silent.
 - **SA-4:** `window.cvDataReady` is set once and never reset (`cv-print.html:239-242`), so a second CV download can print before its data loads. The 500 ms poll has no time limit (`js/cv-generator.js:81-89`).
 - **SA-5:** `scripts/generate-pdf.js:33` waits for `window.cvDataLoaded`, which nothing sets, and opens the page over `file://` (line 26), where the proxy cannot answer. The script always fails.

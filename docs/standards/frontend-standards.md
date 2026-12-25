@@ -73,3 +73,4 @@ Besides the cross-layer gaps in [base standards](base-standards.md), section 13:
 | `proyectos.html` has an inline script that defines globals for its slider, inline `onclick` handlers, and an inline `<style>` with literal colors | `content-and-accessibility-fixes` |
 | No `prefers-reduced-motion` support | `content-and-accessibility-fixes` |
 | `assets/profile.png` weighs about 2.2 MB | `content-and-accessibility-fixes` |
+| Nothing measures the browser code: the modules of `js/` and the scripts inside the pages have no test. The coverage check fails a change that touches that code ([development guide](development-guide.md#the-gates)) | The browser suite ([development guide](development-guide.md#web-gates)), which comes before any change to browser code |

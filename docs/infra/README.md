@@ -32,7 +32,9 @@ Express itself also reads `NODE_ENV`: unless it is `production`, Express's defau
 
 ## Continuous integration
 
-None yet. The `ci-pipeline` change adds GitHub Actions with one aggregate check; until then the checks run locally ([development guide](../standards/development-guide.md)).
+No workflow runs yet. The change `ci-pipeline` adds one, with a single aggregate check. The owner approved the actions and tools that it uses on 2026-12-24. Until it lands, the gates run by hand ([development guide](../standards/development-guide.md#the-gates)).
+
+`.github/dependabot.yml` is in place, and acts once it reaches `main`. Every month it opens one pull request with the updates of the GitHub actions, and one with npm's minor and patch updates. It takes no version younger than five days, and no major version. Its security updates, once the owner turns them on, come at any time, in one pull request for all the packages of npm that have an alert, and they can bring a major version.
 
 ## Open questions
 

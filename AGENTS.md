@@ -41,6 +41,7 @@ This project follows the Door Technologies Engineering Standard (repository `jlg
   - **Server:** `server.js`, Express 5 (CommonJS) on Node.js. It serves the static files, proxies Airtable and sends e-mail through the EmailJS REST API. Configuration comes from environment variables: `.env` locally, Render in production.
   - **Pages:** the `*.html` files at the root, with shared fragments in `components/`, CSS layers in `css/` (`variables`, `base`, `layout`, `components`, `sections`), ES modules in `js/` (API clients in `js/services/`), and images and the CV PDF in `assets/`.
   - **CV:** `cv-print.html` renders the CV from Airtable, and `js/cv-generator.js` turns it into a PDF in the browser with html2pdf.js.
+- **Tests and gates:** `test/` holds the HTTP tests of the server, with their harness in `test/support/`. `scripts/quality/` holds the quality gates, and `scripts/ci/` the helpers of CI. Their commands are in the [development guide](docs/standards/development-guide.md#the-gates).
 - **Scripts:** `scripts/`: the git hooks in `scripts/git-hooks/`, the link script, and the two CV scripts, run by hand (Puppeteer, jsdom).
 - **Specifications and docs:** `openspec/` (specs, changes, registries) and `docs/`.
 - **Agent artifacts:** `ai-specs/agents/`, `ai-specs/skills/`, and OpenSpec's tool-managed skills in `.agents/skills/`.

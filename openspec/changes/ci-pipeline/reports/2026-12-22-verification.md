@@ -250,7 +250,7 @@ The other 37 are of the harness modules that this section added or changed:
 ### 5.5: green on this branch
 
 - The six tests pass. They passed too in 24 more runs, four at a time.
-- The double refused no request. The harness fails a test when it refuses one, and the mutations with a wrong host or endpoint show it.
+- The double refused no request, and the harness fails a test when it refuses one. This line first said that the mutations with a wrong host or endpoint show that check at work. They do not: they fail on the status of the response, with the check or without it. What only the check catches is an extra call whose failure the server hides, and the audit of `qa-test-architect` saw it do so (14.2).
 - The run listed 68 requests, and none of them holds a canary value. The tables give the first 12 characters of each SHA-256.
 - Each of the 30 files answered 200 with the bytes of the file on disk:
 
@@ -1280,6 +1280,15 @@ The task stays open. The first two audits are done and their findings are closed
   - The trace check covers 3 of 3 requirements and 13 of 13 scenarios.
   - Both checks still fail for one reason, the floors files, which task 11.6 adds.
   - The link check, the agent links and `openspec validate --all --strict` pass.
+- **The requests of the seventh scenario** (`972d3c6`). Each response held a JSON object with an `error` and nothing else, and each request made its call to the double:
+
+  | Request | The double answers 200 with | Status |
+  |---|---|---|
+  | `GET /api/airtable/Profile` and `POST /api/airtable/Contact%20Form%20Submissions` | A page of HTML | 500 |
+  | The same two | An empty body | 500 |
+  | The same two | JSON without its end | 500 |
+  | The same two | The JSON value `null` | 500 |
+
 - **Limits:**
   - The audits and the probes ran on Windows. Nothing ran on Linux or on GitHub, because the workflow does not exist yet.
   - Three calls of the architecture audit were denied, and nobody did them in another way: two reads of the standard's registry rules, and a probe that would have checked the certificate of a tunnel.
@@ -1293,6 +1302,15 @@ The task stays open. The first two audits are done and their findings are closed
   - Only one of the three EmailJS identifiers that the route needs was ever missing. Now each one is, in turn.
   - The provider double learned two options for these tests. Of its 23 tests, three failed first.
   - 23 of 23 mutations of `server.js` caught. Among them are the breaks that the audit had seen pass every test: the lost failure of one e-mail, the lost status of 500 or more, and the compressed answers.
+- **The requests that these tests added,** in the run of 2026-12-25 on the code of `19232a1`. Each response held a JSON object with an `error` and nothing else, and each request made its call to the double:
+
+  | Request | What the double answers | Status |
+  |---|---|---|
+  | `GET /api/airtable/Profile` and `POST /api/airtable/Contact%20Form%20Submissions` | 200 with the JSON value `[]`, and then with `7` | 500 |
+  | `POST /api/send-email` | 400 for the notification, and 200 for the confirmation | 400 |
+  | `POST /api/send-email` | 200 for the notification, and 400 for the confirmation | 400 |
+  | The three routes | 503 | 503 |
+
 - **The checks with this correction:**
   - `npm test` and `npm run test:coverage` pass 1,221 of 1,221.
   - The trace check covers 3 of 3 requirements and 14 of 14 scenarios. It and the coverage check still fail for one reason, the floors files.
@@ -1313,3 +1331,22 @@ Done on 2026-12-24, before section 11, because it depends on nothing that waits.
   - The designs, tasks and reports of the earlier changes still name the mode. They record what was done then, and tell no later change to run it (design D9).
 - **The demo of the skill:** a script outside the repository started the server with the modules that the skill names, and synthetic data. The home page, the contact page, a table and a contact message answered 200. The double recorded one call to Airtable and two to EmailJS, and refused none. `server.stop`, which rejects any exit code but 0, ended the server, and its working folder was gone. The step of the skill that opens a browser was not run.
 - **Checks:** the link check passes on 78 documents, with the new section and its links, and `bash scripts/link-agent-artifacts.sh --check` finds 34 links and 0 problems.
+
+### 17.1 and 17.3 to 17.5: the part that needs no workflow
+
+Done on 2026-12-25, before the workflow, because the documents were behind the branch: some still said that no test and no gate existed. The four tasks stay open, and the rest of their text comes with the workflow.
+
+- **The development guide:**
+  - the commands of the suites, and a section on the gates with what makes each one fail;
+  - the stack profile, where the suites, the coverage, the trace check and the dependency audit are now installed;
+  - the registries that exist, and the 25 exceptions of the manifest, where it said 23;
+  - the gap table without the app's `coverage-exclusions.json`, and with two rows cut to what is still missing: the workflow, and the two floors files;
+  - that stopping the processes of SonarQube for IDE does not turn it off. The owner allowed it on 2026-12-25, and the extension started a new process within a minute. No code file was edited under that permission.
+- **The known gaps:** the row on the runtime advisories is closed, because 9.1 upgraded those packages. The one on the development packages points to the audit baseline, which the owner approved. The rows on the static root and on the base id say what design D2 asks for. The frontend standards gain the browser code that nothing measures.
+- **The infrastructure notes, `openspec/config.yaml` and five agents** describe the gates and the harness as they are. They no longer give most line numbers of `server.js`, which 9.2 had moved.
+- **A rule file changed:** section 4 of `AGENTS.md` says where the tests and the gates are. The pull request shows the sentence to the owner.
+- **Two corrections of this report:** the sentence of 5.5 on the refused requests, which claimed more than the mutations prove, and the requests of the seventh and eighth scenarios, which 14.2 did not list.
+- **Checks,** with no code changed:
+  - `npm test` passes 1,221 of 1,221;
+  - the link check passes on 78 documents and 191 links, the agent links give 34 links and 0 problems, and `openspec validate --all --strict` passes 4 of 4;
+  - the trace check covers 3 of 3 requirements and 14 of 14 scenarios, and still fails for one reason, its floors file.

@@ -34,7 +34,7 @@ This change gives the project what every later change needs:
 - **Trace check:** a project script with its own tests. It reads the OpenSpec specs with their deltas, the release scope, the manual marks and the `// spec:` tags, and runs in ratchet mode. Its floors live in a new trace-floors registry (design D5).
 - **Dependency audit:** runtime advisories fail the gate. A development advisory fails unless the owner approved it, with an expiry, in a baseline (design D8).
 - **Runtime upgrades:** within the current version ranges, after the suite is green, with a five-day release age, for six packages: `axios`, `body-parser`, `follow-redirects`, `form-data`, `proxy-addr` and `qs`. A new lockfile check judges the upgrade, and `npm audit --omit=dev` must report no advisory (design D7).
-- **One correction of `server.js`, which the upgrades need** (design D7):
+- **Two corrections of `server.js`,** the first of which the upgrades need (design D2 and D7):
   - A provider can answer 200 and fail in the middle of the body. The fixed `axios` keeps that 200 in its error, and the routes copied it to the client. The contact form would have read a failure as a success.
   - A failed provider call now passes the provider's status on only when it is 400 or higher, and answers 500 in any other case.
   - An answer of Airtable that holds no JSON object, such as a page of HTML, counts as a failed call too, whatever its status is.
@@ -61,7 +61,7 @@ This change gives the project what every later change needs:
 - **Documentation:**
   - the development guide: tools, commands, stack profile, registries, the project structure and its gap table, the HTTP suite in place of the local endpoint check, the licence check's row and the section "Sonar's analyzers", the owner's part of the guarded merge, the list of the branches at an older tag of the standard, and the open questions;
   - the mandatory steps (Step N+2);
-  - the other documents that named the local endpoint check, or another way to replace the providers: `AGENTS.md` (section 8), the base and backend standards, the agents `qa-test-architect` and `backend-developer`, and the skill `show-spec-working`;
+  - the other documents that named the local endpoint check, or another way to replace the providers: `AGENTS.md` (section 8, and section 4 for the places of the tests and the gates), the base and backend standards, the agents `qa-test-architect` and `backend-developer`, and the skill `show-spec-working`;
   - the infrastructure notes: the CI section, with the strict required check and the setting that keeps an administrator from bypassing it;
   - `openspec/config.yaml` and the agents that say no gate is installed;
   - `README.md`, without its preview image, which never existed, and three skill documents where GitHub showed code as text and text as code, with their record in the development guide. The link check found both (design D9);

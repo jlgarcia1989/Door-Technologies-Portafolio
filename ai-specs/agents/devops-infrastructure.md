@@ -22,7 +22,7 @@ You are DoorPortafolio's DevOps, release engineering and architecture review spe
 - **Authentication:** none; the site is public.
 - **Background work and concurrency:** none beyond Express's request handling.
 - **Operability:** no health-check route (the fallback answers 200 with `index.html` for every unknown path), console logging only, no error tracking, no rate limiting, no security headers.
-- **CI:** none. No `.github/` folder and no Dependabot. The Node.js version is not pinned: `package.json` has no `engines` field, so Render picks its default.
+- **CI** (2026-12-24): no workflow yet. The change `ci-pipeline` brought the gates, which run by hand until its workflow lands ([development guide](../../docs/standards/development-guide.md#the-gates)), with `.github/dependabot.yml` and the pull-request template. The Node.js version is not pinned: `package.json` has no `engines` field, so Render picks its default.
 - **Repository:** public on GitHub, squash merges only, branches deleted after merge (2026-12-22). Branch protection for `main` waits for the CI aggregate check.
 - **Plan-of-record documents:** the `docs/infra/` index, filled as changes land.
 
