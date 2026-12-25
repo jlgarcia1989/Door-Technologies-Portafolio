@@ -1,16 +1,16 @@
 // Tooling tests of the links that the link check finds in a Markdown document (design D9 of ci-pipeline). GitHub's
-// own rendering of each text, read from its API on 2026-12-24, has the same targets, unless the case says so. They
-// prove a gate, so they carry no trace tag.
+// own rendering of each text, read from its API on 2026-12-24, has the same targets, and shows as text what the
+// check reports, unless the case says so. They prove a gate, so they carry no trace tag.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { linksOf } from './markdown-links.mjs';
+import { readLinks } from './markdown-links.mjs';
 
 /**
  * @param {string} text
  * @returns {string[]} the targets of its links
  */
-const targetsOf = (text) => linksOf(text).map(({ target }) => target);
+const targetsOf = (text) => readLinks(text).links.map(({ target }) => target);
 
 for (const [name, text, targets] of /** @type {[string, string, string[]][]} */ ([
   ['a link', 'See [the guide](docs/guide.md).', ['docs/guide.md']],
@@ -85,8 +85,63 @@ for (const [name, text, targets] of /** @type {[string, string, string[]][]} */ 
   });
 }
 
+const NO_TARGET = 'GitHub shows this as text, because no link has such a target';
+const NO_LABEL = 'GitHub shows this as text, because the document defines no such label';
+for (const [name, text, shown, reason] of [
+  ['a space in the target', '[a](b c.md)', '(b c.md)', NO_TARGET],
+  ['a space in the target of an image', '![a](b c.png)', '(b c.png)', NO_TARGET],
+  ['a space in the target of a link around an image', '[![a](b.png)](c d.md)', '(c d.md)', NO_TARGET],
+  ['a title without its quotes', '[a](b.md the title)', '(b.md the title)', NO_TARGET],
+  ['an angle bracket without its pair in the target', '[a](<b.md)', '(<b.md)', NO_TARGET],
+  ['a target that never ends', '[a](b.md\n\nc)', '(b.md', NO_TARGET],
+  ['a target after an empty line', '[a](\n\nb.md)', '(', NO_TARGET],
+  ['code in the target', '[a](b `c`.md)', '(b `c`.md)', NO_TARGET],
+  ['a label that nothing defines', '[a][b]', '[b]', NO_LABEL],
+  ['a label that nothing defines, after an image', '![a][b]', '[b]', NO_LABEL],
+  ['a label over two lines that nothing defines', '[a][b\n  c]', '[b c]', NO_LABEL],
+  ['a text that is no label', '[a][]', '[a][]', NO_LABEL],
+  ['a text whose own label is another one', '[a][b]\n\n[a]: c.md', '[b]', NO_LABEL],
+  ['a label whose definition has more words', '[a][b]\n\n[b]: c d.md', '[b]', NO_LABEL],
+  ['a label of code that nothing defines', '[a][`c`]\n\n[`b`]: d.md', '[`c`]', NO_LABEL],
+  ['a label with an escaped bracket that nothing defines', '[a][b\\]c]\n\n[b\\]d]: e.md', '[b\\]c]', NO_LABEL],
+  ['a blank label', '[a][ ]', '[ ]', NO_LABEL],
+]) {
+  test(`this looks like a link, and is none: ${name}`, () => {
+    assert.deepEqual(readLinks(text).problems, [{ line: 1, message: `"${shown}": ${reason}` }]);
+  });
+}
+
+for (const [name, text, targets] of /** @type {[string, string, string[]][]} */ ([
+  ['a label in other letters and spaces', '[a][ The\n É]\n\n[the   é ]: b.md', ['b.md']],
+  ['a text that is its own label', '[a][]\n\n[a]: b.md', ['b.md']],
+  ['a label of code', '[a][`b`] [`c`][]\n\n[`b`]: d.md\n[`c`]: e.md', ['d.md', 'e.md']],
+  ['a label with an escaped bracket', '[a][b\\]c]\n\n[b\\]c]: d.md', ['d.md']],
+  ['a label that a quote or an item defines', '[a][b] [c][d]\n\n> [b]: e.md\n\n- [d]: f.md', ['e.md', 'f.md']],
+  ['an image with a label around it', '[![a](b.png)][c]\n\n[c]: d.md', ['b.png', 'd.md']],
+  ['a link after a text in brackets', '[a][b](c.md)', ['c.md']],
+  ['a title that looks like another target', '[a](b.md "](c d)")', ['b.md']],
+  ['texts in brackets', '[a] and [b] [c]\n- [x] d\n- [ ] e[][]', []],
+  ['an escaped bracket', '[a\\](b c) [d]\\[e]', []],
+  ['footnotes', 'a[^1][^2]\n\n[^1]: b\n[^2]: c', []],
+  ['code and a comment', '`[a](b c.md)` `[a][b]` <!-- [a][b] [a](b c.md) -->', []],
+])) {
+  test(`nothing here only looks like a link: ${name}`, () => {
+    const { links, problems } = readLinks(text);
+    assert.deepEqual({ targets: links.map(({ target }) => target), problems }, { targets, problems: [] });
+  });
+}
+
+test('what only looks like a link comes in the order of the text, each with its line', () => {
+  assert.deepEqual(readLinks('[a](b.md)\n[c][d] [e](f g.md)\n\n[h][] [i][j]').problems, [
+    { line: 2, message: `"[d]": ${NO_LABEL}` },
+    { line: 2, message: `"(f g.md)": ${NO_TARGET}` },
+    { line: 4, message: `"[h][]": ${NO_LABEL}` },
+    { line: 4, message: `"[j]": ${NO_LABEL}` },
+  ]);
+});
+
 test('the links come in the order of the text, each with its line', () => {
-  assert.deepEqual(linksOf('[a](b.md) <a href="c.md">d</a>\n\n[r]: e.md\n`[x](y.md)`\n![f](g.png) [h\ni](j.md) [r]'), [
+  assert.deepEqual(readLinks('[a](b.md) <a href="c.md">d</a>\n\n[r]: e.md\n`[x](y.md)`\n![f](g.png) [h\ni](j.md) [r]').links, [
     { line: 1, target: 'b.md' },
     { line: 1, target: 'c.md' },
     { line: 3, target: 'e.md' },

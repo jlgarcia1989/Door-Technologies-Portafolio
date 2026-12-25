@@ -430,6 +430,7 @@
   - A link or an image, whether inline, by reference or in HTML, names a file or a folder that git tracks or would track, in the same letter case. A path that starts with `/` starts at the root of the repository, as on GitHub.
   - A `#fragment` names a heading of a Markdown document, by the anchor that GitHub gives it, or an explicit `id` or `name`. Any other fragment fails, such as a line of a code file, because nothing proves that the line still holds the same code.
   - A link without a target fails, and so does an address that GitHub does not link, such as `file:` or a path with a drive letter.
+  - What looks like a link fails when GitHub shows it as text: a target that holds a space or never ends, and a label that the document does not define, whether it comes after a text or is the text itself (`[text][]`). One text alone in brackets is not judged, because nothing says that it is a link.
   - Code and comments hold no link. A code fence or a comment that never ends fails. So does a code fence inside another one that is not longer, or below an HTML tag without a blank line between them, because GitHub then shows code as text, or text as code.
   - No exception: a broken link is fixed or removed.
 - **Why every document, and not only those that the change touches:**
@@ -440,6 +441,7 @@
 - **Limits of the link check:**
   - It requests no address outside the repository, and prints how many it left out.
   - It can judge a link that GitHub shows as text, such as one in an indented block of code, in an HTML block or around another link.
+  - Where a code fence never ends inside a quote or an item, GitHub ends it there. The check pairs it with the next fence that names no language, so its message can point to another line, and two fences like that could hide the text between them.
   - It knows no anchor of an underlined heading, nor of one written in HTML or inside a quote or a list, so a link to one fails.
   - It can give a heading another anchor than GitHub when the heading holds a link or an image by reference, and one that GitHub does not give when the heading is right below an HTML tag. The documents have no heading like these, nor like those of the point before.
 

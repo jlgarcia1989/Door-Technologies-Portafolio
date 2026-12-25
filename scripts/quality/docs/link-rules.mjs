@@ -3,7 +3,7 @@
 
 import path from 'node:path';
 import { anchorsOf } from './markdown-anchors.mjs';
-import { linksOf } from './markdown-links.mjs';
+import { readLinks } from './markdown-links.mjs';
 import { hideBlocks } from './markdown-text.mjs';
 
 /** @typedef {import('../trace/command-line.mjs').GateResult} GateResult */
@@ -15,7 +15,7 @@ import { hideBlocks } from './markdown-text.mjs';
  * @property {string} file
  * @property {{ line: number, target: string }[]} links
  * @property {Set<string>} anchors
- * @property {Problem[]} problems of its blocks
+ * @property {Problem[]} problems of its blocks, and of what only looks like a link
  */
 
 /**
@@ -44,8 +44,9 @@ function foldersOf(file) {
  * @returns {Document}
  */
 function openDocument(file, source) {
-  const { text, problems } = hideBlocks(source);
-  return { file, links: linksOf(text), anchors: anchorsOf(text), problems };
+  const { text, problems: blockProblems } = hideBlocks(source);
+  const { links, problems: linkProblems } = readLinks(text);
+  return { file, links, anchors: anchorsOf(text), problems: [...blockProblems, ...linkProblems] };
 }
 
 /**

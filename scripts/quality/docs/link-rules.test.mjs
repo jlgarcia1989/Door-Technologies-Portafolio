@@ -134,6 +134,13 @@ test('a block that hides text fails, with its document and its line', () => {
   ]);
 });
 
+test('what looks like a link and is none fails, with its document and its line', () => {
+  assert.deepEqual(check({ 'README.md': 'text\n\n[a](my file.md) [b][c]\n', 'my file.md': '# Mine\n' }).failures, [
+    'README.md:3: "(my file.md)": GitHub shows this as text, because no link has such a target',
+    'README.md:3: "[c]": GitHub shows this as text, because the document defines no such label',
+  ]);
+});
+
 test('every problem of every document is told, in the order of the files and of their lines', () => {
   assert.deepEqual(check({
     'a.md': '[a](gone.md)\n\n[b](a.md) [c](gone.md)\n\n```\n', 'b.md': '![d](gone.png)\n',
