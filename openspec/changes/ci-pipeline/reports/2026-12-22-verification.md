@@ -1295,7 +1295,7 @@ The task stays open. The first two audits are done and their findings are closed
   - `npm test` and `npm run test:coverage` pass 1,221 of 1,221.
   - The trace check covers 3 of 3 requirements and 14 of 14 scenarios. It and the coverage check still fail for one reason, the floors files.
 - **Open:** the other corrections are decided, and they come next.
-- **Editor diagnostics:** one of SonarQube for IDE arrived on 2026-12-24, after an edit of `test/support/provider-double.cjs`. Nobody used it or quoted it. The agent stopped editing, and went on when the owner renewed the confirmation, on 2026-12-25. The development guide records both.
+- **Editor diagnostics:** one of SonarQube for IDE arrived on 2026-12-24, after an edit of `test/support/provider-double.cjs`. Nobody used it or quoted it. The agent stopped editing, and went on when the owner renewed the confirmation, on 2026-12-25. No diagnostic arrived during the edits of `19232a1`. After them, the list of processes showed the extension still at work in the window of the session, which had not been reloaded since before the first confirmation. So no code file is edited there until it is. The development guide records it.
 
 ## 17. Documentation
 
