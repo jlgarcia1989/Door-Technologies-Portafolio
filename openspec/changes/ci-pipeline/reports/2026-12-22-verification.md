@@ -1146,6 +1146,43 @@ A runner obeys a command such as `##[set-output name=landing]true` at any place 
 
 Tasks 11.4 and 11.5 were done on 2026-12-24, before section 4. They add configuration and a document with no code, and they depend on no earlier task. The session that did them was connected to the editor, where the development guide allows no code edit until the owner confirms that SonarQube for IDE is off ("Sonar's analyzers"). The files were written outside the repository and committed without a checkout, so the working copy never changed.
 
+### 11.1 and 11.3: the six dependencies that wait for the owner's approval
+
+Read on 2026-12-24 through GitHub's API. Nothing was downloaded, and nothing of the workflow is in the repository: the two tasks start when the owner approves the six (constitution 5.8; task 0.2).
+
+| Dependency | Version | Published | Commit of the tag | SHA-256 of its licence file |
+|---|---|---|---|---|
+| `actions/checkout` | v7.0.1 | 2026-07-20 | `3d3c42e5aac5ba805825da76410c181273ba90b1` | `3e855ffa704114a51628ef8f0bf3aeb41728adf9d9070e263bf58aa5640b0eb5` |
+| `actions/setup-node` | v7.2.0 | 2026-12-02 | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` | `7d070f6b64d9bcc530fe99cc21eaaa4b3c364e0b2d367d7735671fa202a03b32` |
+| `actions/upload-artifact` | v7.0.2 | 2026-10-07 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | `3e855ffa704114a51628ef8f0bf3aeb41728adf9d9070e263bf58aa5640b0eb5` |
+| `actions/download-artifact` | v8.0.2 | 2026-10-07 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` | `3e855ffa704114a51628ef8f0bf3aeb41728adf9d9070e263bf58aa5640b0eb5` |
+| `gitleaks/gitleaks` | v8.30.1 | 2026-03-21 | `83d9cd684c87d95d656c1458ef04895a7f1cbd8e` | `e3884b252b3bfc045e55be43a34d1e80da070bc6f804ac95bf4660e97d62ebc6` |
+| `rhysd/actionlint` | v1.7.12 | 2026-03-30 | `914e7df21a07ef503a81201c76d2b11c789d3fca` | `03a26b06d224380a02bf100e05fff3b2dfc71b14d4e2fa685ec9963a87563c22` |
+
+- Each version is the latest stable release and more than five days old. Each tag points at its commit directly, and the API gives the same commit for the name of the tag. No repository is archived.
+- **Licences:** each licence file, read at the commit, is the text of the MIT licence, word by word, after its title and its copyright line.
+- **Advisories:** none covers these versions. `actions/download-artifact` has one, GHSA-cxww-7g56-2vh6, for 4.0.0 to 4.1.2.
+- **Signatures:** GitHub verifies the signature of the commit of each action. gitleaks and actionlint do not sign theirs.
+- **The two archives,** with the SHA-256 of the checksum file of each release, which equals the one that GitHub reports for the file:
+  - `gitleaks_8.30.1_linux_x64.tar.gz`: `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`. The release has no attestation, so the checksum rests on its publisher's account alone;
+  - `actionlint_1.7.12_linux_amd64.tar.gz`: `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8`. Its attestation is verified: the workflow `.github/workflows/release.yaml` of `rhysd/actionlint`, at the tag `v1.7.12`, built the archive with that SHA-256 from the commit above. The copy of sigstore that npm carries checked the certificate, the signature and the transparency log. It refused the same attestation with another statement, and with the identity of another repository.
+- **The source of the pinned versions** settles what design D11 left to task 11.3:
+  - gitleaks takes `--config` and `--gitleaks-ignore-path`, and still reads a `.gitleaksignore` at the root of the folder that it scans;
+  - two more ways to hide a finding, now closed in design D11: the comment `gitleaks:allow` in a line, and an `.github/actionlint.yaml` or `.github/actionlint.yml` with patterns to ignore;
+  - gitleaks prints no finding unless its output is verbose, and then it also prints the author of the commit, with the e-mail. A report template shows only the rule and the fingerprint.
+
+### 11.2: the tree of the OpenSpec CLI, resolved before its step is written
+
+Done on 2026-12-24 in a scratch folder: a package file that asks for `@fission-ai/openspec` 2.0.0, then `npm install --package-lock-only --ignore-scripts --before=2026-12-19`, then `npm audit --package-lock-only`. npm read metadata only.
+
+- The registry serves the integrity that the development guide records.
+- The tree holds 57 packages. None has an install script, and the lockfile gives them three licences: MIT, ISC and BSD-3-Clause.
+- **Found:** three published advisories cover one of them, `cross-spawn` 7.0.6: GHSA-ghv9-86vm-4v8m (critical, of 2026-12-01), GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f (high, of 2026-12-04). On Windows, an argument can run a command, or turn into several arguments, when the program that starts is a batch file.
+  - CI runs on Linux, which they do not affect.
+  - The development machine runs Windows. In the source of the installed CLI, only `openspec config edit`, `openspec workset open` and the upgrade that `openspec update` offers in a terminal start a program with that package. This project uses none of them, and no text of a repository reaches their arguments but the names of a workset's folders.
+  - `--before` cannot bring the fix, because the CLI asks for exactly 7.0.6. OpenSpec 2.3.0, of 2026-12-02, is the first version with a fixed one.
+  - The standard sets the pin, so the owner decides when it moves. The development guide records the gap ("OpenSpec").
+
 ### 11.4: Dependabot
 
 - `.github/dependabot.yml` keeps the two blocks of the standard's template that apply (`templates/dependabot.yml` at tag `v1.3.1`):

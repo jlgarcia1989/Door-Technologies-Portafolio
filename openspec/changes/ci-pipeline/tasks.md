@@ -231,8 +231,9 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - the script's tests pass, and a negative control with a wrong checksum stops it;
   - each step checks its binary before it runs it, and only the binary is extracted from the archive;
   - in the first CI run (11.6), the script prints the name and SHA-256 of each licence file in each archive, hashed as a stream, and each equals the SHA-256 of the licence file of the tool's repository at the release's tag, read through GitHub's API; where an archive holds no licence file, the repository's file is read. A licence that differs from the plan stops the task, and the owner decides. The verification report records the hashes and the licence of each tool;
-  - gitleaks runs with `--redact` and reads its files from `scripts/quality/secrets/`;
+  - gitleaks runs with `--redact` and `--ignore-gitleaks-allow`, reads its files from `scripts/quality/secrets/`, and prints only the rule and the fingerprint of a finding;
   - the pinned version's source confirms that gitleaks also reads a root `.gitleaksignore`, and the step fails when a `.gitleaks.toml` or a `.gitleaksignore` sits at the root;
+  - the step of actionlint fails when a `.github/actionlint.yaml` or a `.github/actionlint.yml` exists;
   - no step uploads its report.
 - [x] 11.4 Add `.github/dependabot.yml` (design D12). Verify: it parses as YAML, and its ecosystems, schedule, cooldown, groups, ignores and prefixes match design D12.
 - [x] 11.5 Add `.github/pull_request_template.md` (design D12). Verify: its sections match the standard's template, with this project's verification lines and the flag of design D6; its static-gates line names the structure check and the analyzer licence check, each with its recorded gap (design D13, D14).

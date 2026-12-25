@@ -311,7 +311,7 @@
       - `openspec validate --all --strict`, with telemetry off. The CLI is installed as the skeleton installs it, `npm install --global @fission-ai/openspec@2.0.0`, after one check and with two flags:
         - first, `npm view @fission-ai/openspec@2.0.0 dist.integrity` must equal the integrity that the development guide records, which the workflow holds too. If it differs, the step fails: the registry is not serving the package that was vetted (the standard's `spec-toolchain.md`, section 4.1);
         - `--ignore-scripts`: the package has no install script today, and none may run later;
-        - `--before=<date>`: npm resolves every package of the tree from the versions published by that date, so the tree is fixed without a lockfile. The date is five days before the day the step is written, the cooldown of D7, and never earlier than the publication of 2.0.0 (2026-11-11), or npm finds no version. It moves with the CLI's pin, or alone, in a reviewed change, to take a fix for an advisory.
+        - `--before=<date>`: npm resolves every package of the tree from the versions published by that date, so the tree is fixed without a lockfile. The date is five days before the day the step is written, the cooldown of D7, and never earlier than the publication of 2.0.0 (2026-11-11), or npm finds no version. It moves with the CLI's pin, or alone, in a reviewed change, to take a fix for an advisory. A package that the CLI asks for by its exact version moves only with the CLI, as `cross-spawn` does (verification report, 11.2).
       - Nothing reports advisories in the CLI's tree: Dependabot does not see a global install, and `npm audit` reads a lockfile. So the monthly review audits it: a lockfile written in a scratch folder outside the repository, with the same version and date, then `npm audit` there (`docs/infra/README.md`).
 - **Hygiene:**
   - `permissions: {}` at the top. Each job asks for `contents: read`. `changes` also asks for read access to pull requests and actions, for the verified push. The skeleton asks for `checks` too, which the script does not read: a check does not say which event started it, so the script finds `ci-required` among the jobs of a run.
@@ -478,14 +478,16 @@
 - **Choice:** gitleaks and actionlint, both under the MIT licence, as their repositories state. Each is downloaded in CI from its GitHub release, and runs only after these checks pass:
   - the version is pinned, and was released more than five days before it is adopted;
   - the SHA-256 is taken from the release's checksum file and recorded in the workflow;
-  - the signature or attestation is verified where the release publishes one;
+  - the signature or attestation is verified where the release publishes one. gitleaks publishes neither. actionlint publishes an attestation, and it is verified once, when a version is chosen, because the recorded SHA-256 is the one that it signs (task 11.3);
   - after the checksum passes, the name and SHA-256 of each licence file in the archive are printed, each hashed as a stream from the archive, and only the binary is extracted.
   - One POSIX `sh` script in `scripts/ci/`, with its tests, downloads and checks both binaries, as `project-structure.md`, section 7, asks of the scripts that CI runs. A negative control proves that a wrong checksum stops it.
   - Versions and hashes are confirmed at implementation. Each licence is read in its licence file, never in the release's metadata alone (constitution 5.8): the licence file inside the release archive at the pinned version. Nothing is downloaded to the development machine before the owner answers question 5 of task 0.4, so the agent compares each hash that CI printed with the SHA-256 of the licence file of the tool's repository at the release's tag, read through GitHub's API. Where an archive holds no licence file, the repository's file is the one read (D14). A licence that differs from this plan stops the task, and the owner decides; the step may print that licence text, which is public.
 - **gitleaks:**
   - It scans the whole history with `--redact`, because the CI logs of a public repository are public. Its report is never uploaded.
-  - Its files sit in `scripts/quality/secrets/`: `.gitleaks.toml`, and `.gitleaksignore` once a finding needs it. The step passes both by path, with the flags of the pinned version (`--config` and `--gitleaks-ignore-path`, confirmed in task 11.3). A repository-wide tool keeps its configuration in `scripts/quality/` (`project-structure.md`, section 2.3), so no gitleaks file sits at the root.
-  - gitleaks also reads a `.gitleaksignore` at the root of the folder it scans, whatever the flag says (its `cmd/root.go` on the main branch, read in the review of 2026-12-23; task 11.3 confirms it for the pinned version). So the step fails when a `.gitleaks.toml` or a `.gitleaksignore` sits at the root, and the pull-request template flags both (D6). Once it exists, the structure check fails on such a root entry too.
+    - The log shows the rule and the fingerprint of each finding (commit, file, rule and line), through a report template, `findings.tmpl`. The tool's own verbose output would also print the name and the e-mail of the author of each commit.
+    - A line with the comment `gitleaks:allow` hides its own finding, so the step passes `--ignore-gitleaks-allow`: only the reviewed files below accept one.
+  - Its files sit in `scripts/quality/secrets/`: `.gitleaks.toml`, and `.gitleaksignore` once a finding needs it. The step passes both by path, with `--config` and `--gitleaks-ignore-path`, and the template sits beside them. A repository-wide tool keeps its configuration in `scripts/quality/` (`project-structure.md`, section 2.3), so no gitleaks file sits at the root.
+  - gitleaks also reads a `.gitleaksignore` at the root of the folder it scans, whatever the flag says (its `cmd/root.go` at `v8.30.1`, read on 2026-12-24). So the step fails when a `.gitleaks.toml` or a `.gitleaksignore` sits at the root, and the pull-request template flags both (D6). Once it exists, the structure check fails on such a root entry too.
   - `.gitleaks.toml` allows the test canaries (`^canary_[a-z0-9_]+$`), and nothing else.
   - A finding is either a real secret or a false positive:
     - The owner rotates a real secret. It still needs a `.gitleaksignore` entry with its fingerprint, because the history keeps it.
@@ -494,7 +496,8 @@
   - Its README says that it is feature complete, that future releases are security patches only, and points to a successor project (read on 2026-12-23). The standard names gitleaks for CI (`project-structure.md`, section 10), so it stays. Another scanner is a question for the standard, and the pull request tells the owner.
 - **actionlint:**
   - It lints `.github/workflows/`.
-  - It calls the `shellcheck` of the runner image, which is not pinned. Its version is printed in the log.
+  - It also reads `.github/actionlint.yaml` or `.github/actionlint.yml`, which can tell it to ignore a finding (its `project.go` at `v1.7.12`, read on 2026-12-24). The step fails when one exists: the standard gives `.github/` no such entry.
+  - It calls the `shellcheck` of the runner image, which is not pinned. Its version is printed in the log. It calls it with `--norc`, so a `.shellcheckrc` in the tree changes nothing.
 - **Updates:** Dependabot does not see these binaries. The development guide records them, to be reviewed with each monthly Dependabot pull request.
 - **Local runs:**
   - Installing or downloading either tool on the development machine needs the owner's approval, and the pull request asks.
