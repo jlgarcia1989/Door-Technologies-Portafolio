@@ -11,7 +11,7 @@ The server SHALL NOT return, in any response body or header, a value it reads fr
 #### Scenario: Every path answers without the configured values
 
 - **WHEN** the server runs with a distinct canary value, new for each run, in each provider variable, and a test double stands in for both providers
-- **AND** a client requests every page, every file the pages reference, each API route in each of its branches (a provider's answer, a provider's error, a refused connection, and each refusal of the request), and paths the server does not define
+- **AND** a client requests every page, every file the pages reference, each API route that the source of the server defines, in each of its branches (a provider's answer, a provider's error, a refused connection, and each refusal of the request), and paths the server does not define
 - **THEN** no response body or header contains any canary value
 
 #### Scenario: The former configuration route reveals nothing

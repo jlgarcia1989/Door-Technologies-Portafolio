@@ -154,8 +154,12 @@
     - strings that are not URLs, such as the PDF's download file name in `js/cv-generator.js`;
     - references built at run time.
   - A served file passes only when its body equals the file on disk. That proves the request reached the real file, because the fallback answers every unknown path with `index.html` and status 200. The tagged THEN is the canary scan.
+- **Routes:** the inventory finds files, not API routes. So the test that requests every path compares the routes in the source of the server with those that it requests in all their branches. A new route fails it until the test requests that one too.
+  - `server-routes.cjs` reads them from the same sources as the preconditions. It lists each call that can define a route, whatever its path is written with, and each middleware that has a path of its own.
+  - It leaves out a middleware for every path, such as the parser of the bodies: the requests of the test go through it.
 - **A site for each test:** `site-under-test.cjs` joins these parts for an HTTP test: a server with new canary values, a double, the request helper and the scan. The server and the double end with the test, also when an option of the site is wrong.
   - The rules hold without the test's help. When it ends, the test fails if a response held a configured value, if the double refused a request, or if the server did not end cleanly. The test cannot clear the record of a finding or of a refused request.
+  - A failed test also prints, as diagnostics, everything that the harness found and the end of the server's error output, unless that holds a canary. Node.js drops the error of a cleanup once the body of the test has failed, so without them a test would show only the wrong status.
   - `HARNESS_REPO_ROOT` names another repository to test, such as the worktree of a red run. Each test then says so in its output, and an empty value fails. The axios installed there must open tunnels, as 1.16.1 and later versions do. With an older one, the positive control stops the tests.
   - `api-requests.cjs` holds what the HTTP test files share: the routes, a valid request for each of them, with synthetic data, and the check of a status.
   - The requests of a test file's last run are listed in `artifacts/http/<test file>.md`, which git ignores: method, path, status, length and the body's SHA-256. A configured value in a path appears as the name of its variable.

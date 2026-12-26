@@ -13,7 +13,9 @@ const {
 } = require('./support/api-requests.cjs');
 const { PROVIDER_VARIABLES } = require('./support/canaries.cjs');
 const { collectInventory } = require('./support/inventory.cjs');
+const { readServerSources } = require('./support/preconditions.cjs');
 const { describeResponse } = require('./support/request-helper.cjs');
+const { routesOf } = require('./support/server-routes.cjs');
 const { startSite } = require('./support/site-under-test.cjs');
 
 /** @typedef {import('./support/site-under-test.cjs').Site} Site */
@@ -25,6 +27,9 @@ const UNKNOWN_API_PATH = '/api/unknown';
 const PARSER_LIMIT_BYTES = 100 * 1024;
 /** A status that the server never chooses itself, so it shows that a provider's error came through. */
 const PROVIDER_ERROR = 429;
+
+/** The routes that the test of every path requests in all their branches. A new route needs its requests there first. */
+const REQUESTED_ROUTES = ['GET /api/airtable/:tableId', 'POST /api/airtable/:tableId', 'POST /api/send-email'];
 
 /** What the inventory finds that is no file to request, each with its owner. */
 const OWNED_REFERENCES = {
@@ -53,6 +58,7 @@ async function requestEveryFile(site) {
 // spec: provider-configuration/no-response-reveals-provider-configuration/every-path-answers-without-the-configured-values
 test('every path answers without the configured values', LIMITS, async (t) => {
   const site = await startSite(t, { apiPaths: [PROFILE, SUBMISSIONS, SEND_EMAIL, FORMER_CONFIGURATION, UNKNOWN_API_PATH] });
+  assert.deepEqual(routesOf(readServerSources(path.join(site.repoRoot, 'server.js'))), REQUESTED_ROUTES);
   await requestEveryFile(site);
 
   await expectStatus(site, 200, [
