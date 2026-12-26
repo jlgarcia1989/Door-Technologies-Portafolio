@@ -1270,6 +1270,34 @@ Done on 2026-12-25, after the corrections of its audit (14.2). It waited for the
 - Both files have LF line endings only, one final newline, no BOM, no tab and no trailing space.
 - On the tree of the commit, exported to a temporary folder that was then removed: `openspec validate --all --strict` passes 4 of 4, `openspec validate ci-pipeline --strict` is valid, and the change is at 12 of 48 tasks.
 
+### 11.6: the first runs
+
+On 2026-12-25, on `ubuntu-24.04`. The aggregate is called `ci-required (informational)` in each one, because this pull request is stacked.
+
+| Run | Commit | Event | Result |
+|---|---|---|---|
+| [51888130705](https://github.com/jlgarcia1989/Door-Technologies-Portafolio/actions/runs/51888130705) | `afe236b` | Pull request | Red, only because `coverage-floors.json` was missing. The step of the trace check, which misses its own file too, did not run |
+| [51888381154](https://github.com/jlgarcia1989/Door-Technologies-Portafolio/actions/runs/51888381154) | `3b01b12` | Pull request | Green, with the two files of floors |
+| [51888553955](https://github.com/jlgarcia1989/Door-Technologies-Portafolio/actions/runs/51888553955) | `3b01b12` | By hand | Red in the coverage check, as the plan expects |
+| [51889428246](https://github.com/jlgarcia1989/Door-Technologies-Portafolio/actions/runs/51889428246) | `503aa61` | Pull request | Green, with the corrections of the last audit |
+
+- **The suites:** 1,343 tests in the first run: 1,342 pass, and one is skipped, because it is for Windows only.
+- **Coverage:** 59.68 % of the lines of the app (188 of 315) and 89.13 % of its branches (41 of 46), as on the development machine. `server.js` has 100 % of its lines. The floors are those figures, rounded down. The first run did not reach the trace check, so its floors come from the same tests on the development machine, and the second run gives the same 3 of 3 and 14 of 14.
+- **The guards:** gitleaks scanned 110 commits and found nothing beyond the two accepted lines, and 114 in the last run. actionlint found nothing, with shellcheck 0.9.0. The SHA-256 of the licence file of each archive is the one of the table above.
+- **The registry check** got 209 of 209 answers, in two seconds.
+- **The start of the server** took 119, 188 and 212 ms. The slowest on the development machine took 1,343 ms, so the limit of 14 seconds stays.
+- **The OpenSpec CLI:** `openspec --version` prints 2.0.0, and npm added 57 packages. The last run prints `npm ls --global --all`: the 57 packages and versions of the tree of 11.2 are all there, and the rest is npm itself.
+- **By hand:** the run took `74f6284`, the tip of `main`, as its base, and selected every job. It is red because the browser code that the parent branches change counts too, in six files that nothing measures. This change touches none of them.
+
+### 11.7: the negative controls
+
+Each push waited for the end of the run before it.
+
+| Planted | Run | Result | Run of its revert |
+|---|---|---|---|
+| A test that fails (`1bff1ae`) | [51888600799](https://github.com/jlgarcia1989/Door-Technologies-Portafolio/actions/runs/51888600799) | `landing` ends in failure: "negative control of task 11.7: a failing test must turn ci-required red". The aggregate: "At least one CI job failed or was cancelled." | [51888730573](https://github.com/jlgarcia1989/Door-Technologies-Portafolio/actions/runs/51888730573), green |
+| A licence check that fails (`e62b444`) | [51888889059](https://github.com/jlgarcia1989/Door-Technologies-Portafolio/actions/runs/51888889059) | Its test passes, 1 of 1. The check prints `pull_request` and the base `838298a95c87500e2b57aab20c715e784dd0f667`, and exits with 1. The aggregate: "The analyzer licence check did not succeed (failure). The step "Analyzer licences" of the job changes says why. After a network error, use "Re-run all jobs"." | [51889043382](https://github.com/jlgarcia1989/Door-Technologies-Portafolio/actions/runs/51889043382), green |
+
 ## 12. Existing tests
 
 - **12.1** On 2026-12-24, `git ls-tree -r --name-only 353496d` lists 142 files, the tree this change starts from. None sits in a folder for tests, carries the name of a test file or configures a test tool, and no script or page loads `node:test` or an assertion library. The only match of the search is `openspec/specs/.gitkeep`, in the folder of the specs. As a control, the same search on this branch finds its 76 test files. So there was no test to update.
@@ -1298,6 +1326,22 @@ Done on 2026-12-24, before section 11, on the 162 JavaScript files that this cha
 - `inventory-mutation-check.cjs` follows the new code: 74 of 74 mutations caught, run in four parts at the same time. The same kind of check on the two readers and on the double's answer, from the scratch folder, caught 118 of 118. Its first run left 4 alive, and each one now has its case in the tests. Two changes that only slow a pattern down are not among them, because no test measures time.
 
 **Found by the check, and fixed, test first:** the link check gave some headings an anchor that is not GitHub's. Backticks that start no code hid the emphasis marks after them, and the space that only keeps code apart from its marks counted as part of the code. Three of the new cases failed on the old code. GitHub's own rendering of each new case, read from its API on 2026-12-24, gives the text that the test expects. No document of this repository has such a heading.
+
+**The rest of the code,** on 2026-12-25, at `503aa61`: the 177 JavaScript files that this change adds or modifies.
+
+- **Cognitive complexity:** none of 2,507 functions is over 15, and the highest is 14.
+- **Regular expressions:** those written after the measures above were read by hand. The specialist timed the ones of `npm-files.mjs` and the one of the SHA-512 value on hostile texts of up to 280,000 signs: under 5 ms.
+- `node --check` passes on the 177 files. No package, lockfile or file of `.github/` names an analyzer of Sonar, and only the coverage gate and its tests hold the text of a suppression comment.
+
+| Gate of Step N+1b | State |
+|---|---|
+| Coverage, trace, audit, registry check, links of the documents, links of the agent artifacts | Pass |
+| actionlint, gitleaks | Pass, in CI |
+| ESLint with `complexity` and eslint-plugin-regexp, and Biome's cognitive complexity | Missing: `lint-and-complexity-gates`. Checked by hand |
+| Static security analyzer | Missing: `static-security-analysis`. The audits of 14.2 hold its part |
+| Analyzer licence check | Missing: `analyzer-licence-check`. Checked by hand, and its step warns in CI |
+| Structure check | Missing: `structure-check`. Its step warns in CI |
+| SonarQube Cloud | Does not apply: no part of the project is in its scope |
 
 ### 14.2: the specialist audit
 
@@ -1422,6 +1466,16 @@ The task stays open. The first two audits are done and their findings are closed
 - **Checks of the first two commits:** 1,233 of 1,233 tests. Of 43 mutations, 41 are seen. The other two take out the names of the hash and reference formats, which are the defaults of today's git: they guard against those of a later one.
 - **Not run again:** the whole suite with hostile git settings and `FORCE_COLOR`. That run had one failure, a colored output in the test of the tunnel client. The correction passes in the runs without them.
 
+**The audit of what landed** ran on 2026-12-25. `devops-infrastructure` read `8adcf5b` and `afe236b`, ran 13 test files and the registry check, and changed nothing. It found two minor problems and a note, and the design has a row for each.
+
+- **The secret scan** (minor) was checked again in a sample repository, where a file with a planted line takes the place of a link. `git log` printed the line 0 times with the filter of gitleaks, and once without its `t`.
+- **The rule on ranges** (note): five more forms failed first, and pass now.
+- **What it did not check:** the runs on GitHub, which 11.6 covers, and the push to `main`, which only a merge can show.
+
+## 16. UI verification
+
+Not applicable: `git diff --name-only origin/feat/adopt-standard-1-3-1...HEAD` lists no page, no file of `js/` and no file of `css/`, on 2026-12-25.
+
 ## 17. Documentation
 
 ### 17.2: the HTTP suite takes the place of the local endpoint check
@@ -1455,3 +1509,13 @@ Done on 2026-12-25, before the workflow, because the documents were behind the b
   - `npm test` passes 1,221 of 1,221;
   - the link check passes on 78 documents and 191 links, the agent links give 34 links and 0 problems, and `openspec validate --all --strict` passes 4 of 4;
   - the trace check covers 3 of 3 requirements and 14 of 14 scenarios, and still fails for one reason, its floors file.
+
+### 17.1 and 17.3 to 17.6: the rest
+
+Done on 2026-12-25, with the workflow (`afe236b`) and its floors (`3b01b12`).
+
+- No document says "Planned: `ci-pipeline`". The gap table names this change only in the row of `.nvmrc`, which waits for the owner (18.2).
+- The infrastructure notes describe the workflow, and the specialist found their section equal to it.
+- Production's Node.js version is not in them, because only the owner can read it. Task 18.1 writes it there, and task 17.3 now says so.
+- `artifacts/` and `/coverage/` are ignored, and the floors are not.
+- The link check passes on 79 documents, and the agent links give 34 links and 0 problems.

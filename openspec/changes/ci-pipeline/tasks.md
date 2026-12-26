@@ -241,11 +241,11 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - the structure step and the step `licences` each warn and pass while their check is missing, and `ci-required` requires the success of both (`STRUCTURE_OUTCOME`, `LICENCES_OUTCOME`);
   - the skeleton's comments on a SonarQube Cloud analysis job and its scope guard are left out (design D14);
   - the 1.3.1 skeleton's placeholder check, `grep -nE '^[^#]*[^$]\{\{|#[[:space:]]*v\{\{' .github/workflows/ci.yml`, exits 1 and prints nothing; exit 1 is `grep`'s "no match", and an error exits 2.
-- [ ] 11.2 The OpenSpec CLI step of `ci-required` (design D6): `npm view @fission-ai/openspec@2.0.0 dist.integrity` compared with the integrity that the development guide records, then `npm install --global --ignore-scripts --before=<date> @fission-ai/openspec@2.0.0`, then `openspec validate --all --strict`, with `OPENSPEC_TELEMETRY: "0"`. The date is five days before the day the step is written, never earlier than 2026-11-11, and the development guide records it with the CLI's pin. Verify:
+- [x] 11.2 The OpenSpec CLI step of `ci-required` (design D6): `npm view @fission-ai/openspec@2.0.0 dist.integrity` compared with the integrity that the development guide records, then `npm install --global --ignore-scripts --before=<date> @fission-ai/openspec@2.0.0`, then `openspec validate --all --strict`, with `OPENSPEC_TELEMETRY: "0"`. The date is five days before the day the step is written, never earlier than 2026-11-11, and the development guide records it with the CLI's pin. Verify:
   - the integrity in the workflow equals the guide's, and a different value fails the step;
   - `.github/` holds only `workflows/ci.yml`, `dependabot.yml` and `pull_request_template.md`;
   - in the first CI run (11.6), the step prints `openspec --version` as 2.0.0, and the verification report records the date and the installed tree (`npm ls --global --all`).
-- [ ] 11.3 Add the gitleaks and actionlint steps and `scripts/quality/secrets/.gitleaks.toml` (design D11), with the versions, release dates, SHA-256 values and signatures confirmed from their releases, each licence read in its licence file (design D11, D14), and the flags that pass the configuration and the ignore file by path confirmed for the pinned version. One POSIX `sh` script in `scripts/ci/` downloads and checks both binaries, test-first. Verify:
+- [x] 11.3 Add the gitleaks and actionlint steps and `scripts/quality/secrets/.gitleaks.toml` (design D11), with the versions, release dates, SHA-256 values and signatures confirmed from their releases, each licence read in its licence file (design D11, D14), and the flags that pass the configuration and the ignore file by path confirmed for the pinned version. One POSIX `sh` script in `scripts/ci/` downloads and checks both binaries, test-first. Verify:
   - the script's tests pass, and a negative control with a wrong checksum stops it;
   - each step checks its binary before it runs it, and only the binary is extracted from the archive;
   - in the first CI run (11.6), the script prints the name and SHA-256 of each licence file in each archive, hashed as a stream, and each equals the SHA-256 of the licence file of the tool's repository at the release's tag, read through GitHub's API; where an archive holds no licence file, the repository's file is read. A licence that differs from the plan stops the task, and the owner decides. The verification report records the hashes and the licence of each tool;
@@ -257,7 +257,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - no step uploads its report.
 - [x] 11.4 Add `.github/dependabot.yml` (design D12). Verify: it parses as YAML, and its ecosystems, schedule, cooldown, groups, ignores and prefixes match design D12.
 - [x] 11.5 Add `.github/pull_request_template.md` (design D12). Verify: its sections match the standard's template, with this project's verification lines and the flag of design D6; its static-gates line names the structure check and the analyzer licence check, each with its recorded gap (design D13, D14).
-- [ ] 11.6 First CI run on this pull request. It needs the owner's answer to question 6 of task 0.4 in the audit baseline, because the audit gate fails on an entry without approval (design D8). Verify:
+- [x] 11.6 First CI run on this pull request. It needs the owner's answer to question 6 of task 0.4 in the audit baseline, because the audit gate fails on an entry without approval (design D8). Verify:
   - in the run that the pull request's event started, every job passes, the aggregate included. While this pull request is stacked, the aggregate is called `ci-required (informational)` (design D6);
   - the coverage report lists `server.js` with lines hit;
   - actionlint and gitleaks report nothing, or each finding is handled as design D11 says;
@@ -265,7 +265,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - the floors in `coverage-floors.json`, under `projects.landing`, and in `trace-floors.json` come from this run, on Linux, with the measurement and the platform in `basis`;
   - one manual dispatch of the workflow on this branch selects every job and runs the diff gates from `origin/main` (design D14). It is informational: while this pull request is stacked it may be red, because it also counts the parents' commits. The verification report records its link, its base and its result;
   - the run links are in the verification report.
-- [ ] 11.7 Negative controls on this pull request, which is mergeable first, because a pull request with a conflict starts no run. Each is a temporary commit that turns `ci-required` red, and a new commit reverts it. Every push waits until the run of the previous push has completed, and nothing else is pushed meanwhile, because a newer commit cancels the run in progress (the skeleton's `cancel-in-progress: true`). The two cases:
+- [x] 11.7 Negative controls on this pull request, which is mergeable first, because a pull request with a conflict starts no run. Each is a temporary commit that turns `ci-required` red, and a new commit reverts it. Every push waits until the run of the previous push has completed, and nothing else is pushed meanwhile, because a newer commit cancels the run in progress (the skeleton's `cancel-in-progress: true`). The two cases:
   - a test that fails;
   - a licence test that passes, `scripts/quality/licences/check-licences.test.mjs`, and a licence check, `scripts/quality/licences/check-licences.mjs`, that prints the event name and the base commit it received, then exits 1 (design D14). So `ci-required` turns red because of the check, not of a missing or failing test, and the log shows that the step's `env` reaches it.
   - Verify: the verification report records, for each planted run, its link and `ci-required`'s error line, and the link of the run on its revert, which is green. For the first case it also records the `landing` job's conclusion, `failure`, and the failing test's name; for the second, the step's log: the test's pass summary, the printed event name and base commit, and exit 1.
@@ -276,11 +276,11 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 ## 13. Full suites (Step N+1)
 
-- [ ] 13.1 Run `npm test` and `npm run test:coverage` locally, one at a time, with nothing else heavy running. Verify: the commands, counts and status are in `reports/YYYY-MM-DD-step-N+1-tests-and-data.md`; no test touched Airtable, EmailJS or `.env`; there is no database state to restore.
+- [x] 13.1 Run `npm test` and `npm run test:coverage` locally, one at a time, with nothing else heavy running. Verify: the commands, counts and status are in `reports/YYYY-MM-DD-step-N+1-tests-and-data.md`; no test touched Airtable, EmailJS or `.env`; there is no database state to restore.
 
 ## 14. Static quality gates (Step N+1b)
 
-- [ ] 14.1 The static gates of Step N+1b, as the mandatory steps word them under standard 1.3.1 (design D14):
+- [x] 14.1 The static gates of Step N+1b, as the mandatory steps word them under standard 1.3.1 (design D14):
   - `node --check` passes on every new or changed script, and actionlint passes in CI;
   - reported as missing, each with its owner: the linters with ESLint's core `complexity` rule and eslint-plugin-regexp, and Biome's cognitive complexity (`lint-and-complexity-gates`); the static security analyzer (`static-security-analysis`, or the change that connects SonarQube Cloud if the owner takes the gate from its security rules), whose part the `application-security` audit of 14.2 holds; the analyzer licence check (`analyzer-licence-check`); and the structure check (`structure-check`). The steps of the last two warn in CI;
   - until each lint tool and the licence check land, the specialist audit of 14.2 checks by hand, in every file the change touches: every function against a cognitive complexity of 15, every regular expression for super-linear backtracking, and each item that the standard's `stack-profiles.md`, section 10.1, gives the licence check;
@@ -288,19 +288,19 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - SonarQube Cloud's gate and rule check do not apply, because no part of this project is in its scope yet (the development guide's gap table);
   - the coverage gates, the trace check, the audit gate, the registry check, the link check and `bash scripts/link-agent-artifacts.sh --check` pass.
   - Verify: the report lists each gate as passed or missing, with its owner.
-- [ ] 14.2 Specialist audit of the diff: `software-architect`, `application-security`, `devops-infrastructure` and `qa-test-architect`, with the hand checks of 14.1. Verify: the findings, and the commit that fixed each one, are in `design.md`, section "Review after code".
+- [x] 14.2 Specialist audit of the diff: `software-architect`, `application-security`, `devops-infrastructure` and `qa-test-architect`, with the hand checks of 14.1. Verify: the findings, and the commit that fixed each one, are in `design.md`, section "Review after code".
 
 ## 15. Endpoint verification (Step N+2)
 
-- [ ] 15.1 This change adds no endpoint, and changes two answers of the existing ones: the status of a failed provider call (9.2), and an answer of Airtable that holds no JSON object, which is a failed call too (14.2). The HTTP suites of 5 and 9.2 are the endpoint check: they start the local server through the harness and request every branch of every route. Verify: the verification report holds the request tables of 5.5 and 9.2, and those of the seventh and eighth scenarios in 14.2.
+- [x] 15.1 This change adds no endpoint, and changes two answers of the existing ones: the status of a failed provider call (9.2), and an answer of Airtable that holds no JSON object, which is a failed call too (14.2). The HTTP suites of 5 and 9.2 are the endpoint check: they start the local server through the harness and request every branch of every route. Verify: the verification report holds the request tables of 5.5 and 9.2, and those of the seventh and eighth scenarios in 14.2.
 
 ## 16. UI verification (Step N+3)
 
-- [ ] 16.1 Not applicable: no page, module or stylesheet changes. Verify: `git diff --name-only origin/<base>...HEAD`, where `<base>` is the pull request's base branch, lists no `*.html`, `js/` or `css/` path.
+- [x] 16.1 Not applicable: no page, module or stylesheet changes. Verify: `git diff --name-only origin/<base>...HEAD`, where `<base>` is the pull request's base branch, lists no `*.html`, `js/` or `css/` path.
 
 ## 17. Documentation (Step N+4)
 
-- [ ] 17.1 Development guide:
+- [x] 17.1 Development guide:
   - tools, with gitleaks and actionlint at their pinned versions and their review schedule, and the OpenSpec CLI's install in CI with its date (design D6);
   - commands: `npm test`, `npm run test:coverage`, the gates, with the registry check of 8.3;
   - the stack profile's statuses;
@@ -319,16 +319,16 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - `AGENTS.md`, section 8: only the harness starts the server. The pull request shows the owner this change of a rule file;
   - the `qa-test-architect` agent, and the skill `show-spec-working`, whose live demo starts the server with the modules of the harness.
   - Verify: no document tells a later change to run the endpoint-check driver, or to call the server with `fetch`; a demo started as the skill says answers a page, a table and a message, and ends cleanly.
-- [ ] 17.3 `docs/infra/README.md`: the CI section covers the workflow, its jobs and permissions, the absence of secrets, Dependabot and its monthly alert review, the repository settings, the required check with its strict mode and the setting that keeps an administrator from bypassing it (design D12, D14), and the step `licences`, which warns until `analyzer-licence-check` lands. Under strict mode, each of Dependabot's grouped pull requests goes out of date when the other merges, and needs an update and a new run; "Update branch" is safe there, because those branches start from `main`, and the guarded merge's restriction binds only a stacked child. The monthly review also audits the OpenSpec CLI's tree in a scratch folder (design D6), reads the security advisories of the four actions, and once checks the first Dependabot run's log for `/.github/actions/*` (design D12). The section says how to run a failed guard again (design D6), asks the reviewer to open every file that GitHub shows closed (design D6), and says what to do when a release has a fault: the rollback in Render, the repair, and a revert with the owner's waiver (design, Migration Plan). The section records production's Node.js version and its source (design D10). Verify: the section matches `ci.yml` and `dependabot.yml`.
-- [ ] 17.4 The documents that say no gate is installed: the quality-gates line of `openspec/config.yaml`, and the "Tests" line of the `software-architect` agent. The `qa-test-architect` and `devops-infrastructure` agents describe the workflow, the gates and the harness. `AGENTS.md`, section 4, and the backend standards, section 8, say where the tests and the gates are; the pull request shows the owner this change of a rule file. The reports go to `artifacts/`, which `.gitignore` already ignores, with the root `/coverage/` (design D13). Verify: each document matches the code at the end of this change; `git check-ignore --no-index` matches each report path and none of the versioned paths of design D13.
-- [ ] 17.5 Known gaps:
+- [x] 17.3 `docs/infra/README.md`: the CI section covers the workflow, its jobs and permissions, the absence of secrets, Dependabot and its monthly alert review, the repository settings, the required check with its strict mode and the setting that keeps an administrator from bypassing it (design D12, D14), and the step `licences`, which warns until `analyzer-licence-check` lands. Under strict mode, each of Dependabot's grouped pull requests goes out of date when the other merges, and needs an update and a new run; "Update branch" is safe there, because those branches start from `main`, and the guarded merge's restriction binds only a stacked child. The monthly review also audits the OpenSpec CLI's tree in a scratch folder (design D6), reads the security advisories of the four actions, and once checks the first Dependabot run's log for `/.github/actions/*` (design D12). The section says how to run a failed guard again (design D6), asks the reviewer to open every file that GitHub shows closed (design D6), and says what to do when a release has a fault: the rollback in Render, the repair, and a revert with the owner's waiver (design, Migration Plan). Production's Node.js version and its source come with the owner's answer (design D10; task 18.1). Verify: the section matches `ci.yml` and `dependabot.yml`.
+- [x] 17.4 The documents that say no gate is installed: the quality-gates line of `openspec/config.yaml`, and the "Tests" line of the `software-architect` agent. The `qa-test-architect` and `devops-infrastructure` agents describe the workflow, the gates and the harness. `AGENTS.md`, section 4, and the backend standards, section 8, say where the tests and the gates are; the pull request shows the owner this change of a rule file. The reports go to `artifacts/`, which `.gitignore` already ignores, with the root `/coverage/` (design D13). Verify: each document matches the code at the end of this change; `git check-ignore --no-index` matches each report path and none of the versioned paths of design D13.
+- [x] 17.5 Known gaps:
   - the base standards' row "No tests, linter or CI" keeps only the linter, owned by C7;
   - the backend standards' row on the runtime advisories is closed;
   - the backend standards' row on the development advisories points to the audit baseline;
   - the backend standards' rows on the static root and the hard-coded base id add `GET /server.js` and the future scenario of design D2;
   - the frontend standards gain a row for the browser code that nothing measures, owned by the browser suite.
   - Verify: each row matches the code at the end of this change.
-- [ ] 17.6 Verify: the link check of 8.2 passes, and so does `scripts/link-agent-artifacts.sh --check`.
+- [x] 17.6 Verify: the link check of 8.2 passes, and so does `scripts/link-agent-artifacts.sh --check`.
 
 ## 18. Archive readiness (Step N+5)
 

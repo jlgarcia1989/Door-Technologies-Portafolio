@@ -806,4 +806,58 @@ The hand checks of task 14.1 came first, and the verification report records wha
 | **Architecture 13.** The code that the gates share sits in `trace/`, so a change for one gate can move another | Note | Nothing yet. The standard's layout names no folder for shared code under `scripts/quality/`, so the pull request asks the owner whether to propose one |
 | **Architecture 14.** A floor for the tooling was ignored in silence | Note | D4: a floor that no gate reads fails (`42ae4da`) |
 
+On the same day, with those fixes in place, `devops-infrastructure` and `qa-test-architect` audited commit `45bd734` in the same way. They found no blocker either. Their reports have some findings in common, and those share a row.
+
+| Finding | Severity | What changed |
+|---|---|---|
+| **Quality 1.** The double had one answer for each provider, so no test made only one of the two e-mails of a contact message fail. A server that lost one of those failures passed every test | Major | D2 and D3: an answer can depend on the template, and the eighth scenario refuses each e-mail in turn (`19232a1`) |
+| **Infrastructure 1.** Once `ci-required` is required, the revert of this change can never merge, and neither can the revert of a change that raised a floor | Major | D8 and the Migration Plan: the site goes back first in Render, then comes a repair, and a revert that stays red needs the owner's signed waiver (`6e3b93c`, `afe236b`) |
+| **Quality 2.** A new route that returns configuration passed, because the tests request a fixed list of routes | Minor | D2 and D3: the test fails when the source of the server defines a route that it does not request (`3e72b8e`) |
+| **Quality 3.** A failing product test hid its cause: Node.js drops the error of a cleanup when the test has failed already, and with it went the refused calls and the error output of the server | Minor | D3: every step of the cleanup runs, and a failed test prints each problem and the server's error output, with the invented values withheld (`225f5da`) |
+| **Quality 4.** No provider status of 500 or more had a test | Minor | The test of the error statuses also sends 503 (`19232a1`) |
+| **Quality 5.** The double never compressed an answer, so an axios that no longer decompresses passed | Minor | D3: the double can compress, and two reads and one message ask for it (`19232a1`) |
+| **Quality 6 and infrastructure 5.** The sample repositories of the tests took the git settings of the machine. A global ignore file, or the defaults of Git 3.0, turned tests red | Minor | The samples read no setting of the machine, and name their own hash and reference formats (`225f5da`) |
+| **Quality 7.** Two tests failed with `FORCE_COLOR`, which CI services often set | Minor | The commands under test get their environment without it (`225f5da`) |
+| **Quality 8.** A fixed wait decided a test of the server's end | Minor | A request ends the server, and the test waits for that (`225f5da`) |
+| **Infrastructure 2.** A false positive of gitleaks that a pull request accepted came back after its squash merge, with another commit | Minor | D11: such a line is accepted by its file, rule and line (`6e3b93c`, `afe236b`) |
+| **Infrastructure 3.** A gitleaks finding in any branch turned every pull request red | Minor | D11: each run scans the history of its own commit (`6e3b93c`, `afe236b`) |
+| **Infrastructure 4.** "Re-run failed jobs" never clears a failed guard, and nothing said so | Minor | D6 and the Risks table: the message of `ci-required` names the step and asks for "Re-run all jobs" (`6e3b93c`, `afe236b`) |
+| **Infrastructure 6.** Dependabot's security updates skip `ignore`, so a major version can arrive, and one pull request for each package | Minor | D12: a group for them, and the comment and the decision say what they do (`6e3b93c`) |
+| **Infrastructure 7.** No test printed how long the server took to start, so CI could not measure it | Minor | D3: a test prints it, and the limit follows the slowest start seen (`225f5da`) |
+| **Quality 9a.** A date format that older versions of git print in another way | Note | The sample repository prints raw dates (`225f5da`) |
+| **Quality 9b.** A test compared two outputs that hold the day, so it failed at midnight | Note | It compares the first line (`225f5da`) |
+| **Quality 9c.** No sample had a page, so nothing noticed when the coverage check stopped reading `.html` | Note | A sample page with an inline script changes in the test (`225f5da`) |
+| **Quality 9d.** Nothing proved the day that the audit gate compares with | Note | A function of its own, with its test, and an entry that expired the day before (`225f5da`) |
+| **Quality 9e.** An array of Airtable reached the client as a success | Note | D7: it is no JSON object, so it is an error (`19232a1`) |
+
+On 2026-12-25 `application-security` audited the draft of the workflow, before a commit held it. It found no blocker. The last row was found while the first one was checked.
+
+| Finding | Severity | What changed |
+|---|---|---|
+| **Workflow 1.** A package that only the lockfile names reached the installation, and no gate said so. GitHub shows that file closed in a review | Major | D7: a registry check compares the lockfile with what npm's registry publishes, before CI installs anything (`8adcf5b`) |
+| **Workflow 2.** A line of `.gitattributes` took a file out of the secret scan, in silence | Minor | D11: git prints every file as text for the scan (`afe236b`), and the template flags the file (`70b8360`) |
+| **Workflow 3.** The tests of the change ran before the secret scan and the lint, so one could put its own programs in their path | Minor | D6: the guards come first (`afe236b`) |
+| **Workflow 4.** What gitleaks never reads was not recorded | Note | D11: a recorded limit (`70b8360`) |
+| **Workflow 5.** `npm install` keeps a `node_modules` folder that git tracks, and the `npm ci` of CI replaces it, so production could run files that no suite ran | Major | D8: the audit gate refuses such a folder (`8adcf5b`) |
+
+On the same day `software-architect` audited the documents of `70b8360`, and the design of the registry check before its code. It found no blocker.
+
+| Finding | Severity | What changed |
+|---|---|---|
+| **Documents 1.** One altered copy of a version passed, because the check asked once for each version and nothing said that it compares every entry | Major | D7: it compares every entry, with a control for each of the two copies (`8adcf5b`) |
+| **Documents 2.** An alias passed when its entry left out the field `name`, and a package that bundles others, when its entry did not say so | Minor | D7: a range with a `:` or a `/` fails, and `bundleDependencies` is compared (`8adcf5b`) |
+| **Documents 3.** Nothing said in which form npm writes each field, so a good package could have failed for ever | Minor | D7 lists the forms, and each one has a test (`8adcf5b`) |
+| **Documents 4 to 6.** The check did not fit the synchronous command line, repeated its requests without a wait, and six of its rules had no control | Minor | D7 and task 8.3 (`a99be48`, `8adcf5b`) |
+| **Documents 7.** A single zero byte took a text file out of the secret scan | Minor | D11: `--text` in the place of the variable that the audit of the workflow had asked for (`afe236b`) |
+| **Documents 8 to 11.** Four sentences of the design claimed more than was known, or named the wrong command | Minor, Note | D6 and D7 (`a99be48`) |
+| **Documents 12 to 18.** The development guide, the proposal and the tasks said more or less than the code does | Minor, Note | Corrected (`a99be48`) |
+
+Last, `devops-infrastructure` audited what landed: the registry check (`8adcf5b`) and the workflow (`afe236b`). It found no blocker and no major problem.
+
+| Finding | Severity | What changed |
+|---|---|---|
+| **Landed 1.** The options that gitleaks gives to git leave out a file that changes type, so a secret in a file that takes the place of a link was never read | Minor | D11: the step's own filter has no `t` (`503aa61`) |
+| **Landed 2.** The development guide said that the workflow runs every gate, and the lockfile check for upgrades runs by hand only | Minor | The guide says which gates it leaves out, and when (`503aa61`) |
+| **Landed 3.** The rule on ranges let through two forms that npm reads as a folder or a file. The registry check catches them in every package | Note | D7: the rule refuses them too (`503aa61`) |
+
 One more note of the first audit is about no file of this change, and the owner gets it outside the repository.
