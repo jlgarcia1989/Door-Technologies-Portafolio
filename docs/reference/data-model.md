@@ -98,12 +98,12 @@ Colombia's Ley 1581 de 2012 applies ([constitution](../constitution.md), project
 | Whose | Data | Where it goes |
 |---|---|---|
 | Visitors | Name, e-mail, phone, message | `Contact Form Submissions`; the notification e-mail to the owner; the confirmation e-mail to the visitor (both through EmailJS) |
-| The owner | E-mail, phone, identity document type and number, signature | `Profile`; the CV that any visitor can download |
+| The owner | E-mail, phone, identity document type and number, signature | `Profile`; the CV made from it |
 | The owner | E-mail, phone (as a WhatsApp link) and a street address | `components/footer.html`, shown on every page; the e-mail also in `contacto.html` |
 | The owner | E-mail, phone and LinkedIn URL | Written in `scripts/scrape-to-airtable.js`, which copies them to `Profile` |
-| The owner | Two addresses for the notification e-mail | `js/services/emailService.js` sends one with every request; `server.js` holds another as a fallback that the site never uses |
+| The owner | Two addresses for the notification e-mail | Written in `js/services/emailService.js` and in `server.js` |
 
-Not defined yet: the consent text, the retention period and the deletion process for submissions (`contact-data-consent`). The proxy lets any visitor read and write any table today, contact submissions included (`secure-airtable-proxy`).
+Not defined yet: the consent text, the retention period and the deletion process for submissions (`contact-data-consent`). Finding AS-1 of the `application-security` agent also affects this data (`secure-airtable-proxy`).
 
 ## Validation rules
 

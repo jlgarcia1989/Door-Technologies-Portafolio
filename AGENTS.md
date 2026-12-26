@@ -71,7 +71,7 @@ A fix or change requested after a change is applied and before it is archived is
 - Stop only processes you started. Resource limits for this 8 GB machine: at most 2 subagents besides the main session, one heavy suite at a time, and no headless browser in parallel with anything else.
 - Private folders outside the repository: none is authorized. Every personal folder of the owner is off-limits (constitution C5.7).
 - **Recorded exceptions:**
-  - 2026-12-22, approved by the owner: the repository is **public**, against the standard's "private repository" rule (the standard's `configuration.md`, section 7). Consequence: nothing private is ever committed, such as the standard's copy, legal dossiers, data exports or real personal data.
+  - 2026-12-22, approved by the owner: the repository is **public**, against the standard's "private repository" rule (the standard's `configuration.md`, section 7). Consequence: nothing private is ever committed, such as the standard's copy, legal dossiers, data exports or real personal data. How an open weakness can be abused is private too ([base standards](docs/standards/base-standards.md), section 13).
 
 ## 9. Specification workflow
 

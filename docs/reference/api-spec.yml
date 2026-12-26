@@ -38,12 +38,8 @@ paths:
         required: true
         description: >-
           An Airtable table id (`tbl...`) or table name. Current behavior:
-          the route puts the decoded value into the Airtable URL without
-          encoding it. Any visitor can therefore read or write any table of
-          the base, including the contact submissions; and with an encoded
-          slash, a dot segment or an encoded question mark, reach other
-          Airtable API paths that the server's token can access (other
-          bases, the metadata API) or add query parameters.
+          the server does not check it yet. `secure-airtable-proxy` changes
+          this.
         schema:
           type: string
     get:
@@ -157,18 +153,12 @@ paths:
         Used by `js/services/emailService.js` after the contact form passes
         the browser's validation. Sends two e-mails through EmailJS in
         parallel, each with an HTML body built by the server. The
-        notification uses `EMAILJS_TEMPLATE_ID`, with the template parameter
-        `to_email` set to the request's `to_email` (or to an address
-        hard-coded in `server.js` when it is absent). The confirmation uses
+        notification uses `EMAILJS_TEMPLATE_ID`. The confirmation uses
         `EMAILJS_AUTOREPLY_TEMPLATE_ID`, or `EMAILJS_TEMPLATE_ID` when that
-        is not set, with `to_email` set to the request's `from_email`. The
-        EmailJS templates decide the real recipients. Current behavior: the
-        request chooses both addresses, so any caller can have an e-mail
-        with its own name and message sent to any address; the server
-        checks only that the three required fields are present; the values
-        go into the HTML without escaping; nothing limits the rate; and when
-        one send fails, the caller gets an error although the other e-mail
-        may already have been delivered.
+        is not set. Current behavior: the server checks only that the three
+        required fields are present, and when one send fails, the caller
+        gets an error although the other e-mail may already have been
+        delivered. `harden-contact-email` changes this route.
       requestBody:
         required: true
         content:
@@ -287,8 +277,7 @@ components:
         from_email:
           type: string
           description: >-
-            The visitor's e-mail address. The server also sets the
-            confirmation's `to_email` template parameter to it.
+            The visitor's e-mail address. The confirmation goes to it.
         phone:
           type: string
           description: >-
@@ -300,9 +289,8 @@ components:
         to_email:
           type: string
           description: >-
-            Current behavior: the recipient of the notification, sent by the
-            browser. A request value must not choose a recipient (constitution
-            5.5).
+            Current behavior: sent by the browser. `harden-contact-email`
+            removes it from the request.
     SendEmailResponse:
       type: object
       required: [success, notification, confirmation]

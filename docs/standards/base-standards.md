@@ -95,10 +95,12 @@ The code is JavaScript with no type checker, so types are guarded by hand ([AGEN
 
 The code predates these standards. Each gap below is a defect to fix through its planned OpenSpec change, never a pattern to copy. The change names come from the Phase 2 order the owner approved on 2026-12-22; each change's proposal confirms its exact scope.
 
+This repository is public, so a row names a security gap and the change that fixes it, and never says how the gap can be abused. The owner approved this rule on 2026-12-25. Until the fix is in production, that detail lives only in the project's private security advisories on GitHub (Security, Advisories). It never goes into a public file, a commit message, a pull request, a branch name or a test name.
+
 | Gap | Where | Planned change |
 |---|---|---|
-| The Airtable proxy puts the decoded route parameter into the Airtable URL without encoding it: any visitor can read and write any table, reach other Airtable API paths that the server's token can access, and add query parameters; the POST body reaches Airtable without validation | `server.js` | `secure-airtable-proxy` |
-| The request chooses both e-mail addresses (`to_email` for the notification, `from_email` for the confirmation), so anyone can have an HTML e-mail sent to any address; the e-mail HTML interpolates unescaped input; nothing limits the rate | `server.js`, `js/services/emailService.js` | `harden-contact-email` |
+| The Airtable proxy does not validate its input (C5.5) | `server.js` | `secure-airtable-proxy` |
+| `/api/send-email` does not meet C5.5, does not escape the values it puts into the e-mail's HTML, and nothing limits its use | `server.js`, `js/services/emailService.js` | `harden-contact-email` |
 | The server checks only that the contact fields are present, not the browser's rules | `server.js` | `harden-contact-email` |
 | Logs include provider error bodies; errors forward the provider's status, and `/api/send-email` also forwards its body | `server.js` | `secure-airtable-proxy`, `harden-contact-email` |
 | The Airtable base id has a hard-coded fallback | `server.js` | `secure-airtable-proxy` |
