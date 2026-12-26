@@ -825,6 +825,26 @@ The command ran on a copy of the repository's documents, with one change at a ti
 - The folder of `cleanup-unused-files`, with the frozen copy of its link check, is unchanged.
 - No diagnostic of SonarQube for IDE arrived.
 
+### 8.3: the registry check, test-first
+
+Done on 2026-12-25, in the session outside the editor that the development guide records.
+
+- **Test-first:** the tests came before the code. The three files of new modules failed to load, all five tests of the command failed, and so did those of the two new rules, on ranges and on `node_modules`.
+- **The code:** `published-form.mjs` gives an answer of the registry the form in which npm writes it, `registry-comparison.mjs` compares, `registry-reader.mjs` asks, and `registry-check.mjs` is the command. `entry-rules.mjs` refuses a range with a `:` or a `/`, and `npm-files.mjs` a `node_modules` folder that git tracks, or a link in its place.
+- **The recorded answers:** npm 11.21.3 wrote a lockfile, outside the repository, for six published versions that have those forms. `recorded/versions.json` holds each entry next to the answer of the registry, without the fields that name people. A search of 44 old versions found no answer with a `bin` that is a text, and none with `bundledDependencies`. So the tests of these two forms use invented answers, written after npm's own code.
+- **Against npm's registry, on this repository's lockfile:** 218 entries, 209 versions asked for, 209 answers, and no difference, in 4.5 seconds.
+- **Negative controls against npm's registry,** on two altered copies of the lockfile outside the repository:
+
+  | Altered | Outcome | Time |
+  |---|---|---|
+  | `ms` names `left-pad`, which the lockfile gets as a real package of the registry | 1 failure: the `dependencies` of `ms@2.1.3` | 2.1 s |
+  | `ms` has a version that nobody published | 1 failure: status 404, after 162 of the 209 answers | 1.4 s |
+
+- **One message changed.** The failure of an entry from another source quoted its address, which a pull request can write. It now gives only the address that it should have.
+- **Mutations:** 73 changes of the six modules, one at a time. The first pass missed five of them, and four more tests or cases now see them: 73 of 73. The missed ones were the end of the requests that are still open, a second failure after the first one, a fault of the wait itself, and a `node_modules` folder inside another one.
+- **Complexity:** the highest of the 61 functions is 11, and the limit is 15.
+- **Not checked:** the three tries of a request against the real registry, because it answered each one at the first try, and the check on Linux.
+
 ## 9. Runtime upgrades
 
 ### 9.1: the six runtime packages, and the double that the new axios needs
@@ -1363,6 +1383,14 @@ The task stays open. The first two audits are done and their findings are closed
 - **The documents** (five minor, two notes). They said more or less than the code does in these places: the reasons and the exit codes of the audit gate, the floors, the helpers of `scripts/ci/`, the rules of the registries, the files that name Sonar, the two corrections of `server.js`, and the list of scenarios.
 - **Found while the zero byte was checked:** GitHub shows at most 20,000 lines and 1 MB of a pull request (its documentation, read that day). This one has 23,783 lines and 1.5 MB against its parent, in 208 files. Each of its commits is smaller, and the largest one has 233 KB. The infrastructure notes say how to review such a pull request.
 - **What the audit did not check:** the network, the whole suite, the coverage and the trace checks, and whether Dependabot's npm writes the lockfile as the project's npm does.
+
+**The code of the corrections** came on 2026-12-25, from the session outside the editor.
+
+- **Routes** (`3e72b8e`): a test reads the routes that `server.js` defines, and fails when the test of every path does not request one of them.
+- **The harness and the samples** (`225f5da`): the cause of a failed product test, the settings of the machine, the colored output, the fixed wait, the four notes, and the time that the server takes to start. In five full runs the slowest start took 1,343 ms, so the limit is 14 seconds.
+- **The registry check and the two rules:** section 8.3.
+- **Checks of the first two commits:** 1,233 of 1,233 tests. Of 43 mutations, 41 are seen. The other two take out the names of the hash and reference formats, which are the defaults of today's git: they guard against those of a later one.
+- **Not run again:** the whole suite with hostile git settings and `FORCE_COLOR`. That run had one failure, a colored output in the test of the tunnel client. The correction passes in the runs without them.
 
 ## 17. Documentation
 

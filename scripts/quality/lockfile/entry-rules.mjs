@@ -1,16 +1,19 @@
 // The rules for each entry of a lockfile that need no other lockfile (design D7 of ci-pipeline): it comes from
-// npm's registry, it has only the fields of a plain package, nothing that it needs is missing, somebody needs
-// it, and its flags are those that npm derives from what leads to it. npm trusts a lockfile. With a wrong flag,
+// npm's registry, it has only the fields of a plain package, it asks for others by a range of versions, nothing
+// that it needs is missing, somebody needs it, and its flags are those that npm derives from what leads to it. npm trusts a lockfile. With a wrong flag,
 // `npm audit --omit=dev` and `npm ci --omit=dev` leave a runtime package out. With the field `name`, `npm audit`
 // asks for the advisories of that name, and not for those of the package that it installs.
 
 import { reach } from './dependency-graph.mjs';
+import { LISTS } from './lockfile.mjs';
 
 /** @typedef {import('./dependency-graph.mjs').Dependency} Dependency */
 /** @typedef {import('./dependency-graph.mjs').Graph} Graph */
 /** @typedef {import('./lockfile.mjs').Entry} Entry */
 
 const REGISTRY = 'https://registry.npmjs.org';
+/** An alias, a repository, a folder and an address have one of these, and no range of versions has. */
+const OTHER_SOURCE = /[:/]/;
 const SHA_512 = /^sha512-[A-Za-z0-9+/]{86}==$/;
 /** What npm writes for a plain package of its registry, next to its flags and to the notice that it is deprecated. */
 const FIELDS = [
@@ -41,7 +44,7 @@ function sourceFailures({ path, name, id, content }) {
   if (resolved === undefined) {
     failures.push(`${path}: ${id} names no source, and it should be ${address}`);
   } else if (resolved !== address) {
-    failures.push(`${path}: ${id} comes from ${JSON.stringify(resolved)}, not from ${address}`);
+    failures.push(`${path}: ${id} does not come from ${address}`);
   }
   if (typeof integrity !== 'string' || !SHA_512.test(integrity)) {
     failures.push(`${path}: ${id} has no SHA-512 integrity`);
@@ -56,6 +59,15 @@ function sourceFailures({ path, name, id, content }) {
 function fieldFailures({ path, id, content }) {
   return Object.keys(content).filter((field) => !FIELDS.includes(field))
     .map((field) => `${path}: ${id} has the field ${field}, which this check does not accept`);
+}
+
+/**
+ * @param {Entry} entry of a package, or the one of the project
+ * @returns {string[]} each package that it asks for in another way than by a range of versions
+ */
+function rangeFailures({ id, content }) {
+  return LISTS.flatMap((list) => Object.entries(content[list] ?? {})).filter(([, range]) => OTHER_SOURCE.test(range))
+    .map(([name]) => `${id} asks for ${name} with something else than a range of versions`);
 }
 
 /**
@@ -94,6 +106,9 @@ export function entryFailures(graph) {
   };
   return [
     ...missing(project),
-    ...packages.flatMap((entry) => [...missing(entry), ...sourceFailures(entry), ...fieldFailures(entry), ...placeFailures(entry)]),
+    ...rangeFailures(project),
+    ...packages.flatMap((entry) => [
+      ...missing(entry), ...rangeFailures(entry), ...sourceFailures(entry), ...fieldFailures(entry), ...placeFailures(entry),
+    ]),
   ];
 }

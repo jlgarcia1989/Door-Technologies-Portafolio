@@ -59,7 +59,8 @@ The change `ci-pipeline` brings these gates. Its design holds the rules of each 
 | `node scripts/quality/coverage/coverage-check.mjs`, after `npm run test:coverage` | The app covers less than its floor; the changed lines reach less than 90 %, or less than 80 % of their branches; a file of the tooling is under those minimums; a critical module is under 100 %; an entry of an exclusion registry breaks its rules; or the change touches code that nothing measures, such as the browser code |
 | `node scripts/quality/trace/trace-check.mjs` | A requirement or a scenario of the release has no test, or a tag names none. Its report goes to `artifacts/trace/` |
 | `node scripts/quality/docs/link-check.mjs` | A link between the documents leads nowhere. The check requests no outside address |
-| `npm run audit:gate` | A package of production has a published advisory; a development package has one that the owner has not accepted in `scripts/quality/audit/audit-baseline.json`; or an entry of that file has expired, or matches no advisory that npm still reports. It needs the network |
+| `npm run audit:gate` | A package of production has a published advisory; a development package has one that the owner has not accepted in `scripts/quality/audit/audit-baseline.json`; an entry of that file has expired, or matches no advisory that npm still reports; or git tracks something that npm obeys first, an `.npmrc`, an `npm-shrinkwrap.json` or a `node_modules` folder. It needs the network |
+| `node scripts/quality/lockfile/registry-check.mjs`, after any change of `package-lock.json` | An entry of the lockfile says something that npm's registry does not publish for that name and version, such as a dependency that the package does not have. It needs the network |
 | `node scripts/quality/lockfile/lockfile-check.mjs --packages <name,name>`, after an upgrade | `package-lock.json` changed in a way that the named packages do not explain, or an entry does not come from npm's registry |
 | `openspec validate --all --strict` | A main spec or an active change has a problem of form |
 
@@ -168,7 +169,7 @@ The tool for each quality gate, from the standard's stack profiles (Node.js colu
 | Accessibility | `@axe-core/playwright` (WCAG 2.2 AA) | Planned: the browser suite ([Web gates](#web-gates)) |
 | Trace check | A project script with its own tests, reading the OpenSpec specs and the `// spec:` tags. The `@spec:` tags come with the browser suite | Installed: the trace check ([The gates](#the-gates)). The floors come with the first CI run |
 | Structure check | `scripts/quality/structure/check-structure.mjs`, against [project-structure.json](../../project-structure.json) (the standard's `project-structure.md`, section 10) | Planned: `structure-check` ([Project structure](#project-structure)) |
-| Dependency audit | `npm audit` | Installed: the audit gate, with its baseline, and the lockfile check for upgrades ([The gates](#the-gates)) |
+| Dependency audit | `npm audit` | Installed: the audit gate, with its baseline, the comparison of the lockfile with npm's registry, and the lockfile check for upgrades ([The gates](#the-gates)) |
 | Secret scan | gitleaks 8.30.1, in CI only | Planned: `ci-pipeline`. The owner approved the tool on 2026-12-24 |
 | Static security analysis | Semgrep CE or Opengrep with the Semgrep registry rules, read at run time and never copied into this repository, or SonarQube Cloud's security rules | A gap until the owner chooses the tool: `static-security-analysis`, proposed. Until then, the `application-security` audit of every change |
 | Workflow lint | actionlint 1.7.12, in CI only | Planned: `ci-pipeline`. The owner approved the tool on 2026-12-24 |

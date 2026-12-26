@@ -186,7 +186,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - in the project's documents, it finds the links and the anchors that GitHub's own rendering shows;
   - it passes on this repository, whose `README.md` no longer shows an image that never existed;
   - the frozen copy in that change's `reports/` folder is not edited.
-- [ ] 8.3 Write the tooling tests of the registry check (design D7), see them fail, then implement it in `scripts/quality/lockfile/registry-check.mjs`. It closes a hole that the audit of the workflow found (task 14.2). The tests feed it recorded answers and a wait of their own, and never call the network. In the same way, the rules that need no base learn the one on ranges (design D7), and `npm-files.mjs` learns the one for a `node_modules` folder (design D8). Verify:
+- [x] 8.3 Write the tooling tests of the registry check (design D7), see them fail, then implement it in `scripts/quality/lockfile/registry-check.mjs`. It closes a hole that the audit of the workflow found (task 14.2). The tests feed it recorded answers and a wait of their own, and never call the network. In the same way, the rules that need no base learn the one on ranges (design D7), and `npm-files.mjs` learns the one for a `node_modules` folder (design D8). Verify:
   - negative controls fail for:
     - a package that only the lockfile names, under a version that the base has, and under a new one;
     - one altered entry of a version that has two, whichever of them it is;

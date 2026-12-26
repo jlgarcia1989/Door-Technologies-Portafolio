@@ -87,14 +87,15 @@ test('a package is no peer when anything else leads to it', () => {
 });
 
 const ADDRESS = 'https://registry.npmjs.org/cart/-/cart-1.0.0.tgz';
+const ELSEWHERE = `node_modules/cart: cart@1.0.0 does not come from ${ADDRESS}`;
 const INTEGRITY = 'node_modules/cart: cart@1.0.0 has no SHA-512 integrity';
 /** @type {[name: string, fields: Record<string, unknown>, failure: string][]} */
 const WRONG_SOURCES = [
-  ['another registry', { resolved: ADDRESS.replace('npmjs.org', 'example') }, `node_modules/cart: cart@1.0.0 comes from "${ADDRESS.replace('npmjs.org', 'example')}", not from ${ADDRESS}`],
-  ['no encryption', { resolved: ADDRESS.replace('https', 'http') }, `node_modules/cart: cart@1.0.0 comes from "${ADDRESS.replace('https', 'http')}", not from ${ADDRESS}`],
-  ['another package', { resolved: ADDRESS.replaceAll('cart', 'curt') }, `node_modules/cart: cart@1.0.0 comes from "${ADDRESS.replaceAll('cart', 'curt')}", not from ${ADDRESS}`],
-  ['another version', { resolved: ADDRESS.replace('1.0.0', '1.0.1') }, `node_modules/cart: cart@1.0.0 comes from "${ADDRESS.replace('1.0.0', '1.0.1')}", not from ${ADDRESS}`],
-  ['a git repository', { resolved: 'git+ssh://git@example.invalid/cart.git#main' }, `node_modules/cart: cart@1.0.0 comes from "git+ssh://git@example.invalid/cart.git#main", not from ${ADDRESS}`],
+  ['another registry', { resolved: ADDRESS.replace('npmjs.org', 'example') }, ELSEWHERE],
+  ['no encryption', { resolved: ADDRESS.replace('https', 'http') }, ELSEWHERE],
+  ['another package', { resolved: ADDRESS.replaceAll('cart', 'curt') }, ELSEWHERE],
+  ['another version', { resolved: ADDRESS.replace('1.0.0', '1.0.1') }, ELSEWHERE],
+  ['a git repository', { resolved: 'git+ssh://git@example.invalid/cart.git#main' }, ELSEWHERE],
   ['no source at all', { resolved: undefined }, `node_modules/cart: cart@1.0.0 names no source, and it should be ${ADDRESS}`],
   ['no integrity', { integrity: undefined }, INTEGRITY],
   ['a weak integrity', { integrity: 'sha1-IUIF4XLN6Mt3oB2MGZxe8jFWZ6s=' }, INTEGRITY],
@@ -136,6 +137,31 @@ for (const [field, value] of Object.entries(OTHER_FIELDS)) {
     assert.deepEqual(judge(shopWith('cart', { [field]: value })), [`node_modules/cart: cart@1.0.0 has the field ${field}, which this check does not accept`]);
   });
 }
+
+/** What npm also takes in the place of a range: an alias, a repository, a folder and an address. */
+const OTHER_RANGES = ['npm:evil@^1.0.0', 'shop/evil', 'file:../evil', 'https://example.invalid/evil.tgz'];
+
+for (const range of OTHER_RANGES) {
+  test(`it finds the source ${range} in the place of a range, and does not print it`, () => {
+    const ofCart = shopWith('cart', { dependencies: { '@shop/log': range } });
+    assert.deepEqual(judge(ofCart), ['cart@1.0.0 asks for @shop/log with something else than a range of versions']);
+    const optional = shopWith('cart', { optionalDependencies: { gone: range } });
+    assert.deepEqual(judge(optional), ['cart@1.0.0 asks for gone with something else than a range of versions']);
+    const project = { ...PROJECT, devDependencies: { tool: range } };
+    assert.deepEqual(judge(PACKAGES, project), ['the project asks for tool with something else than a range of versions']);
+  });
+}
+
+test('it finds a source that another list of the same entry hides', () => {
+  const twice = shopWith('cart', { dependencies: { '@shop/log': 'npm:evil@^1.0.0' }, optionalDependencies: { '@shop/log': '^1.0.0' } });
+  assert.ok(judge(twice).includes('cart@1.0.0 asks for @shop/log with something else than a range of versions'));
+});
+
+test('it accepts every form of a range of versions', () => {
+  for (const range of ['*', '', '1.0.0', '~1.0', '>=1.0.0 <2.0.0-0', '^1.0.0 || ^2.0.0', '1.0.0 - 2.0.0', 'latest']) {
+    assert.deepEqual(judge(shopWith('cart', { dependencies: { '@shop/log': range } })), []);
+  }
+});
 
 test('it finds each needed package that has no copy, a peer too, and who needs it', () => {
   const { chime, theme, ...rest } = PACKAGES;

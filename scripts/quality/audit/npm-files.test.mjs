@@ -19,8 +19,18 @@ test('it finds each file that npm obeys, in any folder and letter case', () => {
 });
 
 test('no other file is one of them', () => {
-  const files = ['package.json', 'package-lock.json', 'npmrc', 'xnpmrc', '.npmrc.md', 'docs/a.npmrc', '.npmrc/notes.md', 'xnpm-shrinkwrap.json', 'npm-shrinkwrap_json'];
+  const files = ['package.json', 'package-lock.json', 'npmrc', 'xnpmrc', '.npmrc.md', 'docs/a.npmrc', '.npmrc/notes.md', 'xnpm-shrinkwrap.json', 'npm-shrinkwrap_json', 'docs/node_modules.md', 'xnode_modules/a.js', 'node_modulesx/a.js'];
   assert.deepEqual(npmFileFailures(files), []);
+});
+
+test('it finds each node_modules folder that git tracks, once', () => {
+  const files = ['node_modules/.bin/node', 'node_modules/axios/node_modules/qs/index.js', 'packages/shop/node_modules/web/index.js', 'Node_Modules/a.js'];
+  assert.deepEqual(npmFileFailures(files), ['node_modules', 'packages/shop/node_modules', 'Node_Modules']
+    .map((folder) => `${folder} changes what npm does before any check can run, so this project keeps none`));
+});
+
+test('it finds a link in the place of the folder', () => {
+  assert.equal(npmFileFailures(['node_modules']).length, 1);
 });
 
 test('this repository has none', () => {

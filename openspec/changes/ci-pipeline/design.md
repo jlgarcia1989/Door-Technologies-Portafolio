@@ -381,7 +381,7 @@
   - It applies the rules above that need no base first, so each entry has one address to ask for. They run in the command that the gates share, `runCommand`, which is synchronous, and the requests start only when it returns 0. The reader of the registry and the comparison are modules of their own, as `github-api.mjs` is (D6).
   - It asks once for each version, and compares every entry of that version. One altered copy is enough to bring another package.
   - It compares what decides what npm installs and runs: `integrity`, `dependencies`, `optionalDependencies`, `peerDependencies`, `peerDependenciesMeta`, `bundleDependencies`, `bin`, `hasInstallScript`, `engines`, `os`, `cpu` and `libc`. It compares `license` too, because a reviewer reads it in the lockfile.
-  - It gives the answer of the registry the form in which npm writes it in the lockfile (`normalize.js` of `@npmcli/package-json` and `shrinkwrap.js` of `@npmcli/arborist`, in npm 11.21.3). Today's lockfile holds few of these forms, so each one has a test with a recorded answer:
+  - It gives the answer of the registry the form in which npm writes it in the lockfile (`normalize.js` of `@npmcli/package-json` and `shrinkwrap.js` of `@npmcli/arborist`, in npm 11.21.3). Today's lockfile holds few of these forms, so each one has a test. Its answer is a recorded one, but for the first form as a text and for `bundledDependencies`, which no answer of the registry had in a search (task 8.3):
     - a `bin` that is a text becomes an object, under the name of the package without its scope, and a path loses its leading `./`;
     - `dependencies` loses what `optionalDependencies` also holds;
     - `bundledDependencies` becomes `bundleDependencies`, a list of names;
