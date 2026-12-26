@@ -68,7 +68,7 @@ async function expectFailedStart(start, message) {
   return failure;
 }
 
-test('the server reports its port over IPC, serves the site, and stops cleanly on a stop message', LIMITS, async () => {
+test('the server reports its port over IPC, serves the site, and stops cleanly on a stop message', LIMITS, async (t) => {
   const double = await startProviderDouble();
   try {
     const server = await startServer({ repoRoot: REPO_ROOT, double, providerVariables: makeCanaries() });
@@ -76,6 +76,8 @@ test('the server reports its port over IPC, serves the site, and stops cleanly o
       assert.match(server.origin, /^http:\/\/127\.0\.0\.1:[1-9]\d*$/);
       assert.equal(fs.existsSync(server.workFolder), true);
       assert.ok(Number.isInteger(server.startMs) && server.startMs >= 0);
+      // What the start limit is measured with, on each platform.
+      t.diagnostic(`the server took ${server.startMs} ms to report its port`);
       const response = await createRequester({ serverOrigin: server.origin }).send('/index.html');
       assert.equal(response.status, 200);
       assert.deepEqual(response.body, fs.readFileSync(path.join(REPO_ROOT, 'index.html')));
@@ -242,11 +244,10 @@ test('the error output of a failed start is shown only when it holds no canary v
 
 test('a server that ends with an error after it started fails its stop', LIMITS, () =>
   withFakeRepository(
-    `const server = require(${JSON.stringify(EXPRESS)})().listen(process.env.PORT);\n` +
-      "server.on('listening', () => setTimeout(() => process.exit(5), 50));\n",
+    `const app = require(${JSON.stringify(EXPRESS)})();\napp.get('/end', () => process.exit(5));\napp.listen(process.env.PORT);\n`,
     async (repoRoot) => {
       const server = await startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries() });
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await assert.rejects(createRequester({ serverOrigin: server.origin }).send('/end'));
       await assert.rejects(server.stop(), /ended with 5/);
       assert.equal(fs.existsSync(server.workFolder), false);
     },

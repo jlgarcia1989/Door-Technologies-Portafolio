@@ -83,13 +83,31 @@ function writeEvidence(folder, t, exchanges) {
     fs.mkdirSync(folder, { recursive: true });
     fs.writeFileSync(file, `# Requests of ${testFile}\n`);
   }
-  fs.appendFileSync(file, `\n## ${t.name}\n\n${exchanges.map((exchange) => `- ${exchange}\n`).join('')}`);
+  fs.appendFileSync(file, `\n## ${t.fullName}\n\n${exchanges.map((exchange) => `- ${exchange}\n`).join('')}`);
+}
+
+/**
+ * Runs every step, also after one that fails.
+ * @param {(() => void | Promise<void>)[]} steps
+ * @returns {Promise<string[]>} the message of each failure
+ */
+async function runEveryStep(steps) {
+  /** @type {string[]} */
+  const failures = [];
+  for (const step of steps) {
+    try {
+      await step();
+    } catch (error) {
+      failures.push(/** @type {Error} */ (error).message);
+    }
+  }
+  return failures;
 }
 
 /**
  * Starts the server and the double for one test. Both end with the test, which then fails when a
  * response held a configured value, when the double refused a request, or when the server did not
- * end cleanly.
+ * end cleanly. A test that fails, for that or in its body, also prints what the harness knows.
  * @param {import('node:test').TestContext} t
  * @param {SiteOptions} [options]
  * @returns {Promise<Site>}
@@ -114,20 +132,20 @@ async function startSite(t, options = {}) {
     await double.close();
     throw error;
   }
-  const { stop, origin } = server;
+  const { stop, origin, describeOutput } = server;
   // One cleanup ends everything, because Node.js skips the cleanups that follow a failed one.
   t.after(async () => {
-    try {
-      await stop();
-    } finally {
-      await double.close();
-      writeEvidence(evidenceFolder, t, exchanges);
-    }
+    const failures = await runEveryStep([stop, double.close, () => writeEvidence(evidenceFolder, t, exchanges)]);
     const refused = double.refused.map(({ method, target, reason }) => mask(`${method} ${target}: ${reason}`));
     const problems = [
-      ...(leaks.length > 0 ? ['a response holds a configured value:', ...leaks] : []),
-      ...(refused.length > 0 ? ['the double refused a request:', ...refused] : []),
+      ...(leaks.length > 0 ? [['a response holds a configured value:', ...leaks].join('\n')] : []),
+      ...(refused.length > 0 ? [['the double refused a request:', ...refused].join('\n')] : []),
+      ...failures,
     ];
+    // Node.js drops the error of a cleanup when the body of the test failed, but no diagnostic.
+    if (problems.length > 0 || !t.passed) {
+      [...problems, `the server under test: ${describeOutput()}`].forEach((line) => t.diagnostic(line));
+    }
     if (problems.length > 0) {
       throw new Error(problems.join('\n'));
     }

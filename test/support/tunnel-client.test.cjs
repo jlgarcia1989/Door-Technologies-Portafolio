@@ -8,6 +8,7 @@ const { execFile } = require('node:child_process');
 const path = require('node:path');
 const { promisify } = require('node:util');
 const { startProviderDouble } = require('./provider-double.cjs');
+const { environmentOfCommand } = require('./with-environment.cjs');
 
 const TARGET = 'https://positive-control.invalid/';
 /** A client whose process stops right after it starts TLS, as it can on a busy machine. */
@@ -28,7 +29,11 @@ test('a request waits for the TLS of its tunnel, so a slow client sends it too',
   const double = await startProviderDouble();
   try {
     const client = path.join(__dirname, 'tunnel-client.cjs');
-    const { stdout } = await promisify(execFile)(process.execPath, ['-e', SLOW_CLIENT, client, double.url, double.certificateFile]);
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      ['-e', SLOW_CLIENT, client, double.url, double.certificateFile],
+      { env: environmentOfCommand() },
+    );
     assert.equal(stdout, '502\n');
     assert.deepEqual(double.refused, [{ reason: 'not a provider endpoint', method: 'GET', target: TARGET }]);
   } finally {

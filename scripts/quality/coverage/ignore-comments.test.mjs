@@ -10,6 +10,7 @@ import { parseLcov } from './lcov.mjs';
 
 const require = createRequire(import.meta.url);
 const { makeFolder } = require('../../../test/support/fixture-repository.cjs');
+const { environmentOfCommand } = require('../../../test/support/with-environment.cjs');
 
 const NEXT = '/* node:coverage ignore next */';
 const OFF = '/* node:coverage disable */';
@@ -42,13 +43,10 @@ test('a real run of Node.js reports the same lines', (t) => {
   const texts = CASES.flatMap(([, lines]) => [lines.join('\n'), `${lines.join('\n')}\n`]);
   const files = Object.fromEntries(texts.map((text, index) => [`file-${index}.cjs`, text]));
   const folder = makeFolder(t, { ...files, 'run.test.js': '' }, 'ignore-comments-');
-  const env = { ...process.env };
-  // A test runner that finds it would take itself for a test file of this run, and run nothing.
-  delete env.NODE_TEST_CONTEXT;
   const { status, stdout } = spawnSync(process.execPath, [
     '--test', '--experimental-test-coverage', '--test-coverage-include-all', '--test-coverage-include=*.cjs',
     '--test-reporter=lcov', 'run.test.js',
-  ], { cwd: folder, env, encoding: 'utf8', windowsHide: true });
+  ], { cwd: folder, env: environmentOfCommand(), encoding: 'utf8', windowsHide: true });
   assert.equal(status, 0);
   const report = parseLcov(stdout);
   assert.deepEqual(

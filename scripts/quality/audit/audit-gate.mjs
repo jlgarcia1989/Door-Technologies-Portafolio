@@ -8,6 +8,7 @@
 
 import { InputError } from '../trace/input-error.mjs';
 import { printResult, runCommand } from '../trace/command-line.mjs';
+import { dayOf } from '../trace/registry-file.mjs';
 import { BASELINE_FILE } from './audit-baseline.mjs';
 import { checkAudit } from './audit-rules.mjs';
 import { runNpmAudit } from './npm-audit.mjs';
@@ -31,7 +32,7 @@ process.exitCode = runCommand({
       all: runNpmAudit(npmCli, repoRoot, 'all'),
       runtime: runNpmAudit(npmCli, repoRoot, 'runtime'),
       baseline: repository.read(BASELINE_FILE),
-      today: new Date().toISOString().slice(0, 10),
+      today: dayOf(new Date()),
     }));
   },
 });

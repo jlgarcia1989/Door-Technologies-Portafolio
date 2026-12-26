@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  approvalProblems, isDay, isFilledString, isPlainObject, openJson, openRegistry,
+  approvalProblems, dayOf, isDay, isFilledString, isPlainObject, openJson, openRegistry,
 } from './registry-file.mjs';
 
 test('a JSON file gives its value, or the reason why it has none', () => {
@@ -42,6 +42,10 @@ test('a day is one of the calendar, written YYYY-MM-DD', () => {
   assert.deepEqual(['2026-12-24', '2028-02-29'].map(isDay), [true, true]);
   const others = ['2026-02-29', '2026-13-01', '2026-00-10', '2026-12', '24-12-2026', '2026-12-24T10:00', ' 2026-12-24', '', null, 20261224];
   assert.deepEqual(others.map(isDay), others.map(() => false));
+});
+
+test('the day of a moment is that of UTC, without its time', () => {
+  assert.deepEqual(['2026-12-24T00:00:00Z', '2026-12-24T23:59:59.999Z', '2026-12-24T23:00:00-05:00'].map((text) => dayOf(new Date(text))), ['2026-12-24', '2026-12-24', '2026-12-25']);
 });
 
 test('an approval says who gave it, on which day, and where it is recorded', () => {

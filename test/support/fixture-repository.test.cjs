@@ -44,7 +44,7 @@ test('a commit holds the work tree and its parents, and nothing of the machine',
   const second = commitWorkTree(root, 'second', [first]);
   fs.writeFileSync(path.join(root, 'b.txt'), 'two');
   const merge = commitWorkTree(root, 'merge', [second, first]);
-  assert.equal(git('log', '-1', '--format=%P|%an|%ae|%cn|%ce|%aI|%cI|%s', merge), `${second} ${first}|Fixture|fixture@example.invalid|Fixture|fixture@example.invalid|2026-01-01T00:00:00Z|2026-01-01T00:00:00Z|merge\n`);
+  assert.equal(git('log', '-1', '--format=%P|%an|%ae|%cn|%ce|%ad|%cd|%s', '--date=raw', merge), `${second} ${first}|Fixture|fixture@example.invalid|Fixture|fixture@example.invalid|1767225600 +0000|1767225600 +0000|merge\n`);
   assert.equal(git('ls-tree', '--name-only', first), 'a.txt\n');
   assert.equal(git('ls-tree', '--name-only', merge), 'a.txt\nb.txt\n');
   assert.equal(git('show', `${first}:a.txt`), 'one\r\n');
@@ -63,6 +63,25 @@ test('a ref of a fixture names the given commit, and HEAD stays detached there',
   setRef(root, 'HEAD', commit);
   assert.equal(fs.readFileSync(path.join(root, '.git', 'refs', 'remotes', 'origin', 'main'), 'utf8'), `${commit}\n`);
   assert.equal(fs.readFileSync(path.join(root, '.git', 'HEAD'), 'utf8'), `${commit}\n`);
+});
+
+test('a fixture takes no setting of git from the machine', async (t) => {
+  const files = { 'a.txt': 'one\r\n', 'coverage/lcov.info': 'x' };
+  const expected = commitWorkTree(makeRepository(t, files, 'fixture-'), 'first');
+  const settings = '[core]\n\tautocrlf = true\n[init]\n\tdefaultObjectFormat = sha256\n\tdefaultRefFormat = reftable\n';
+  const home = makeFolder(t, {
+    '.gitconfig': settings, '.config/git/config': settings, '.config/git/ignore': 'coverage/\n', '.config/git/attributes': '*.txt text\n',
+  }, 'hostile-home-');
+  for (const variables of [
+    { HOME: home, XDG_CONFIG_HOME: undefined },
+    { HOME: undefined, HOMEDRIVE: undefined, HOMEPATH: undefined, USERPROFILE: home, XDG_CONFIG_HOME: path.join(home, '.config') },
+  ]) {
+    const root = await withEnvironment(variables, () => makeRepository(t, files, 'fixture-'));
+    const commit = await withEnvironment(variables, () => commitWorkTree(root, 'first'));
+    assert.equal(commit, expected);
+    await withEnvironment(variables, () => setRef(root, 'refs/remotes/origin/main', commit));
+    assert.equal(fs.readFileSync(path.join(root, '.git', 'refs', 'remotes', 'origin', 'main'), 'utf8'), `${commit}\n`);
+  }
 });
 
 test('a fixture takes no hook from the machine', (t) => {

@@ -13,6 +13,7 @@ import { REPORT_FILE, parseLcov } from './lcov.mjs';
 
 const require = createRequire(import.meta.url);
 const { makeRepository } = require('../../../test/support/fixture-repository.cjs');
+const { environmentOfCommand } = require('../../../test/support/with-environment.cjs');
 
 const SCRIPT = fileURLToPath(new URL('./run-coverage.mjs', import.meta.url));
 const QUALITY = path.resolve(path.dirname(SCRIPT), '..');
@@ -55,10 +56,7 @@ function shop(changes = {}) {
  * @returns {import('node:child_process').SpawnSyncReturns<string>}
  */
 function run(script, args) {
-  const env = { ...process.env };
-  // A test runner that finds it would take itself for a test file of this run, and run nothing.
-  delete env.NODE_TEST_CONTEXT;
-  return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env, windowsHide: true });
+  return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env: environmentOfCommand(), windowsHide: true });
 }
 
 test('without a root it runs the suites of its own repository, and reports what the scope measures', (t) => {

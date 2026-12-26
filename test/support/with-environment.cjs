@@ -2,10 +2,15 @@
 // The environment of the test process, changed for as long as a body runs, for what the harness reads from
 // there. And the environment of a command that a tooling test starts, without what the run of the tests sets.
 
-/** What a runner of GitHub, the workflow or a proxy sets. */
+/**
+ * What a runner of GitHub, the workflow, a proxy or a test runner sets. A test runner that finds
+ * NODE_TEST_CONTEXT takes itself for a test file of another run, and runs nothing. FORCE_COLOR puts codes in
+ * the output that a test reads.
+ */
 const SET_FOR_THE_RUN = Object.freeze([
   'GITHUB_ACTIONS', 'GITHUB_SHA', 'GITHUB_OUTPUT', 'GITHUB_STEP_SUMMARY', 'GITHUB_API_URL', 'GITHUB_REPOSITORY',
   'GH_TOKEN', 'EVENT_NAME', 'PR_BASE_SHA', 'PUSH_BEFORE_SHA', 'NODE_USE_ENV_PROXY',
+  'NODE_TEST_CONTEXT', 'FORCE_COLOR',
 ]);
 
 /**

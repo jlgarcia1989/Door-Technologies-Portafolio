@@ -9,6 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { dayOf } from '../trace/registry-file.mjs';
 import { BASELINE_FILE } from './audit-baseline.mjs';
 
 const require = createRequire(import.meta.url);
@@ -69,6 +70,7 @@ function run(t, { script = SCRIPT, args, reports = { 'all.json': recorded('all.j
   return { status, output, errors };
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
 const NPM_MESSAGES = ['npm printed all.json', 'npm printed runtime.json'];
 
 test('it passes when the owner accepted every advisory, and shows what npm says', (t) => {
@@ -85,7 +87,8 @@ test('it passes when the owner accepted every advisory, and shows what npm says'
 });
 
 test('it fails with one line for each reason, and judges the entries on the day it runs', (t) => {
-  const root = makeRepository(t, shop([{ ...ENTRY, expires: '2026-12-23' }], []), 'audit-gate-');
+  const yesterday = dayOf(new Date(Date.now() - DAY_MS));
+  const root = makeRepository(t, shop([{ ...ENTRY, expires: yesterday }], []), 'audit-gate-');
   assert.deepEqual(run(t, { args: [root] }), {
     status: 1,
     output: [
@@ -96,7 +99,7 @@ test('it fails with one line for each reason, and judges the entries on the day 
     errors: [
       ...NPM_MESSAGES,
       '- the runtime advisory minimist GHSA-xvch-5gv4-984h (critical) has no waiver',
-      '- the baseline entry of minimist GHSA-vh95-rmgr-6w4m (fix-shop) expired after 2026-12-23',
+      `- the baseline entry of minimist GHSA-vh95-rmgr-6w4m (fix-shop) expired after ${yesterday}`,
     ],
   });
 });

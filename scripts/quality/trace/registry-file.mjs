@@ -34,6 +34,14 @@ export function isDay(value) {
 }
 
 /**
+ * @param {Date} moment
+ * @returns {string} its day in UTC, written YYYY-MM-DD, as the registries write theirs
+ */
+export function dayOf(moment) {
+  return moment.toISOString().slice(0, 10);
+}
+
+/**
  * @param {unknown} approval
  * @returns {string[]} what it lacks: who gave it, on which day, and where that is recorded
  */

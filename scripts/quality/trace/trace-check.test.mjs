@@ -55,7 +55,8 @@ test('it checks its own repository, or the one of the given root, and it exits w
   const day = /^Reports: artifacts\/trace\/(\d{4}-\d{2}-\d{2})\.md and artifacts\/trace\/\1\.json$/.exec(lines[1])?.[1];
   assert.deepEqual(fs.readdirSync(path.join(root, 'artifacts', 'trace')).sort(), [`${day}.json`, `${day}.md`]);
   const given = runScript(SCRIPT, [root]);
-  assert.deepEqual([given.status, given.stderr, given.stdout], [0, '', run.stdout]);
+  // Only the first line, because the next one names the day, which may have changed.
+  assert.deepEqual([given.status, given.stderr, given.stdout.split('\n')[0]], [0, '', lines[0]]);
 });
 
 test('it exits with 1 on a failure, lists it, and adds the report to the job summary', (t) => {

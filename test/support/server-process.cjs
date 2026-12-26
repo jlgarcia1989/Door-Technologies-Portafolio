@@ -15,11 +15,11 @@ const { buildServerEnvironment, checkEnvironmentNames } = require('./server-envi
 
 const PRELOAD = path.join(__dirname, 'server-preload.cjs');
 /**
- * Ten times the slowest start, rounded up to a second (design D3). Measured on 2026-12-22 on
- * the development machine (Windows, Node.js 26.15.1): ten starts, the slowest 386 ms. The
- * first CI run measures again (task 11.6), and the limit takes the slower platform.
+ * Ten times the slowest start, rounded up to a second (design D3). Measured on 2026-12-25 on the
+ * development machine (Windows, Node.js 26.15.1), in five full runs of the suite: the slowest took
+ * 1,343 ms. The first CI run measures again (task 11.6), and the limit takes the slower platform.
  */
-const STARTUP_LIMIT_MS = 4000;
+const STARTUP_LIMIT_MS = 14000;
 const STOP_LIMIT_MS = 10000;
 const ERROR_OUTPUT_LIMIT_BYTES = 64 * 1024;
 const ERROR_OUTPUT_LINES = 20;
@@ -32,6 +32,7 @@ const TIMED_OUT = Symbol('timed out');
  * @property {string[]} environmentNames the names the server reported
  * @property {string} workFolder its working folder, removed when it stops
  * @property {number} startMs milliseconds from the spawn to the port report
+ * @property {() => string} describeOutput the end of its error output so far, unless it holds a canary value
  * @property {() => Promise<void>} stop sends the stop message and waits for a clean exit
  * @property {() => Promise<void>} stopByDisconnect closes the IPC channel, as when a test process dies, and waits for a clean exit
  */
@@ -247,6 +248,7 @@ async function startServer({ repoRoot, double, providerVariables, startupLimitMs
     environmentNames: [.../** @type {string[]} */ (report.environmentNames)],
     workFolder,
     startMs,
+    describeOutput: () => describeErrorOutput(errorOutput(), providerVariables),
     stop: () => finish(() => child.send({ type: 'stop' })),
     stopByDisconnect: () => finish(() => child.disconnect()),
   };

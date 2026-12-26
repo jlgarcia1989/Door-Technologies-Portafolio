@@ -4,6 +4,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,7 +12,7 @@ const { PROVIDER_VARIABLES } = require('./canaries.cjs');
 const { fakeTest } = require('./fake-test.cjs');
 const { makeFolder } = require('./fixture-repository.cjs');
 const { startSite } = require('./site-under-test.cjs');
-const { withEnvironment } = require('./with-environment.cjs');
+const { environmentOfCommand, withEnvironment } = require('./with-environment.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const LIMITS = { timeout: 60000 };
@@ -37,6 +38,10 @@ app.get('/variables', (request, response) => {
   response.json(Object.keys(process.env));
 });
 app.get('/end', () => process.exit(3));
+app.get('/log', (request, response) => {
+  console.error('the route failed: ' + (request.query.secret ? process.env.EMAILJS_PUBLIC_KEY : 'no value'));
+  response.status(500).send('failed');
+});
 app.use((request, response) => response.send('fine'));
 app.listen(process.env.PORT);
 `;
@@ -93,7 +98,7 @@ test('a site answers with the server of this repository, and ends with its test'
 });
 
 test('a canary value in a response is listed by its variable and its place, and fails the test', LIMITS, async (t) => {
-  const { context, end } = fakeTest();
+  const { context, diagnostics, end } = fakeTest();
   t.after(() => end().catch(() => {}));
   const site = await startSite(context, FAKE_SITE);
   await site.send('/');
@@ -102,7 +107,9 @@ test('a canary value in a response is listed by its variable and its place, and 
   const leaks = ['GET /leak?a=1: AIRTABLE_BASE_ID in header x-base', 'GET /leak?a=1: EMAILJS_PUBLIC_KEY in body'];
   assert.deepEqual(site.leaks, leaks);
   site.leaks.length = 0;
-  await assert.rejects(end(), { message: `a response holds a configured value:\n${leaks.join('\n')}` }, 'a test cannot clear the findings');
+  const message = `a response holds a configured value:\n${leaks.join('\n')}`;
+  await assert.rejects(end(), { message }, 'a test cannot clear the findings');
+  assert.deepEqual(diagnostics, [message, 'the server under test: its error output was empty']);
   await assertNothingListens();
 });
 
@@ -199,6 +206,66 @@ test('a server that does not start, or that ends with an error, leaves nothing l
   await assertNothingListens();
 });
 
+test('every step of the end runs, and a failed test prints each problem and the output of its server', LIMITS, async (t) => {
+  const { context, diagnostics, end } = fakeTest({ passed: false });
+  t.after(() => end().catch(() => {}));
+  // A file in the place of the evidence folder makes that step fail, after the server's own failure.
+  const evidenceFolder = path.join(FAKE_SITE.repoRoot, 'package.json');
+  const site = await startSite(context, { ...FAKE_SITE, evidenceFolder });
+  await site.send('/leak');
+  await site.send('/elsewhere');
+  await site.send('/log');
+  await assert.rejects(site.send('/end'));
+  const problems = [
+    /^a response holds a configured value:\nGET \/leak: AIRTABLE_BASE_ID in header x-base\nGET \/leak: EMAILJS_PUBLIC_KEY in body$/,
+    /^the double refused a request:\nGET https:\/\/api\.airtable\.com\/<AIRTABLE_BASE_ID>: not a provider endpoint\nCONNECT example\.com:443: tunnel to another host$/,
+    /^the server ended with 3, not 0/,
+    /EEXIST/,
+  ];
+  await assert.rejects(end(), ({ message }) => {
+    assert.equal(message, diagnostics.slice(0, -1).join('\n'));
+    return true;
+  });
+  assert.equal(diagnostics.length, problems.length + 1);
+  problems.forEach((problem, index) => assert.match(diagnostics[index], problem));
+  assert.equal(diagnostics.at(-1), 'the server under test: its error output ends with:\nthe route failed: no value');
+  await assertNothingListens();
+});
+
+test('a failed test without a problem of the harness prints the output of its server, unless it holds a canary', LIMITS, async (t) => {
+  for (const [target, printed] of [
+    ['/log', 'its error output ends with:\nthe route failed: no value'],
+    ['/log?secret=1', 'its error output holds a canary value, so it is not shown'],
+  ]) {
+    const { context, diagnostics, end } = fakeTest({ passed: false });
+    t.after(end);
+    const site = await startSite(context, FAKE_SITE);
+    await site.send(target);
+    await end();
+    assert.deepEqual(diagnostics, [`the server under test: ${printed}`]);
+  }
+});
+
+test('the runner shows why a test failed, although its body failed first', LIMITS, (t) => {
+  const file = `const test = require('node:test');
+const { startSite } = require(${JSON.stringify(path.join(__dirname, 'site-under-test.cjs'))});
+test('a failing test', async (t) => {
+  const site = await startSite(t, ${JSON.stringify(FAKE_SITE)});
+  await site.send('/elsewhere');
+  await site.send('/log');
+  throw new Error('the body failed');
+});
+`;
+  const folder = makeFolder(t, { 'failing.test.cjs': file }, 'failing-test-');
+  const { status, stdout } = spawnSync(process.execPath, ['--test', '--test-reporter=tap', path.join(folder, 'failing.test.cjs')], {
+    encoding: 'utf8', env: environmentOfCommand(), windowsHide: true,
+  });
+  assert.equal(status, 1, stdout);
+  for (const line of ['the body failed', 'CONNECT example.com:443: tunnel to another host', 'the route failed: no value']) {
+    assert.ok(stdout.includes(line), `the runner does not show "${line}":\n${stdout}`);
+  }
+});
+
 test('HARNESS_REPO_ROOT names another repository, and each test says so', LIMITS, async (t) => {
   const { repoRoot, evidenceFolder } = FAKE_SITE;
   const { context, diagnostics, end } = fakeTest();
@@ -212,9 +279,9 @@ test('HARNESS_REPO_ROOT names another repository, and each test says so', LIMITS
 
 test('the evidence of a test file lists the requests of its last run, and no canary value', LIMITS, async (t) => {
   const filePath = path.join(FAKE_SITE.repoRoot, 'test', 'some-capability.test.cjs');
-  const first = fakeTest({ name: 'the first test', filePath });
+  const first = fakeTest({ fullName: 'the first test', filePath });
   t.after(first.end);
-  const second = fakeTest({ name: 'the second test', filePath });
+  const second = fakeTest({ fullName: 'a group > the second test', filePath });
   t.after(() => second.end().catch(() => {}));
   const evidenceFolder = makeFolder(t, { 'some-capability.md': 'the evidence of an earlier run\n' }, 'evidence-');
   const options = { ...FAKE_SITE, evidenceFolder };
@@ -237,7 +304,7 @@ test('the evidence of a test file lists the requests of its last run, and no can
     `- GET /a?b=1 -> 200, 4 bytes, sha256 ${digest('fine')}`,
     `- POST / -> 200, 4 bytes, sha256 ${digest('fine')}`,
     '',
-    '## the second test',
+    '## a group > the second test',
     '',
     `- GET /leak?<EMAILJS_PUBLIC_KEY> -> 200, ${body.length} bytes, sha256 ${digest(body)}`,
     '',

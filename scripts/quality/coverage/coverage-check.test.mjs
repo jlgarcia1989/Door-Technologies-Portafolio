@@ -29,6 +29,9 @@ const REPORT = [
   'SF:server.js', 'BRDA:1,0,0,1', 'BRDA:2,1,0,0', 'DA:1,3', 'DA:2,0', 'DA:3,1', 'end_of_record', '',
 ].join('\n');
 
+/** @param {string} code @returns {string} a page with an inline script */
+const page = (code) => `<p>Shop</p>\n<script>\n${code}\n</script>\n`;
+
 /**
  * @param {import('node:test').TestContext} t
  * @param {number} [lineFloor]
@@ -47,6 +50,7 @@ function shop(t, lineFloor = 66) {
     'server.js': 'one\ntwo\nthree\n',
     'check.mjs': 'one\n',
     'js/form.js': 'check();\nsend();\n',
+    'index.html': page('open();'),
     [REPORT_FILE]: REPORT,
   }, 'coverage-check-');
   const base = commitWorkTree(root, 'base');
@@ -92,7 +96,7 @@ const MEASURED = [
   'critical modules of shop: none',
 ];
 const TOOLING_UNCHANGED = 'diff coverage of tooling: not run: no measured changed line';
-const UNMEASURED = 'unmeasured code: changed in 0 of 1 files';
+const UNMEASURED = 'unmeasured code: changed in 0 of 2 files';
 
 test('it prints the base and what each gate measured, and exits with 0 on a pass', (t) => {
   const { root, base } = shop(t);
@@ -149,6 +153,7 @@ test('on a pull request it judges what the pull request changed, and not what it
 
 test('a stacked branch names its parent as the base, and its own changes are judged', (t) => {
   const { root, base } = shop(t);
+  fs.writeFileSync(path.join(root, 'index.html'), page('close();'));
   const parent = commitFile(root, 'js/form.js', 'send();\n', base);
   setRef(root, 'HEAD', commitFile(root, 'server.js', 'one\ndos\nthree\n', parent));
   const ofTheBranch = [
@@ -161,6 +166,7 @@ test('a stacked branch names its parent as the base, and its own changes are jud
   assert.deepEqual(stacked.errors, ofTheBranch);
   assert.deepEqual(run([root]).errors, [
     ...ofTheBranch,
+    '- nothing measures the changed code index.html:3. The change browser-test-suite measures browser code, and comes before this one',
     '- nothing measures js/form.js, where this code of the base changed or is gone: js/form.js:1. The change browser-test-suite measures browser code, and comes before this one',
   ]);
 });

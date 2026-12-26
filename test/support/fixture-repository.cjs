@@ -11,17 +11,27 @@ const { execFileSync } = require('node:child_process');
 const COMMITTER = Object.freeze({ NAME: 'Fixture', EMAIL: 'fixture@example.invalid', DATE: '2026-01-01T00:00:00Z' });
 
 /**
- * Runs git in a fixture. Git gives its hooks variables that name their repository, such as GIT_DIR. With
- * them, the commands of a fixture would change that repository, so they leave out git's variables.
+ * No settings of the machine, and the formats that the tests expect: an object named by its SHA-1, and a
+ * file for each ref. The defaults of a later version of git may be others.
+ */
+const SETTINGS = Object.freeze({
+  GIT_CONFIG_NOSYSTEM: '1', GIT_ATTR_NOSYSTEM: '1', GIT_DEFAULT_HASH: 'sha1', GIT_DEFAULT_REF_FORMAT: 'files',
+});
+
+/**
+ * Runs git in a fixture, with a home folder that does not exist, because git reads settings there.
+ *
+ * Git gives its hooks variables that name their repository, such as GIT_DIR. With them, the commands of a
+ * fixture would change that repository, so they leave out git's variables.
  * @param {string} root
  * @param {...string} args
  * @returns {string} what git printed, without the spaces around it
  */
 function git(root, ...args) {
-  const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'));
+  const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_') && name !== 'XDG_CONFIG_HOME');
   const identity = Object.entries(COMMITTER).flatMap(([name, value]) => [[`GIT_AUTHOR_${name}`, value], [`GIT_COMMITTER_${name}`, value]]);
-  const env = Object.fromEntries([...inherited, ...identity]);
-  return execFileSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd: root, env, encoding: 'utf8', stdio: 'pipe' }).trim();
+  const env = { ...Object.fromEntries([...inherited, ...identity]), ...SETTINGS, HOME: path.join(root, '.git', 'no-home') };
+  return execFileSync('git', args, { cwd: root, env, encoding: 'utf8', stdio: 'pipe' }).trim();
 }
 
 /**

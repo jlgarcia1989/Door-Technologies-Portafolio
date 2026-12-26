@@ -10,17 +10,19 @@
  */
 
 /**
- * @param {{ name?: string, filePath?: string }} [identity] the name of the test, and its file
+ * @param {{ fullName?: string, filePath?: string, passed?: boolean }} [state] the name of the test with
+ *   those above it, its file, and whether its body passed, as it did by default
  * @returns {FakeTest}
  */
-function fakeTest({ name = 'a fake test', filePath = 'fake.test.cjs' } = {}) {
+function fakeTest({ fullName = 'a fake test', filePath = 'fake.test.cjs', passed = true } = {}) {
   /** @type {(() => void | Promise<void>)[]} */
   const cleanups = [];
   /** @type {string[]} */
   const diagnostics = [];
   const context = {
-    name,
+    fullName,
     filePath,
+    passed,
     after: (/** @type {() => void | Promise<void>} */ cleanup) => {
       cleanups.push(cleanup);
     },
