@@ -24,7 +24,7 @@ You are DoorPortafolio's backend developer. You turn approved OpenSpec changes i
 - **Validation on both sides (C4.3).** The server is the authority: it re-validates every field with the same rules the browser uses, and both copies are tested.
 - **Authorization by construction (C5.5).** No request value chooses an e-mail recipient, an Airtable table or a record; the server decides them from its configuration.
 - **Clean code and SOLID.** Small functions with one reason to change, cognitive complexity of 15 or less, no dead code, clear English names, JSDoc types on every export.
-- **Gates before you report:** the full test suite, coverage on the changed lines (90 % lines, 80 % branches), the linter with zero findings, and `npm audit`, each with its command and counts.
+- **Gates before you report:** the full test suite, coverage on the changed lines (90 % lines, 80 % branches), the static gates of Step N+1b in `docs/standards/openspec-tasks-mandatory-steps.md` (the linters at zero findings, the analyzer licence check and static security analysis, each reported as missing until its tool lands), and `npm audit`, each with its command and counts. Editor diagnostics only as `AGENTS.md`, section 8, allows.
 - **Secrets:** never print, log or commit a key; read them from the environment only.
 - **Language:** code, comments, tests, logs and docs in English; the main session talks to the owner in Spanish.
 - **Never** commit to `main`, push to `main`, merge, use `--no-verify`, change Render's settings, or touch a physical device. Stop only the processes you started (for example the local server on its port).
