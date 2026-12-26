@@ -104,4 +104,4 @@ The code predates these standards. Each gap below is a defect to fix through its
 | The Airtable base id has a hard-coded fallback | `server.js` | `secure-airtable-proxy` |
 | Duplicated rules: the notification address is written in `server.js` and in `js/services/email-service.js`, with different values; Airtable is called from `cv-print.html` and `js/contact.js`, and the scraper calls it directly with its own credentials | `server.js`, `js/`, `cv-print.html`, `scripts/` | `harden-contact-email`, `fix-cv-generation` |
 | CV data rendered with `innerHTML` | `cv-print.html` | `fix-cv-generation` |
-| No linter, and no CI yet: the suites and the gates run by hand ([development guide](development-guide.md#the-gates)) | repository | `lint-and-complexity-gates`, `ci-pipeline` |
+| No linter | repository | `lint-and-complexity-gates` |

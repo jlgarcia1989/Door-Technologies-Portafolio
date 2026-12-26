@@ -1193,6 +1193,25 @@ Read on 2026-12-24 through GitHub's API, before the owner approved the six that 
   - two more ways to hide a finding, now closed in design D11: the comment `gitleaks:allow` in a line, and an `.github/actionlint.yaml` or `.github/actionlint.yml` with patterns to ignore;
   - gitleaks prints no finding unless its output is verbose, and then it also prints the author of the commit, with the e-mail. A report template shows only the rule and the fingerprint.
 
+### 11.3: the history before its first scan
+
+gitleaks cannot run on the development machine until the owner answers question 5 of task 0.4, and the log of its first run is public. So on 2026-12-24 a script outside the repository applied its rules to the history first. It printed the rule, the commit, the file and the line of each finding, and no value.
+
+- **What it applied:** the 222 rules and the exclusions of `config/gitleaks.toml`, read at the commit of v8.30.1. It follows `detect.go` of that commit: the words that a rule needs, its entropy, its exclusions, and up to five decoding passes, of base64 and percent codes only.
+- **What it read:** the additions of every commit on the branches of `origin`, with the options that gitleaks gives to `git log`.
+- **Control:** it found six invented values, one for each of six rules. It let through a canary of the tests, and code that reads a key from the environment.
+- **Result** at `45bd734`, over 97 commits: one value, in two places, and it is no secret.
+
+| Fingerprint | What it is |
+|---|---|
+| `093d8cdc2954ceee1f1b2c16e82486eda8384b21:server.js:airtable-api-key:21` | The id of the Airtable base, as the default value of a constant of the server |
+| `653cf39b0ca84b0c08765952fe857f29789f6549:server.js:airtable-api-key:45` | The id of the Airtable base, as the default value of a constant of the server |
+
+- The rule `airtable-api-key` takes any 17 letters and digits after the word. A key of Airtable starts with `key` and a token with `pat`; this value starts with `app`, as the id of a base does.
+- Both commits are of 2026-04-23, on `main`, so the entries name them. No later commit changes that line, so the squash merges of the open pull requests bring no new finding of it.
+- `.gitleaksignore` accepts the two. The id itself is a known gap of the backend standards, which `secure-airtable-proxy` closes.
+- **Limit:** this is an emulation. The scan that counts is the one of the first run (11.6).
+
 ### 11.2: the tree of the OpenSpec CLI, resolved before its step is written
 
 Done on 2026-12-24 in a scratch folder: a package file that asks for `@fission-ai/openspec` 2.0.0, then `npm install --package-lock-only --ignore-scripts --before=2026-12-19`, then `npm audit --package-lock-only`. npm read metadata only.
@@ -1204,6 +1223,17 @@ Done on 2026-12-24 in a scratch folder: a package file that asks for `@fission-a
   - The development machine runs Windows. In the source of the installed CLI, only `openspec config edit`, `openspec workset open` and the upgrade that `openspec update` offers in a terminal start a program with that package. This project uses none of them, and no text of a repository reaches their arguments but the names of a workset's folders.
   - `--before` cannot bring the fix, because the CLI asks for exactly 7.0.6. OpenSpec 2.3.0, of 2026-12-02, is the first version with a fixed one.
   - The standard sets the pin, so the owner decides when it moves. The development guide records the gap ("OpenSpec").
+
+### 11.1 to 11.3: the workflow lands
+
+Done on 2026-12-25, after the corrections of its audit (14.2). It waited for the owner's approval of the six dependencies, and for a session outside the editor.
+
+- **Against the plan:** a script outside the repository read `ci.yml` with the `yaml` package of the OpenSpec CLI. It compared the jobs, permissions, timeouts, runner, checkouts, names of the aggregate, variables of the base, order of the steps and pins with designs D6, D10, D11 and D14, and each SHA with the evidence of the table above. It found nothing. Of 24 altered copies, it refused each one for its own reason.
+- **Its scripts, run for real:** another script ran each `run` block that has logic, in Git's `sh`, with doubles in the place of `curl`, `npm` and the two tools: 37 cases, all as expected. Among them are a wrong SHA-256, a finding, a file at the root that would hide one, another integrity of the CLI, and each result that `ci-required` can get.
+- **`fetch-pinned-tool.sh`:** 18 of 18 tests pass, with a wrong checksum among them.
+- **The CLI:** `--before` is 2026-12-20, five days before that day. It gives the same 57 packages as the date of 2026-12-24, and the registry still serves the recorded integrity.
+- **The placeholder check** prints nothing and exits 1.
+- **What only a run can show** is in 11.6: the licence files of the two archives, the version of the CLI and its installed tree.
 
 ### 11.4: Dependabot
 

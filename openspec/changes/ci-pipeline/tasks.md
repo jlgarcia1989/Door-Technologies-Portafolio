@@ -231,7 +231,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
 
 ## 11. Workflow and repository files
 
-- [ ] 11.1 Write `.github/workflows/ci.yml` (design D6). Each action of design D6 is pinned to the commit of its latest stable release that is more than five days old, read through the GitHub API, with its version in a comment, and its licence is read in the licence file at that commit (constitution 5.8). A licence that differs from the plan stops the task, and the owner decides. The verification report records how each SHA was checked against its tag, and each action's licence. Verify:
+- [x] 11.1 Write `.github/workflows/ci.yml` (design D6). Each action of design D6 is pinned to the commit of its latest stable release that is more than five days old, read through the GitHub API, with its version in a comment, and its licence is read in the licence file at that commit (constitution 5.8). A licence that differs from the plan stops the task, and the owner decides. The verification report records how each SHA was checked against its tag, and each action's licence. Verify:
   - the jobs, permissions, timeouts, concurrency, time zone, Node.js pin and hygiene rules match design D6 and D10, and the app's job and its `changes` output are named `landing`;
   - the aggregate is called `ci-required` in a run of a pull request that targets `main` and in one of a push, and `ci-required (informational)` in any other (design D6);
   - in `changes`, the secret scan and the workflow lint run before the tests of `scripts/ci/` and the selection (design D6);
@@ -249,7 +249,8 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - the script's tests pass, and a negative control with a wrong checksum stops it;
   - each step checks its binary before it runs it, and only the binary is extracted from the archive;
   - in the first CI run (11.6), the script prints the name and SHA-256 of each licence file in each archive, hashed as a stream, and each equals the SHA-256 of the licence file of the tool's repository at the release's tag, read through GitHub's API; where an archive holds no licence file, the repository's file is read. A licence that differs from the plan stops the task, and the owner decides. The verification report records the hashes and the licence of each tool;
-  - gitleaks runs with `--redact` and `--ignore-gitleaks-allow`, reads its files from `scripts/quality/secrets/`, and prints only the rule and the fingerprint of a finding;
+  - gitleaks reads the history of the tested commit and of no other branch, runs with `--redact` and `--ignore-gitleaks-allow`, reads its files from `scripts/quality/secrets/`, and prints only the rule and the fingerprint of a finding;
+  - before the first run, the rules of the pinned version are applied to the whole history by a script that prints no value, and a secret stops the task until the owner has rotated it. `.gitleaksignore` holds only findings that are no secret, each under its reason;
   - its step gives `--text` to `git log`, with the other options (design D11). The verification report records the probe: `git log -p` hides the lines of a file with a `-diff` line in `.gitattributes`, and those of a file with a zero byte among its first 8,000, and shows both with that option;
   - the pinned version's source confirms that gitleaks also reads a root `.gitleaksignore`, and the step fails when a `.gitleaks.toml` or a `.gitleaksignore` sits at the root;
   - the step of actionlint fails when a `.github/actionlint.yaml` or a `.github/actionlint.yml` exists;
