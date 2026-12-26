@@ -1,0 +1,72 @@
+# .github/dependabot.yml, from the template of the Door Technologies Engineering
+# Standard (templates/dependabot.yml) at the version in the "standard" field of
+# project-structure.json. Design D12 of the change ci-pipeline fills it in.
+#
+# Policy (constitution 5.8 "cutting edge with judgment", 6.6 zero-cost CI):
+# - One MONTHLY run. Minor and patch updates arrive grouped: one pull request per
+#   ecosystem, so CI runs once per group instead of once per package.
+# - The monthly run ignores major updates. A major is a migration decision and is
+#   planned as its own change.
+# - A cooldown of 5 days on every ecosystem keeps brand-new releases out: the
+#   window in which compromised package releases are usually found and pulled.
+# - Security updates, once the owner turns on "Dependabot security updates",
+#   skip the schedule, the cooldown and the ignored update types. So a fix that
+#   exists only in a new major brings that major: its pull request is not merged
+#   as it is, and the major is planned as its own change. The open alerts are
+#   reviewed whenever the monthly pull requests arrive (docs/infra/README.md).
+# - A group holds for version updates unless it says otherwise, so npm has a
+#   second one for security updates. The actions need none: GitHub gives no alert
+#   for an action that is pinned by commit SHA.
+# - Nothing merges on its own: every pull request passes the CI aggregate check
+#   (ci-required) and waits for the owner's approval.
+# - Each ignore that is not a whole class carries a comment with its reason and
+#   the evidence (issue, pull request, date). There is none yet.
+version: 2
+
+updates:
+  # Workflows and composite actions. Actions are pinned by commit SHA with a
+  # "# vX.Y.Z" comment; Dependabot bumps both together. Dependabot does not scan
+  # composite actions from "/" alone. No composite action exists yet, so
+  # "/.github/actions/*" matches nothing: the monthly review reads the log of
+  # the first run, and an error for that entry is fixed in a reviewed change.
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: "America/Bogota"
+    cooldown:
+      default-days: 5
+    groups:
+      github-actions:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "ci"
+
+  # The app landing, whose path is the repository root (project-structure.json).
+  # "/qa" joins the list when the browser suite creates qa/.
+  - package-ecosystem: npm
+    directories:
+      - "/"
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: "America/Bogota"
+    cooldown:
+      default-days: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "build"

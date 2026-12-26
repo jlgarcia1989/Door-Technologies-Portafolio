@@ -1,7 +1,5 @@
 # 🚀 Julian Garcia - Senior QA Tech Lead & Systems Engineer Portfolio
 
-![Portfolio Preview](assets/og-image.png)
-
 > Portafolio profesional interactivo y dinámico, construido con una arquitectura sólida y limpia. Este proyecto no solo sirve como una vitrina de más de 13 años de experiencia, sino que también funciona como una aplicación robusta que integra generación de documentos PDF en tiempo real y sincronización de datos con un Headless CMS.
 
 ## 🎯 Visión General del Proyecto

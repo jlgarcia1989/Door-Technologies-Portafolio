@@ -41,6 +41,7 @@ This project follows the Door Technologies Engineering Standard (repository `jlg
   - **Server:** `server.js`, Express 5 (CommonJS) on Node.js. It serves the static files, proxies Airtable and sends e-mail through the EmailJS REST API. Configuration comes from environment variables: `.env` locally, Render in production.
   - **Pages:** the `*.html` files at the root, with shared fragments in `components/`, CSS layers in `css/` (`variables`, `base`, `layout`, `components`, `sections`), ES modules in `js/` (API clients in `js/services/`), and images and the CV PDF in `assets/`.
   - **CV:** `cv-print.html` renders the CV from Airtable, and `js/cv-generator.js` turns it into a PDF in the browser with html2pdf.js.
+- **Tests and gates:** `test/` holds the HTTP tests of the server, with their harness in `test/support/`. `scripts/quality/` holds the quality gates, and `scripts/ci/` the helpers of CI. Their commands are in the [development guide](docs/standards/development-guide.md#the-gates).
 - **Scripts:** `scripts/`: the git hooks in `scripts/git-hooks/`, the link script, and the two CV scripts, run by hand (Puppeteer, jsdom).
 - **Specifications and docs:** `openspec/` (specs, changes, registries) and `docs/`.
 - **Agent artifacts:** `ai-specs/agents/`, `ai-specs/skills/`, and OpenSpec's tool-managed skills in `.agents/skills/`.
@@ -68,7 +69,7 @@ A fix or change requested after a change is applied and before it is archived is
 ## 8. Safety rules (enforced where possible)
 
 - **Real data:** the Airtable base set by `AIRTABLE_BASE_ID` is this project's real database. It holds the CV content and the contact submissions, which are personal data. Never touch it, not even to read, unless the owner asks for that exact action. A write needs the owner's approval for that instance and a verified export first. There is no QA base and no test base: tests replace Airtable at the HTTP boundary.
-- **The site's server** reads `.env` and reaches the base, so agents never start it from the repository root. Only the test harness of `ci-pipeline` and the development guide's local endpoint check start it. Both launch it from Node, with a working folder outside the repository and an environment built from scratch with no provider credential, and both providers are answered by test doubles or blocked at a sink. The deny rules block the usual starts, but they are not a boundary.
+- **The site's server** reads `.env` and reaches the base, so agents never start it from the repository root. Only the test harness in `test/support/` starts it ([development guide](docs/standards/development-guide.md#the-http-suite-and-its-harness)): from Node, with a working folder outside the repository and an environment built from scratch with no provider credential, and with a test double that answers for both providers. The deny rules block the usual starts, but they are not a boundary.
 - **Real people:** EmailJS delivers real e-mail. No test, script or manual check sends one; tests replace EmailJS at the HTTP boundary.
 - **Production:** Render serves the site from `main`, so a merge is a release. Never change Render's settings or environment variables.
 - Never operate a physical device outside a joint session the owner starts.

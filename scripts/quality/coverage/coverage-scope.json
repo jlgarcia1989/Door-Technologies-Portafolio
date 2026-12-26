@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "rule": "What the coverage gates measure (ci-pipeline, design D4). A project is an app, named as in project-structure.json, or the tooling: the harness and the scripts that CI and the hooks run. The include globs match its source code, the tests globs its test files, and the fixtures globs the data that only tests use. The evidence globs match what the changes keep as evidence, which nothing runs any more. A file that a tests, fixtures or evidence glob matches is no project's source code. So that none of them hides code, a tests glob matches only test files, a fixtures glob only files in a test/ folder, and an evidence glob only files in a reports/ folder. npm test runs exactly the tests globs, and every glob matches at least one file. This file leaves no source code out: only the registry that exclusions names can. The app's browser code (js/ and the inline scripts of the pages) has no measurement yet, so a change to it fails until the browser suite measures it.",
+  "projects": {
+    "landing": {
+      "include": ["server.js", "scripts/generate-pdf.js", "scripts/scrape-to-airtable.js"],
+      "tests": ["test/**/*.test.cjs"],
+      "fixtures": [],
+      "exclusions": "coverage-exclusions.json"
+    },
+    "tooling": {
+      "include": ["scripts/ci/**/*.mjs", "scripts/quality/**/*.mjs", "test/support/**/*.cjs"],
+      "tests": ["scripts/**/*.test.mjs"],
+      "fixtures": ["test/support/spec-fixtures.cjs"],
+      "exclusions": "scripts/quality/coverage/tooling-coverage-exclusions.json"
+    }
+  },
+  "evidence": ["openspec/changes/**/reports/**"]
+}

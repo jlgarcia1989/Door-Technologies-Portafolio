@@ -61,14 +61,14 @@ Before continuing, enforce this rule:
 
 Run this path when modality is `frontend` or `mixed`.
 
-1. Start the local server (`http://localhost:3000`) the way the development guide's local endpoint check starts it, with every guard of the check:
-   - `node server.js` as the child of a Node process. Never `npm start`, which the deny rules block: npm runs the script from the package root, where dotenv loads the real `.env`;
-   - its working directory outside the repository, so dotenv finds no `.env`;
-   - an environment built from scratch, never inherited, with no provider credential (`AIRTABLE_API_KEY`, `EMAILJS_PRIVATE_KEY`);
-   - Airtable and EmailJS answered by test doubles, or every outbound connection blocked at a sink.
+1. Start the local server with the test harness, the only way that `AGENTS.md`, section 8, allows ([development guide](../../../docs/standards/development-guide.md#the-http-suite-and-its-harness)). Never `npm start`, which the deny rules block: npm runs the script from the package root, where dotenv loads the real `.env`. Write a script outside the repository that uses the modules of `test/support/`:
+   - `startProviderDouble` gives the double that answers for Airtable and EmailJS, and `runPositiveControl` proves that the repository's axios sends its calls to it;
+   - `double.answer` sets the data of the demo, always synthetic;
+   - `startServer` starts the server with the values of `makeCanaries`. Its `origin` is the address of the demo, on a free port;
+   - the script keeps running during the demo, because the server ends with it. At the end it calls `server.stop` and `double.close`.
 
-   If the demo needs data or e-mail that no test double provides, stop and report the blocker.
-2. Use Playwright or an available browser tool to open `http://localhost:3000` and navigate to the target feature. Never open production URLs.
+   If the demo needs something that the double cannot answer, stop and report the blocker.
+2. Use Playwright or an available browser tool to open the address of the demo and navigate to the target feature. Never open production URLs.
 3. Demonstrate feature behavior from the spec, one interaction at a time.
    - Example sequence for list/table features:
      - Open listing page
@@ -87,7 +87,7 @@ Run this path when modality is `frontend` or `mixed`.
 Run this path when modality is `backend-only` or `mixed`.
 
 1. Identify the endpoint(s) and sample payload(s) defined by the spec.
-2. Send curl requests only to the local server started as Step 2, item 1, says (`http://localhost:3000`), with Airtable and EmailJS replaced by test doubles.
+2. Send curl requests only to the local server started as Step 2, item 1, says.
 3. Never call Airtable or EmailJS, directly or through a server running with real credentials. There is no QA backend: Airtable is the production database and EmailJS delivers to real people.
 4. If the test doubles are not in place, send no request; stop and report the blocker.
 5. Include command and key response evidence in chat (concise).
@@ -102,7 +102,7 @@ Before calling any MCP browser tool:
 
 ## API demo requirements
 
-- Use explicit `curl` commands (not pseudocode) against `http://localhost:3000` only.
+- Use explicit `curl` commands (not pseudocode) against the address of the demo only.
 - Do not read `.env` or use real credentials.
 - Mask sensitive values in chat output.
 - Send state-changing requests only while Airtable and EmailJS are replaced by test doubles.

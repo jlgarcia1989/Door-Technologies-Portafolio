@@ -10,7 +10,7 @@
     "on": "",
     "reference": ""
   },
-  "rule": "Declares this repository's structure for the structure check (project-structure.md of the Door Technologies Engineering Standard, sections 9 and 10). Inherited product: its one app, landing, is the public site at the repository root, with its legacy layout. Every root entry of the app, and every other path that departs from the standard's layout, is an exception that names the change removing it. The rules that no path can meet yet are rows of the gap table in docs/standards/development-guide.md. agentTools is the list passed to openspec init --tools. Every change to apps, packages, mappings or exceptions renews the owner's approval. Approval pending: approval, and the source, approvedBy and approvedOn of each exception, stay empty until the owner approves this file in the pull request of the change adopt-standard-1-2-0.",
+  "rule": "Declares this repository's structure for the structure check (project-structure.md of the Door Technologies Engineering Standard, sections 9 and 10). Inherited product: its one app, landing, is the public site at the repository root, with its legacy layout. Every root entry of the app, and every other path that departs from the standard's layout, is an exception that names the change removing it. The rules that no path can meet yet are rows of the gap table in docs/standards/development-guide.md. agentTools is the list passed to openspec init --tools. Every change to apps, packages, mappings or exceptions renews the owner's approval. Approval pending: approval, and the source, approvedBy and approvedOn of each exception, stay empty until the owner approves this file in the pull request of the change adopt-standard-1-2-0, and again in the pull request of the change ci-pipeline, which adds exceptions.",
   "apps": [
     {
       "name": "landing",
@@ -73,6 +73,15 @@
       "path": "contacto.html",
       "rule": "section 2",
       "reason": "A page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "coverage-exclusions.json",
+      "rule": "section 2",
+      "reason": "The exclusion registry of the landing app, which section 3.3 puts in the app's root, next to its server.js at the repository root.",
       "source": "",
       "approvedBy": "",
       "approvedOn": "",
@@ -226,6 +235,15 @@
       "path": "sobre-mi.html",
       "rule": "section 2",
       "reason": "A page of the landing app, which the server serves from the repository root.",
+      "source": "",
+      "approvedBy": "",
+      "approvedOn": "",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "test",
+      "rule": "section 2",
+      "reason": "The tests of the landing app that span modules, which section 5.2 puts in the app's test/, next to its server.js at the repository root.",
       "source": "",
       "approvedBy": "",
       "approvedOn": "",

@@ -32,7 +32,80 @@ Express itself also reads `NODE_ENV`: unless it is `production`, Express's defau
 
 ## Continuous integration
 
-None yet. The `ci-pipeline` change adds GitHub Actions with one aggregate check; until then the checks run locally ([development guide](../standards/development-guide.md)).
+[ci.yml](../../.github/workflows/ci.yml) tests every change and never deploys. It runs on every pull request, on every push to `main` and on demand. The designs D6, D7, D11 and D14 of the change `ci-pipeline` hold its rules with their reasons.
+
+| Job | What it does | When |
+|---|---|---|
+| `changes` | Its first guards: the secret scan (gitleaks) and the lint of the workflow (actionlint). Then the tests of `scripts/ci/`, and the selection of the jobs that the change needs. Last, the structure check and the analyzer licence check, which only warn until the changes `structure-check` and `analyzer-licence-check` add them | Always |
+| `landing` | The audit gate, the comparison of the lockfile with npm's registry, the installation of the production packages, and the suites with coverage | When the change touches anything but documents, specifications and agent files. Always on a run by hand |
+| `ci-required` | Fails when a job or a guard failed. Then it tests the gates, and runs the coverage check, the trace check, the link check and `openspec validate --all --strict` | Always |
+
+- **Permissions:** none by default. Each job can read the repository, and `changes` can also read pull requests and runs. No job has a secret, and none can write.
+- **What it uses:** four actions of GitHub, each pinned to a commit, and gitleaks and actionlint, each pinned to a version and a SHA-256. The owner approved the six on 2026-12-24.
+- **The check that decides a merge** is `ci-required`. Only a run of a pull request that targets `main`, or of a push to `main`, has a check of that name. In the run of a stacked pull request, or in a run by hand, it is called `ci-required (informational)`.
+  - A pull request that changes its target gets no new run. Push to it, or close it and open it again, and the run that starts gives the check.
+- **A push to `main`** runs no suite when the files are those that the merged pull request already proved. The job `changes` prints the reason in either case.
+- **After a network error,** "Re-run failed jobs" repeats a failed job. A failed guard needs "Re-run all jobs", because its job stays green and keeps the result. The message of `ci-required` says which step failed.
+- **The coverage report** of each run is kept for seven days, as the artifact `coverage-landing`.
+- **Node.js:** `NODE_VERSION`, in the workflow, until the owner states the version that production runs. Then `.nvmrc` holds it for both.
+
+### Dependabot
+
+[dependabot.yml](../../.github/dependabot.yml) opens at most two pull requests each month: one for the GitHub actions, and one for npm's minor and patch updates. It takes no version younger than five days, and no major version. It reads its configuration from `main` only.
+
+- Its branches start from `main`, so GitHub's "Update branch" is safe on them. The restriction of [the guarded merge](../standards/development-guide.md#the-guarded-merge) is only for a stacked branch.
+- When the first of the two merges, the second one is out of date. With the strict check it needs that update and a new run.
+- Its security updates, once the owner turns them on, come at any time, in one pull request for all the packages of npm that have an alert. They skip the five days, and they can bring a major version. A pull request with a major is not merged as it is: the major is planned as its own change.
+- The packages of the audit baseline have alerts too, so the first of those pull requests brings them. The change `fix-cv-generation` decides about them, and the pull request waits for it.
+
+### The monthly review
+
+Whoever reviews Dependabot's pull requests also looks at what Dependabot does not see:
+
+1. the open Dependabot alerts of the repository;
+2. new releases of gitleaks and of actionlint. A new version is a change to the workflow: its version, its address and its SHA-256, with the licence read again;
+3. the security advisories of the four actions, in their repositories. GitHub gives no alert for an action that is pinned to a commit, and Dependabot leaves out a fix that comes only in a new major;
+4. the packages that the OpenSpec CLI brings. In a new folder outside the repository, with a `package.json` that asks for the pinned CLI: `npm install --package-lock-only --ignore-scripts --before=2026-12-20`, then `npm audit`. A finding with a fix moves the date of `--before` in the workflow, or the pin of the CLI;
+5. once, after the first monthly run: Dependabot's log for `/.github/actions/*`, a folder that does not exist yet.
+
+### Settings of the repository
+
+They wait for the owner's answers (pull request #3, question 4). Once `ci-required` has run on `main`, the agent makes it a required check there through GitHub's API, as the owner decided on 2026-12-22, with the options that the owner approves. The owner changes the rest.
+
+- For the required check:
+  - "Require branches to be up to date before merging", so that it has judged the files that the merge gives;
+  - "Do not allow bypassing the above settings", because an administrator can bypass the protection otherwise.
+- Dependabot alerts, and Dependabot security updates.
+- Secret scanning with push protection.
+- An approval before the workflow of an outside contributor runs.
+
+### When a release has a fault
+
+1. **The site first.** In Render, the owner opens the Deploys page of the service and uses "Rollback" on the last good deploy. Render puts that build back without making it again, with the environment variables of that deploy, and turns automatic deploys off ([Render's documentation](https://render.com/docs/rollbacks), read on 2026-12-24). It keeps the last builds only, and those of a free service for seven days.
+2. **Then a repair.** A new change repairs the fault and passes every gate. Nothing else merges before it, because `main` still holds the fault.
+3. **A revert is the second choice,** because its pull request can stay red, or wait for a check that never arrives:
+   - the coverage check fails when the reverted change had raised a floor. The revert then lowers the floor to what the suites measure, so that only its own runs are red;
+   - the audit gate fails when a package with an advisory comes back. A dated waiver in `audit-baseline.json`, approved by the owner, makes it pass;
+   - no run starts at all when the revert takes the workflow away, as the one of `ci-pipeline` does.
+4. **For a revert that stays red,** the owner signs a waiver for each red gate, in the pull request ([constitution](../constitution.md), Article 8). Then the owner takes the required check off `main` for that merge, and sets it again after it. An agent does neither.
+5. **Last,** the owner turns automatic deploys on again, in Render's settings.
+
+## Reviewing a pull request
+
+GitHub shows the changes of some files closed, with only their name, because it takes them for generated ones:
+
+- `package-lock.json`;
+- anything in a `node_modules` folder, which this repository never holds;
+- what `.gitattributes` marks with `linguist-generated`;
+- a file whose name or text looks generated, such as a minified one.
+
+Open each closed file before you approve the pull request. What it holds reaches production like the rest.
+
+Some changes are not there at all, or only in part:
+
+- of a long change in one file, GitHub loads the first 400 lines or 20 KB by itself. Ask it for the rest;
+- it leaves out what is over its [limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits): 20,000 lines or 1 MB in a pull request, 20,000 lines or 500 KB in a file, and 300 files (read on 2026-12-25). Review such a pull request commit by commit;
+- git shows no lines of a file that it takes for a binary one, and a single zero byte among the first 8,000 of a text is enough for that. Read that file on your machine: `git diff --text origin/main...origin/<branch> -- <file>`.
 
 ## Open questions
 
