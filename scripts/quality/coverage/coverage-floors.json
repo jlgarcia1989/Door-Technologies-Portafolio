@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "projects": {
+    "landing": {
+      "line": 59,
+      "branch": 89,
+      "basis": "Measured 2026-12-25 by ci-pipeline: 59.68 % (188/315) line, 89.13 % (41/46) branch, full suite; rounded down. Run 51888130705 of the CI workflow, on ubuntu-24.04."
+    }
+  }
+}

@@ -147,7 +147,6 @@ The HTTP tests (`test/*.test.cjs`) run the real `server.js` and send it requests
 | The structure check exists and passes (C3.11, item 4; section 10) | All | `structure-check` | Its place in the queue | Pending, `adopt-standard-1-2-0` |
 | `.nvmrc` at the root (section 2.1) | 2 | `ci-pipeline` | Production's Node.js version (pull request #3, question 1) | Pending, `adopt-standard-1-2-0` |
 | `qa/`, the QA workspace, because the app's role is `landing` (section 2; the QA standard, section 1) | 2 | The browser suite ([Web gates](#web-gates)) | Where the browser suite goes (pull request #3, question 2) | Pending, `adopt-standard-1-2-0` |
-| The registries `trace-floors.json` and `coverage-floors.json`, under `scripts/quality/` (sections 7 and 8) | 9 | `ci-pipeline`, with the figures of its first CI run | None | Pending, `adopt-standard-1-2-0` |
 | A stack row that fits the app (sections 5.2, 5.3 and 12) | 1, 4 | An amendment to the standard | Whether to propose it | Pending, `adopt-standard-1-2-0` |
 | The app in `apps/landing/`, named by its folder (sections 2, 2.3, 3.2 and 9.2) | 2, carried by the manifest's exceptions | `move-site-to-apps-landing` | The move, and Render's root directory | Pending, with the manifest (`adopt-standard-1-2-0`) |
 | No file directly in `scripts/` (section 7) | 8, carried by the manifest's exceptions | `move-site-to-apps-landing`, `move-link-script-to-scripts-dev` | The moves | Pending, with the manifest (`adopt-standard-1-2-0`) |
@@ -248,7 +247,7 @@ The stack profiles' web gates, each with the change that owns it or the reason i
 
 - `openspec/release-scope.json` classifies every active change as in or out of the next release; `openspec/manual-uat.json` marks the requirements that only a person can verify. The rules are in the standard's `templates/registries/README.md` and inside each file.
 - The standard's `project-structure.md` (sections 3.3 and 7) fixes the paths of the registries that the gates read:
-  - `scripts/quality/trace/trace-floors.json` and `scripts/quality/coverage/coverage-floors.json` do not exist yet. `ci-pipeline` adds them with the figures of its first CI run, and no floor ever goes down;
+  - `scripts/quality/trace/trace-floors.json` and `scripts/quality/coverage/coverage-floors.json` hold the floors, with the figures of the first CI run (2026-12-25) rounded down. No floor ever goes down;
   - `scripts/quality/coverage/critical-modules.json` holds an empty list, until the owner approves the first one;
   - the app's `coverage-exclusions.json` has no entry. It sits at the app's root, which is the repository root while the app is there, with a manifest exception.
 - This project adds three more:
