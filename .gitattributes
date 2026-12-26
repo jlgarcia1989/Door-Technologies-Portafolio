@@ -1,0 +1,22 @@
+# Normalize line endings: every text file is stored and checked out with LF.
+* text=auto eol=lf
+
+# Git hooks and shell scripts break with CRLF on Windows checkouts (core.autocrlf=true).
+scripts/git-hooks/* text eol=lf
+*.sh text eol=lf
+
+# Workflow and configuration files.
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+
+# Binary assets are never converted or diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

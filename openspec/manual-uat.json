@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "checklistIndex": "docs/qa/manual-checklist-index.json",
+  "rule": "A requirement or scenario verified only by a person is marked here with its manual-checklist case id. A mark counts only when the case exists in the checklist index and the owner signed its passing result for the build under release.",
+  "marks": []
+}
