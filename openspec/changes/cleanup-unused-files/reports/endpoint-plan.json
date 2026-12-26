@@ -1,0 +1,27 @@
+{
+  "change": "cleanup-unused-files",
+  "route": "/api/emailjs-config",
+  "routeReveals": ["EMAILJS_SERVICE_ID", "EMAILJS_TEMPLATE_ID", "EMAILJS_PUBLIC_KEY"],
+  "canaries": {
+    "AIRTABLE_BASE_ID": "canary_base_5e2b07",
+    "EMAILJS_SERVICE_ID": "canary_service_7f3a91",
+    "EMAILJS_TEMPLATE_ID": "canary_template_9c1d42",
+    "EMAILJS_PUBLIC_KEY": "canary_public_4b8e63"
+  },
+  "removed": [
+    "js/services/emailService.js",
+    "js/services/airtableService.js",
+    "cv-template.html",
+    "skills-lock.json",
+    "assets/antigravity_platform_mockup.png",
+    "assets/securefin_system_mockup.png",
+    "assets/signature.png"
+  ],
+  "runtimeReferences": ["/components/header.html", "/components/footer.html", "/cv-print.html", "/index.html"],
+  "knownMissing": {
+    "/assets/og-image.png": "content-and-accessibility-fixes"
+  },
+  "notUrls": {
+    "/Julian_Garcia_CV_Premium.pdf": "a download file name for html2pdf, not a URL"
+  }
+}

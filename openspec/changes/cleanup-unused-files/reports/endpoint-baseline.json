@@ -1,0 +1,370 @@
+{
+  "mode": "baseline",
+  "ranAt": "2026-12-22T09:19:24.189Z",
+  "node": "v26.15.1",
+  "commit": "2d15d414f91eeca400de6724a942cac20801d8d1",
+  "plan": "endpoint-plan.json",
+  "planSha256": "b34a7a1ea6f38ee2e3f51cb65b54f05bd56c6dd6af249b0f46996f250ae4cfd3",
+  "driverSha256": "ae129956afdcfa7a7be18156dd186b71e067538467a01ed2b2269276e9cf876e",
+  "preconditions": [],
+  "control": {
+    "expected": 2,
+    "connections": 2,
+    "outcomes": [
+      "axios https: ECONNRESET",
+      "axios http: ECONNRESET"
+    ]
+  },
+  "sink": {
+    "connectionsWhileServerRan": 0
+  },
+  "blobs": {
+    "checked": 35,
+    "matching": 35
+  },
+  "canary": {
+    "responsesScanned": 39,
+    "carriers": []
+  },
+  "checks": [
+    "positive control: the sink counted 2 connections, one per request (axios https: ECONNRESET, axios http: ECONNRESET)",
+    "pages: 10/10 return 200 with their own bytes; / returns index.html",
+    "referenced local files that git tracks: 26/26 return 200 with their own bytes; known missing: 1",
+    "file names in scripts that git tracks: 5/5 served with their own bytes; not URLs: 1",
+    "run-time references served from disk: /components/header.html, /components/footer.html, /cv-print.html, /index.html",
+    "GET /api/emailjs-config: DETECTED, status 200, application/json, the body holds the canary values of EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY; HEAD answers the same status, type and length with no body",
+    "/js/services/emailService.js: tracked and served (removed or renamed by the change)",
+    "/js/services/airtableService.js: tracked and served (removed or renamed by the change)",
+    "/cv-template.html: tracked and served (removed or renamed by the change)",
+    "/skills-lock.json: tracked and served (removed or renamed by the change)",
+    "/assets/antigravity_platform_mockup.png: tracked and served (removed or renamed by the change)",
+    "/assets/securefin_system_mockup.png: tracked and served (removed or renamed by the change)",
+    "/assets/signature.png: tracked and served (removed or renamed by the change)",
+    "responses scanned for canary values: 39; holders besides GET of the route: 0",
+    "/js/contact.js headers: Cache-Control \"public, max-age=0\", ETag present, Last-Modified present",
+    "sink connections while the server ran: 0",
+    "served files whose bytes on disk equal their blob in HEAD: 35/35"
+  ],
+  "failures": [],
+  "knownMissing": [
+    "/assets/og-image.png <- certificaciones.html (content); contacto.html (content); experiencia.html (content); filosofia.html (content); habilidades.html (content); index.html (content); proyectos.html (content); sobre-mi.html (content); owned by content-and-accessibility-fixes; status 200, the fallback"
+  ],
+  "notUrls": [
+    "/Julian_Garcia_CV_Premium.pdf <- js/config.js; js/cv-generator.js: a download file name for html2pdf, not a URL"
+  ],
+  "dynamicReferences": [],
+  "evidence": [
+    {
+      "method": "GET",
+      "path": "/certificaciones.html",
+      "status": 200,
+      "bodyLength": 5973,
+      "contentLength": 5973,
+      "sha256": "fb4cfd71127a71c4c8d4d3be12bf3c30e07b6d96b6d8996e6f8192ac137aa3ba"
+    },
+    {
+      "method": "GET",
+      "path": "/contacto.html",
+      "status": 200,
+      "bodyLength": 8283,
+      "contentLength": 8283,
+      "sha256": "28b1a2fd4488dba0e6d2af6c6aa6cefcc40b7c1582ea0b8cea6d268b8fecc62e"
+    },
+    {
+      "method": "GET",
+      "path": "/cv-print.html",
+      "status": 200,
+      "bodyLength": 14270,
+      "contentLength": 14270,
+      "sha256": "6f43788175522c72834b3c97228a3d3e5ba13102776e40f1e641d7a86ac39e45"
+    },
+    {
+      "method": "GET",
+      "path": "/cv-template.html",
+      "status": 200,
+      "bodyLength": 15677,
+      "contentLength": 15677,
+      "sha256": "be1875a59b823c922356ed44251cc10934cf2614c1eeb7bb10d9d81adaba2026"
+    },
+    {
+      "method": "GET",
+      "path": "/experiencia.html",
+      "status": 200,
+      "bodyLength": 21461,
+      "contentLength": 21461,
+      "sha256": "54bb54ab22256c40a48386b6ff30bb980d798f53e8a3b5978e54a2a73d559cf6"
+    },
+    {
+      "method": "GET",
+      "path": "/filosofia.html",
+      "status": 200,
+      "bodyLength": 3979,
+      "contentLength": 3979,
+      "sha256": "f8f26e534221792a1b0f3b9f842961121acb5a47dc84ff8976eb20b0b52dd7fd"
+    },
+    {
+      "method": "GET",
+      "path": "/habilidades.html",
+      "status": 200,
+      "bodyLength": 6495,
+      "contentLength": 6495,
+      "sha256": "a3630026a6e6609b35a5582331b9a0331490f5635b92e6a8d5327877ea00d757"
+    },
+    {
+      "method": "GET",
+      "path": "/index.html",
+      "status": 200,
+      "bodyLength": 5191,
+      "contentLength": 5191,
+      "sha256": "f06acac70601cd274260f0cd8de33bb8b225378124e401039dd52b5f07a41d43"
+    },
+    {
+      "method": "GET",
+      "path": "/proyectos.html",
+      "status": 200,
+      "bodyLength": 23568,
+      "contentLength": 23568,
+      "sha256": "7bc2cfc029532079bff25938d0fd3fef285f84d76872c89314953fbf85d4bf48"
+    },
+    {
+      "method": "GET",
+      "path": "/sobre-mi.html",
+      "status": 200,
+      "bodyLength": 6177,
+      "contentLength": 6177,
+      "sha256": "ac4803e1c1eb1a47142c1327c719f40511b6a825c7e733190eace664cb2521d1"
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "bodyLength": 5191,
+      "contentLength": 5191,
+      "sha256": "f06acac70601cd274260f0cd8de33bb8b225378124e401039dd52b5f07a41d43"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/apple-touch-icon.png",
+      "status": 200,
+      "bodyLength": 85708,
+      "contentLength": 85708,
+      "sha256": "001f7b37641d265fe5444c361d70a92eae4af5f2f5f47755e955c036cafe4560"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/favicon.png",
+      "status": 200,
+      "bodyLength": 85708,
+      "contentLength": 85708,
+      "sha256": "001f7b37641d265fe5444c361d70a92eae4af5f2f5f47755e955c036cafe4560"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/og-image.png",
+      "status": 200,
+      "bodyLength": 5191,
+      "contentLength": 5191,
+      "sha256": "f06acac70601cd274260f0cd8de33bb8b225378124e401039dd52b5f07a41d43"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/profile.png",
+      "status": 200,
+      "bodyLength": 2217961,
+      "contentLength": 2217961,
+      "sha256": "57f03b8266130a1b305f9a812a6ca5ec915476927dc5c5b40ea8d87e04bf15f3"
+    },
+    {
+      "method": "GET",
+      "path": "/css/base.css",
+      "status": 200,
+      "bodyLength": 1407,
+      "contentLength": 1407,
+      "sha256": "35275cbc9ea7f17da682bc41e8a900e1f409482d68a6acf3a18d6d79b56a905b"
+    },
+    {
+      "method": "GET",
+      "path": "/css/components.css",
+      "status": 200,
+      "bodyLength": 5988,
+      "contentLength": 5988,
+      "sha256": "0f3bcc76467aab81bdff9654dcf8cd651f7b72958aa01fc21724a3f27c603aae"
+    },
+    {
+      "method": "GET",
+      "path": "/css/layout.css",
+      "status": 200,
+      "bodyLength": 3686,
+      "contentLength": 3686,
+      "sha256": "68144a3d376be17bc68dc8d02f5b3ecba45167cdfa73167bf08e64834d59c90c"
+    },
+    {
+      "method": "GET",
+      "path": "/css/sections.css",
+      "status": 200,
+      "bodyLength": 7722,
+      "contentLength": 7722,
+      "sha256": "c22b9a175bf64a7b12520e98904091a5a8ef48adedb2ffcbc34d52a039604776"
+    },
+    {
+      "method": "GET",
+      "path": "/css/variables.css",
+      "status": 200,
+      "bodyLength": 793,
+      "contentLength": 793,
+      "sha256": "e3fdbae8f7d5985e7efae19b447d80491f35809782bb0713d53173c18ae8ada0"
+    },
+    {
+      "method": "GET",
+      "path": "/js/component-loader.js",
+      "status": 200,
+      "bodyLength": 2147,
+      "contentLength": 2147,
+      "sha256": "94e1468d026e707a6700193ff6254efd4d9e7ae5a1cd5e1d7103974c3446d442"
+    },
+    {
+      "method": "GET",
+      "path": "/js/config.js",
+      "status": 200,
+      "bodyLength": 896,
+      "contentLength": 896,
+      "sha256": "77c1984c1db754a33e6a702dae12c6c191bd48d1326ac51ce3f3978d2fe99056"
+    },
+    {
+      "method": "GET",
+      "path": "/js/contact.js",
+      "status": 200,
+      "bodyLength": 5990,
+      "contentLength": 5990,
+      "sha256": "4c257c3900ebb64c6f40ae88fcc38708e06886a35c268410d89390467236c9c5"
+    },
+    {
+      "method": "GET",
+      "path": "/js/cv-generator.js",
+      "status": 200,
+      "bodyLength": 4151,
+      "contentLength": 4151,
+      "sha256": "1229c7c3884198ad6d3c2ce94edb46238c2a8a1bd6c8f793755a82a2cfe3ca5a"
+    },
+    {
+      "method": "GET",
+      "path": "/js/main.js",
+      "status": 200,
+      "bodyLength": 1251,
+      "contentLength": 1251,
+      "sha256": "ac0076c7098a35665890617981704474534332c1711004864dd834526ce6dee2"
+    },
+    {
+      "method": "GET",
+      "path": "/js/navigation.js",
+      "status": 200,
+      "bodyLength": 2398,
+      "contentLength": 2398,
+      "sha256": "86afb5b89f73d5230f2d3f16c1bdd4f585e763db6fa45cd523586b1445b9e4da"
+    },
+    {
+      "method": "GET",
+      "path": "/js/scrollEffect.js",
+      "status": 200,
+      "bodyLength": 2385,
+      "contentLength": 2385,
+      "sha256": "8465db59c17021e89fb58579da7c55418c94d2d7f98e3239393a54786c31a6f1"
+    },
+    {
+      "method": "GET",
+      "path": "/js/services/emailService.js",
+      "status": 200,
+      "bodyLength": 7501,
+      "contentLength": 7501,
+      "sha256": "96921dfabdf656fa39bc6004d885290baf1fbf3d96df1fb2253b3c1243c03779"
+    },
+    {
+      "method": "GET",
+      "path": "/robots.txt",
+      "status": 200,
+      "bodyLength": 140,
+      "contentLength": 140,
+      "sha256": "065399f3e5087f07b7ac81fe66dade79cc633be97f7c303553a27ec35a3c01ca"
+    },
+    {
+      "method": "GET",
+      "path": "/sitemap.xml",
+      "status": 200,
+      "bodyLength": 1274,
+      "contentLength": 1274,
+      "sha256": "323202d45509d1ab7c8a3303eb77f63cf7153ab425f85c342ef8bdd19bdbf492"
+    },
+    {
+      "method": "GET",
+      "path": "/components/footer.html",
+      "status": 200,
+      "bodyLength": 2356,
+      "contentLength": 2356,
+      "sha256": "71f9d1724ef9f17a1a610e8bba63a9b1de81fd59ec2d32b95762c10f79c5596b"
+    },
+    {
+      "method": "GET",
+      "path": "/components/header.html",
+      "status": 200,
+      "bodyLength": 1060,
+      "contentLength": 1060,
+      "sha256": "6ce561ac7fbaca6ac02b9ce57a2d7fa11b7e2e938352288a275321d01ad98959"
+    },
+    {
+      "method": "GET",
+      "path": "/api/emailjs-config",
+      "status": 200,
+      "bodyLength": 113,
+      "contentLength": 113,
+      "sha256": "f03e2882b497ec3394809b51b7a474afc6f03eb345e2746868ccf679e8471cda"
+    },
+    {
+      "method": "HEAD",
+      "path": "/api/emailjs-config",
+      "status": 200,
+      "bodyLength": 0,
+      "contentLength": 113,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/js/services/airtableService.js",
+      "status": 200,
+      "bodyLength": 1809,
+      "contentLength": 1809,
+      "sha256": "6bf2074cd251440001d7ecea749cd3432f7cb557a047fa6c28c105fc9c00745b"
+    },
+    {
+      "method": "GET",
+      "path": "/skills-lock.json",
+      "status": 200,
+      "bodyLength": 431,
+      "contentLength": 431,
+      "sha256": "9c1c5ca11f7b738c2af7ea1a3406307756276782f7de3f2672a9ee6f2ef46fdc"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/antigravity_platform_mockup.png",
+      "status": 200,
+      "bodyLength": 609101,
+      "contentLength": 609101,
+      "sha256": "90c8ba1a97e748fbac37a242d0bbfaba33aa2fcbd4ad5ed079ecb83cadf82603"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/securefin_system_mockup.png",
+      "status": 200,
+      "bodyLength": 640846,
+      "contentLength": 640846,
+      "sha256": "1cc84d13e5be423a9197a3888f7a3f772a7c2add7c23db54b874f39e4f627333"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/signature.png",
+      "status": 200,
+      "bodyLength": 36,
+      "contentLength": 36,
+      "sha256": "712ee4d2d3007f32949753d290e915cf5b2a9c9f549ba22b84cf40e256a8ac81"
+    }
+  ]
+}
