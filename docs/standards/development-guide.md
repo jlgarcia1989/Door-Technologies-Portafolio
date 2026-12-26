@@ -56,7 +56,7 @@ Agent links and git hooks are not versioned, so every clone needs this setup onc
 
 ### The gates
 
-The change `ci-pipeline` brings these gates. Its design holds the rules of each one, with their reasons (decisions D4, D5, D7, D8 and D9). The workflow runs them on every pull request ([infrastructure notes](../infra/README.md#continuous-integration)), and the agent runs them by hand before each commit.
+The change `ci-pipeline` brings these gates. Its design holds the rules of each one, with their reasons (decisions D4, D5, D7, D8 and D9). The agent runs them by hand before each commit. The workflow runs all of them but the lockfile check for upgrades, which only whoever upgrades can run. It leaves out the suites, the audit gate and the registry check when a change touches nothing of the app ([infrastructure notes](../infra/README.md#continuous-integration)).
 
 | Command | What makes it fail |
 |---|---|
@@ -71,7 +71,6 @@ The change `ci-pipeline` brings these gates. Its design holds the rules of each 
 - **Exit codes** of the project's own gates: 0 when the gate passes, 1 when it fails and 2 when it cannot judge. Each one prints why. The audit gate also exits with 1 when npm gives it no report that it can use, as after a network error.
 - **Floors** only go up. The coverage check and the trace check fail when a result is under its floor, and when a floor is lower than in the base. The coverage check also fails when a result beats its floor by a whole point, until somebody raises the floor.
 - **The base:** the coverage check, the trace check and the lockfile check compare with `origin/main`. On a branch that is stacked on another one, name the branch of its parent: `--base origin/<parent>`.
-- **What fails until the first CI run:** the coverage check and the trace check miss their floors files, which take their figures from that run.
 - **The audit baseline:** on 2026-12-24 the owner accepted the 23 advisories of the development packages until 2027-03-24. The gate fails on a new one. It fails on each of these after that day, and as soon as npm no longer reports it, until its entry is removed. `fix-cv-generation` is the change that ends them.
 - **The helpers of CI,** in `scripts/ci/`, are no gates, and `npm test` runs their tests. `node scripts/ci/ci-changes.mjs` prints whether a change needs the suites. By hand, it compares the last commit with `origin/main`, or with `--base`. The other modules there find the base of a change, select the jobs and read GitHub's API. `fetch-pinned-tool.sh` downloads gitleaks and actionlint in CI, and stops when a SHA-256 is not the recorded one.
 

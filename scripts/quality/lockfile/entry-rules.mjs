@@ -12,8 +12,11 @@ import { LISTS } from './lockfile.mjs';
 /** @typedef {import('./lockfile.mjs').Entry} Entry */
 
 const REGISTRY = 'https://registry.npmjs.org';
-/** An alias, a repository, a folder and an address have one of these, and no range of versions has. */
-const OTHER_SOURCE = /[:/]/;
+/**
+ * What npm reads as an alias, a repository, a folder, an address or the file of a package (npm-package-arg). No range
+ * of versions looks like one.
+ */
+const OTHER_SOURCE = /[:/]|^\.|\.(?:tgz|tar|tar\.gz)$/i;
 const SHA_512 = /^sha512-[A-Za-z0-9+/]{86}==$/;
 /** What npm writes for a plain package of its registry, next to its flags and to the notice that it is deprecated. */
 const FIELDS = [

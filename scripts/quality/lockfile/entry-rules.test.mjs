@@ -139,7 +139,7 @@ for (const [field, value] of Object.entries(OTHER_FIELDS)) {
 }
 
 /** What npm also takes in the place of a range: an alias, a repository, a folder and an address. */
-const OTHER_RANGES = ['npm:evil@^1.0.0', 'shop/evil', 'file:../evil', 'https://example.invalid/evil.tgz'];
+const OTHER_RANGES = ['npm:evil@^1.0.0', 'shop/evil', 'file:../evil', 'https://example.invalid/evil.tgz', 'evil.tgz', 'evil.TAR.GZ', 'evil.tar', '..', '.evil'];
 
 for (const range of OTHER_RANGES) {
   test(`it finds the source ${range} in the place of a range, and does not print it`, () => {
