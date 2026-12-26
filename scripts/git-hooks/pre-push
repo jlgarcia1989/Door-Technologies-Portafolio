@@ -1,5 +1,6 @@
 #!/bin/sh
-# Blocks any direct push to main from this machine.
+# Blocks any direct push to main from this machine, and any push whose refs point
+# to a commit that fails the structure check.
 #
 # Template from door-engineering-standard (templates/pre-push). Copy it to
 # scripts/git-hooks/pre-push and install it into the shared hooks folder, so
@@ -7,17 +8,48 @@
 #   hooks_dir=$(git rev-parse --path-format=absolute --git-common-dir)/hooks
 #   cp scripts/git-hooks/pre-push "$hooks_dir/pre-push" && chmod +x "$hooks_dir/pre-push"
 #
-# Needed when the hosting plan has no server-side branch protection (for
-# example a private repository on GitHub Free). Every change goes through a
-# branch and a pull request, and is merged only when the CI aggregate check is
-# green and the owner approved that merge. Never bypass it with --no-verify.
+# The main block is needed when the hosting plan has no server-side branch
+# protection (for example a private repository on GitHub Free). Every change
+# goes through a branch and a pull request, and is merged only when the CI
+# aggregate check is green and the owner approved that merge. The structure
+# check (project-structure.md of the standard, section 10) runs on the commit
+# that each pushed ref points to; CI runs it again. Never bypass this hook with
+# --no-verify.
 
 protected_ref="refs/heads/main"
+structure_check="scripts/quality/structure/check-structure.mjs"
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
 
 while read -r local_ref local_sha remote_ref remote_sha; do
   if [ "$remote_ref" = "$protected_ref" ]; then
     echo "Direct push to main is blocked."
     echo "Push a branch and open a pull request; merge it once the CI aggregate check is green and the owner approved it."
+    exit 1
+  fi
+
+  # A branch deletion pushes an all-zero SHA and no commit: nothing to check.
+  case "$local_sha" in
+    *[!0]*) ;;
+    *) continue ;;
+  esac
+
+  # Only until the product adds the check: the change that adds it deletes this block.
+  if [ ! -f "$structure_check" ]; then
+    echo "[structure] $structure_check is missing: this product has no structure check yet."
+    echo "[structure] Record the gap in the docs until the change that adds the check and its CI step."
+    continue
+  fi
+
+  if ! command -v node >/dev/null 2>&1; then
+    echo "[structure] node is not on PATH, so the structure check cannot run. Install the Node.js version of .nvmrc."
+    exit 1
+  fi
+
+  # </dev/null: the check must not read the ref lines that the loop still needs.
+  if ! node "$structure_check" --commit "$local_sha" </dev/null; then
+    echo "The structure check failed for $local_ref ($local_sha)."
+    echo "Fix the structure, or propose the amendment or the manifest change to the owner."
     exit 1
   fi
 done
