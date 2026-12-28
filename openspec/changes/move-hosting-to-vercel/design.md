@@ -91,7 +91,7 @@ The reasons are in [proposal.md](proposal.md). What shapes the approach:
 ### D7. The time zone is written in the code
 
 - **Fact:** `TZ` cannot be set on Vercel, and the constitution's project adaptation asks for America/Bogota in the process. The server uses the clock once, for the year at the foot of the e-mails.
-- **Choice:** that year is computed with `Intl.DateTimeFormat` and `timeZone: 'America/Bogota'`. The adaptation then says that the code names the time zone wherever a date reaches a person, and that CI keeps `TZ`. The owner reviews that sentence in the pull request, because it is a rule.
+- **Choice:** that year is computed with `Intl.DateTimeFormat` and `timeZone: 'America/Bogota'`. The adaptation then says that the code names the time zone wherever a date reaches a person, and that CI keeps `TZ`. The owner approved it on 2026-12-28, because it is a rule. Task 5.3 writes the sentence.
 - **Test:** the harness gives the server a fixed instant and UTC. Only the test process's preload does it, and `server.js` has no switch for tests.
 - **Rejected:** setting `process.env.TZ` when the server starts. It changes a reserved name of the host, and hides the rule from whoever writes the next date.
 

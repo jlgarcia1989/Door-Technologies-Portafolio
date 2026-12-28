@@ -3,7 +3,7 @@
 ## 0. Setup and approvals (Step 0, Step 0b)
 
 - [x] 0.1 The plan's branch `feat/move-hosting-to-vercel`, stacked on `feat/ci-pipeline` for the review. Verify: the pull request holds only this folder and the entry of `openspec/release-scope.json`.
-- [ ] 0.2 The owner approves the plan in the pull request, the sentence of design D7 included. Verify: the date and how it was given are recorded here.
+- [x] 0.2 The owner approves the plan in the pull request, the sentence of design D7 included. Verify: the date and how it was given are recorded here. Approved on 2026-12-28, in the chat: "sí, apruebo el plan de Vercel y la hora de Bogotá".
 - [ ] 0.3 `secure-airtable-proxy` and `harden-contact-email` are released, and this branch holds `main`. Read again design D2, D4 and D9 against what they brought, and correct the plan first. Verify: `git merge-base --is-ancestor origin/main HEAD` exits 0; the entry of the release scope says `in`; `openspec validate move-hosting-to-vercel --strict` passes.
 - [ ] 0.4 Design review before code by `software-architect`, `devops-infrastructure`, `application-security` and `legal-compliance`. Verify: each finding is in the design with what changed, and none is open.
 - [ ] 0.5 Record the owner's approval of the exceptions `vercel.json` and `api` (2026-12-28) in `project-structure.json`, each with the change that removes it, `move-site-to-apps-landing`. Verify: the file parses and both entries name the approval's date.
