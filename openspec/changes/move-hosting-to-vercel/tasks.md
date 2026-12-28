@@ -7,6 +7,7 @@
 - [ ] 0.3 `secure-airtable-proxy` and `harden-contact-email` are released, and this branch holds `main`. Read again design D2, D4 and D9 against what they brought, and correct the plan first. Verify: `git merge-base --is-ancestor origin/main HEAD` exits 0; the entry of the release scope says `in`; `openspec validate move-hosting-to-vercel --strict` passes.
 - [ ] 0.4 Design review before code by `software-architect`, `devops-infrastructure`, `application-security` and `legal-compliance`. Verify: each finding is in the design with what changed, and none is open.
 - [ ] 0.5 Record the owner's approval of the exceptions `vercel.json` and `api` (2026-12-28) in `project-structure.json`, each with the change that removes it, `move-site-to-apps-landing`. Verify: the file parses and both entries name the approval's date.
+- [ ] 0.6 The owner approves what the plan gained after 0.2: design D10, D11 and D12, the permissions of D6, and the certificate before the switch (Migration Plan, step 7). Verify: the date and the owner's words are recorded here.
 
 ## 1. The application starts in two ways (design D1)
 
@@ -47,17 +48,20 @@
 These steps come after the merge, because the first deployment is a production one.
 
 - [ ] 6.1 The owner approves the merge by its number, with `ci-required` green. Verify: Render still serves the site after its own deploy.
-- [ ] 6.2 The owner creates the project (Migration Plan, step 3) and gives the generated address in the chat. Verify: the owner confirms each setting of that step.
+- [ ] 6.2 The owner creates the project (Migration Plan, step 3) and gives its default domain in the chat. Verify: the owner confirms each setting of that step, and accepts the permissions of the GitHub application (design D6).
 - [ ] 6.3 With the owner's permission to read that address, the agent compares it with the repository: the bytes of each published file; a private file and an unknown address; the API's configuration error on each route; a malformed body; and the function's list of files, which the owner reads. Verify: the report has each request with its status and SHA-256, and no provider was called, because no credential exists.
 - [ ] 6.4 A push to a branch whose name has a slash, and one whose name has none. Verify: the owner sees no deployment for either.
+- [ ] 6.5 The rate limit of `/api/` (design D12), and the budget as the owner decided. Verify: with no credential in the project, one request over the limit is refused, and the pages still answer.
 
 ## 7. The switch (the owner's steps, in a joint session)
 
 - [ ] 7.1 The legal review of 0.4 has no open point, and the addendum is accepted. Verify: the date is recorded.
-- [ ] 7.2 New credentials, for production only. The owner downloads the CV and sends one message (manual check). Verify: the owner confirms that both work.
-- [ ] 7.3 The DNS records are copied, and those of the site change. Verify: the mail records are equal before and after, HTTPS answers on both names, and the owner checks the site on a phone.
-- [ ] 7.4 After the days that the owner decides, Render is closed and its credentials are revoked. Verify: the owner confirms both.
-- [ ] 7.5 A second pull request: the documents name Vercel only, `.nvmrc` goes, and CI reads the newest `26.x` from `package.json`. Verify: `git grep -n Render` returns history only, and `ci-required` is green.
+- [ ] 7.2 New credentials, for production only, and a new deployment that holds them. The owner downloads the CV and sends one message (manual check). Verify: the owner confirms that both work and finds the record of the message, because the form hides a failed save; and the report names that deployment as the oldest one to go back to.
+- [ ] 7.3 The certificate of both names, before any DNS change (Migration Plan, step 7). Verify: `curl --resolve` gives a valid certificate from Vercel for each name, and the report holds the date on which Render's expires.
+- [ ] 7.4 The DNS records are copied, and those of the site change. Verify: the mail records are equal before and after; HTTPS answers 200 on the main name and a redirect on `www`; and the owner checks the site on a phone.
+- [ ] 7.5 On the first merge after the switch, the release waits for `ci-required` (design D10). Verify: the owner sees the check in that deployment, and the domain moves to it only once the check has passed.
+- [ ] 7.6 After the days that the owner decides, Render is closed and its credentials are revoked. Verify: the owner confirms both.
+- [ ] 7.7 A second pull request: the documents name Vercel only, `.nvmrc` goes, CI reads the newest `26.x` from `package.json`, and `vercel.json` redirects the project's default domain to the main address (design D11). Verify: `git grep -n Render` returns history only, `ci-required` is green, and after the merge `curl -I` on that domain shows the redirect.
 
 ## 8. Archive readiness (Step N+5)
 

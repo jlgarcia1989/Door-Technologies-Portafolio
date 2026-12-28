@@ -24,9 +24,18 @@ The reasons are in [proposal.md](proposal.md). What shapes the approach:
 | `TZ` is reserved | [Reserved variables](https://vercel.com/docs/environment-variables/reserved-environment-variables) |
 | On Pro, any earlier production deployment can come back. After that, new pushes do not go live until one is promoted | [Instant Rollback](https://vercel.com/docs/instant-rollback) |
 | Pro keeps runtime logs for one day, and allows 40 rate-limit rules, billed by use | [Runtime logs](https://vercel.com/docs/logs/runtime), [Rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) |
+| The certificate of a domain is issued once its DNS records point to Vercel. It can be made before that, with TXT records of the name `_acme-challenge` | [Certificates](https://vercel.com/docs/domains/working-with-ssl), [before the switch](https://vercel.com/docs/domains/pre-generating-ssl-certs) |
+| A custom domain gets an HSTS header of two years, for that exact name, so a browser that has visited it refuses any certificate error there | [Encryption](https://vercel.com/docs/cdn-security/encryption) |
+| A budget only warns. Its option "Pause production deployments" stops the site, which then answers 503 until the owner resumes it by hand; a higher budget does not resume it. Vercel looks at the spending every few minutes, so the bill can go a little over | [Spend management](https://vercel.com/docs/spend-management) |
+| A production deployment can wait for the checks of GitHub that the project names, before it gets the domain. The project has to assign its production domains by itself, which is the default | [Deployment Checks](https://vercel.com/docs/deployment-checks) |
+| A deployment keeps the variables that it was made with. A changed variable needs a new deployment | [Environment variables](https://vercel.com/docs/environment-variables) |
+| The address of one deployment asks for a login. The project's default domain is public | [Deployment protection](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication) |
+| The GitHub application asks for write access to the repository's contents, workflows and administration | [Vercel for GitHub](https://vercel.com/docs/git/vercel-for-github) |
 | The data processing addendum covers "Customers who are on Enterprise and Pro plans". On a paid Pro plan, content is not used to train models by default | [Addendum](https://vercel.com/legal/dpa), [Terms](https://vercel.com/legal/terms) |
 
 **Owner decisions of 2026-12-28:** the Pro plan; Vercel as a processor of the contact data, with its GitHub application limited to this repository; the root entries `vercel.json` and `api/`; the API's known gaps closed before the domain moves.
+
+**After the owner approved the plan** (task 0.2), the review of `devops-infrastructure` of that same day added D10, D11 and D12, seven rows of the table above, what D5 and D6 say about branches and permissions, and the certificate before the switch. The owner has not seen them yet (task 0.6).
 
 ## Goals / Non-Goals
 
@@ -79,12 +88,13 @@ The reasons are in [proposal.md](proposal.md). What shapes the approach:
 3. The provider credentials exist only for production (D6), so a copy that escaped the first two could not reach the real data.
 
 - **Why three:** the documentation does not say that a pattern matches a branch name with a slash. Task 6.4 proves the first with a real branch.
+- **Only the third does not depend on the branch.** The first two are in `vercel.json`, and a branch brings its own copy of that file. A branch that changes both gets published, with no credential: it reaches no real data and sends no e-mail.
 - **Rejected:** previews with test credentials. There is no test base (constitution 5.2), and a public copy of the contact form would invite real messages.
 
 ### D6. Plan, access and secrets
 
 - **Plan:** Pro. The Hobby plan is for "personal or non-commercial use", may use content to train models unless a setting says no, and the data processing addendum does not name it. The contact form collects personal data (constitution 5.4).
-- **GitHub application:** access to this repository only.
+- **GitHub application:** access to this repository only. It asks for write access to its contents, workflows and administration, and a merge is a release. So the protection of `main` (task 18.4 of `ci-pipeline`) lets no application pass, and "Git Fork Protection" stays on. The owner accepts those permissions in task 6.2, knowing them.
 - **Secrets:** the owner creates new credentials for each provider, limited to what the site needs, and stores them as write-only values for production only. Render keeps its own until it closes, so closing it revokes nothing that Vercel uses.
 - **Agents** never enter the account. `AGENTS.md`, section 8, names Vercel next to Render, and `.claude/settings.json` denies Vercel's API host and its command-line tool.
 
@@ -109,6 +119,23 @@ The reasons are in [proposal.md](proposal.md). What shapes the approach:
 - **Headers:** the static files do not pass through Express. A security header that the server sets must be in `vercel.json` too, and a test compares both.
 - **Time:** the function stops at `maxDuration`, 30 seconds. The time limits of the calls to the providers add up to less.
 - **Logs** are kept for one day. They never hold a message or an address.
+
+### D10. A release waits for the check on `main`
+
+- **Choice:** the project names `ci-required` as a Deployment Check. Vercel builds each push to `main`, and gives it the domain only once that check has passed on that commit.
+- **Why:** without it a merge goes live while its run is still going. A commit whose message skips the run would go live with no check at all; with this setting it waits.
+- **In an emergency** the owner can promote a deployment by hand.
+
+### D11. The names of the site
+
+- **Choice:** the main address is the one without `www`. The canonical address of the eight pages, their Open Graph tags and `sitemap.xml` use it already. `www` redirects to it, in the settings of the domain.
+- **The address that Vercel gives to the project** serves the same site, so a search engine could list it twice. A rule of `vercel.json` redirects it to the main one. It comes with the second pull request (task 7.7), because the trial uses that address.
+- **Rejected:** `www` as the main name, which Vercel suggests when the domain is added. Every public address of the site would then point to a redirect.
+
+### D12. A limit that protects the site and the bill
+
+- **First barrier:** a rate-limit rule of Vercel's firewall on `/api/`, before the domain moves (task 6.5). The pages cost little to serve; the API starts a function and calls a provider.
+- **Second barrier:** a budget with its warnings. Whether it also pauses the site is the owner's choice (Open Questions). With the pause an attack turns the site off until the owner resumes it. Without it the site stays up and the bill grows.
 
 ## Failure modes
 
@@ -136,7 +163,8 @@ Two copies of the function running at once share nothing but the providers, so n
 - [The first deployment is a production one] → The project is imported with no provider credential and no domain.
 - [Two hosts hold credentials during the switch] → Separate credentials, and Render's are revoked at the end.
 - [The mail of the domain stops] → Only the records of the site change. The mail records are copied first and compared after.
-- [A bill by surprise] → The owner sets a spending limit. A form under attack is stopped by the limits of D9 first.
+- [A bill by surprise, or a site turned off by its own limit] → The rate limit of D12 comes first. The owner chooses what the budget does after it.
+- [Visitors see a certificate error at the switch] → The certificate is made and tested before the DNS changes (Migration Plan, step 7).
 - [Dependence on one host] → `node server.js` keeps working anywhere, and the tests start it that way.
 
 ## Migration Plan
@@ -145,15 +173,15 @@ Each step waits for the one before it. The owner takes every step in Vercel, Ren
 
 1. `secure-airtable-proxy` and `harden-contact-email` are released on Render.
 2. This change merges. Render serves the site as before, because `node server.js` still listens.
-3. The owner creates the Pro account and imports the repository: GitHub application limited to it, system variables exposed, no provider credential, no domain, and a spending limit.
-4. The agent compares the generated address with the repository: every page and file, a private file, an unknown address, and the API's configuration error (task 6.3).
-5. The owner stores the new credentials for production and publishes again. Then the owner downloads the CV and sends one contact message.
-6. The owner copies the DNS records, lowers their lifetime, and waits for the old one to pass.
-7. The owner adds the domain in Vercel, and changes only the records of the site. The certificate is checked first.
+3. The owner creates the Pro account and imports the repository: GitHub application limited to it, system variables exposed, `ci-required` as a Deployment Check, the protection of single deployments left on, no provider credential, no domain, and the budget of D12.
+4. The agent compares the project's default domain with the repository: every page and file, a private file, an unknown address, and the API's configuration error (task 6.3). The address of a single deployment asks for a login, so there a private file would look unpublished for the wrong reason.
+5. The owner stores the new credentials for production and publishes again, because a deployment keeps the variables that it was made with. Then the owner downloads the CV and sends one contact message.
+6. The owner copies the DNS records, lowers their lifetime, and waits for the old one to pass. The copy also shows any `CAA` record that leaves out `letsencrypt.org`, and any old `A` or `AAAA` record.
+7. The certificate comes before the switch: the owner adds the domain in Vercel and makes its certificate with the `_acme-challenge` records. The agent asks Vercel for both names with `curl --resolve`, which needs no DNS change, and gets a valid certificate. The date on which Render's certificate expires is written down. Only then does the owner change the records of the site.
 8. Render stays for 14 days. The owner then closes it and revokes its credentials.
 9. The documents and CI take their final form (task 7).
 
-**Way back:** until step 7, nothing to undo: visitors never left Render. In steps 7 and 8, the DNS records go back. After step 8, Instant Rollback brings back an earlier version, and the owner promotes one again so that new versions go live.
+**Way back:** until step 7, nothing to undo: visitors never left Render. In steps 7 and 8, the DNS records go back. That needs a valid certificate in Render, because browsers that visited the site keep Vercel's HSTS rule for two years. After step 8, Instant Rollback brings back an earlier version, and the owner promotes one again so that new versions go live. An earlier version also brings back its variables: nobody goes back to one from before the last change of a credential.
 
 ## Open Questions
 
@@ -162,3 +190,5 @@ None of them changes the approach. The owner answers before the step that needs 
 - Does Render publish the site today, and with which version of Node.js? (step 2, and `ci-pipeline`)
 - Who manages the domain's DNS, and does the domain receive mail? (step 6)
 - Is 14 days right for keeping Render? (step 8)
+- When the budget is spent, does Vercel only warn, or does it pause the site? The recommendation is to warn at first, with the rate limit in place, and to decide again with a month of real numbers. (step 3, D12)
+- Does the owner accept the write permissions of Vercel's GitHub application? (step 3, D6)
