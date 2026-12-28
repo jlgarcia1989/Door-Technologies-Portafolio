@@ -92,7 +92,7 @@
 
 - **Preconditions,** checked before the first start, on `server.js` and every local module it loads:
   - dotenv is loaded with no path;
-  - no network module is loaded (`http`, `https`, `http2`, `net`, `tls`, `dgram`, `undici`, and the common third-party clients);
+  - it loads only what a closed list names: `axios`, `cors`, `dotenv`, `express`, `path` and its own files. Any other module fails, and so does a load whose name is not a plain text (second request after apply of 2026-12-28, task 17.10);
   - the server makes no call to Node.js's own `fetch`, `WebSocket` or `EventSource`;
   - axios gets no proxy, adapter, agent, socket or transport of its own (the options `proxy`, `adapter`, `httpAgent`, `httpsAgent`, `socketPath` and `transport`), and nothing names `axios.defaults`.
   - Why: the double only sees clients that honor the proxy variables. `NODE_USE_ENV_PROXY=1` makes Node.js's own clients honor them, but not a client that brings its own agent or socket.
@@ -531,7 +531,7 @@
     - A false positive goes to `.gitleaksignore`, under its reason, and the pull request says so.
     - An entry is the fingerprint that the step prints, `commit:file:rule:line`, which accepts that finding and no other. A line that a pull request leaves in its final files needs the form without the commit, `file:rule:line`, with its number in those files: the squash merge gives the line to a new commit, so the first form would fail on `main` and in every later pull request. gitleaks takes both (`detect/detect.go` at `v8.30.1`). The second form also hides a later finding of that rule on that line, and the reviewer weighs it.
   - Its log is public from the first run, so the rules of the pinned version were applied to the same history before it, on the development machine, by a script that prints no value (verification report, 11.3). They found one value, in two commits of `main`, and it is no secret: the id of the Airtable base that `server.js` holds (D2). `.gitleaksignore` starts with those two entries.
-  - It finds a secret only after the secret is public. Prevention is GitHub's secret scanning with push protection, which is free on public repositories. The pull request asks the owner to turn that setting on.
+  - It finds a secret only after the secret is public. Prevention is GitHub's secret scanning with push protection, which is free on public repositories. That setting is on (read through GitHub's API on 2026-12-28).
   - Its README says that it is feature complete, that future releases are security patches only, and points to a successor project (read on 2026-12-23). The standard names gitleaks for CI (`project-structure.md`, section 10), so it stays. Another scanner is a question for the standard, and the pull request tells the owner.
 - **actionlint:**
   - It lints `.github/workflows/`.
@@ -564,7 +564,7 @@
 - The owner approves the repository security settings:
   - Dependabot alerts;
   - Dependabot security updates;
-  - secret scanning with push protection;
+  - secret scanning with push protection, which is on already;
   - approval for workflows from outside contributors.
 
 ### D13. The paths of standard 1.2.0
@@ -712,7 +712,7 @@ Two reviews ran on commit `66da634`: `devops-infrastructure` with `application-s
 | **Security 4.** No test ran axios, so the upgrade from 1.15.2 to 1.20.0 would be proven only in production | Major | D2 and D3: a test double that answers, a second requirement for the three outbound calls, red runs from single mutations |
 | **Security 5.** The upgrades were proven only on the development machine's Node.js | Major | D7 and D10: the `engines` check, and the merge waits for production's version |
 | **Security 6.** The audit baseline's rationale was wrong, it collided with Dependabot, and nobody approved its entries | Major | D8: corrected rationale, entries with the owner's approval and an expiry, the Dependabot procedure, a failing `npm audit` fails the gate |
-| **Security 7.** gitleaks detects a secret only after it is public | Major | D11: push protection asked of the owner; canary allowlist; rotated secrets still need an ignore entry; no uploaded report |
+| **Security 7.** gitleaks detects a secret only after it is public | Major | D11: push protection, which is on already; canary allowlist; rotated secrets still need an ignore entry; no uploaded report |
 | **Architecture 2.** Scenario 2 named variables that the harness refused, and D2 misstated where the keys are read | Major | Spec and D2 rewritten: canaries in every variable, with the double answering the provider calls |
 | **Architecture 3.** The requirement promised more than canaries can show: they do not see an identifier written in a source file | Major | The requirement covers values read from the environment; D2 states the limits; C3 owns the gaps and their future scenario |
 | **Architecture 4.** Branches were missing: no JSON body, a non-string name, missing configuration | Major | Spec scenario 3; task 5.1 lists every branch |
@@ -892,3 +892,16 @@ This request changes only documents too.
   - **The harness:** the development guide says how to test a tree with an older axios.
 - **What does not change:** the plan, the code, the tests, the gates and the workflow.
 - **Task:** 17.8.
+
+## Second request after apply (2026-12-28)
+
+The last of the reviews ended after task 17.8. This request takes what they left for this change.
+
+- **The harness gets a closed list of modules.** The preconditions of D3 refused thirteen network modules by name. Any other client passed, and the double never saw its calls. Today's server has none, and a test gives it only invented values. But the next changes may add a package that opens a connection of its own, and its tests would then reach a real host.
+  - The check now names what the server may load, and refuses everything else: any other module, a load whose name is not a plain text, and the ways around a load (`process.getBuiltinModule`, `createRequire` and `process.loadEnvFile`).
+  - A change that needs one more module adds its name in the same pull request, and a double if the module opens a connection.
+  - Rejected: a longer list of refused modules, because it is never complete.
+  - Rejected: a check at run time, in the preload. It would have to tell the loads of the server from those of its packages, and the check of the source already stops a test before its server starts.
+- **The evidence of a run** names the test file, and not the tree under test. The development guide says to copy it after each run against another tree. After the release of `secure-airtable-proxy` no run needs another tree, so the harness does not change for this.
+- **Documents:** secret scanning with push protection is on already. The ruleset leaves the merged branches deletable. Legal research stays out of the public repository, as a lawyer's dossier does. The data model names two more places of a visitor's data. The gap tables of the standards say what the design review of the pages found: the form that tells a screen reader nothing, the menu that cannot scroll, the CV with no text, and the accessibility faults that `browser-test-suite` will register.
+- **Tasks:** 17.10 for the harness, and 17.11 for the documents.

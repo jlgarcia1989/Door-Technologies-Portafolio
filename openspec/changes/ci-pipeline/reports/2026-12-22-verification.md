@@ -1563,6 +1563,30 @@ Done on 2026-12-28.
 - **Scope:** the difference with the merge commit (`4adc891`) holds ten Markdown files: the seven documents of the table, and the design, the tasks and this report of the change. No code, test, gate, workflow or package file changed.
 - **Checks:** 224 tests of `test/` and 1,124 of `scripts/` pass, none skipped, with axios 1.22.0 and Express 5.2.1. The trace covers 3 requirements and 14 scenarios of 14. OpenSpec validates 4 items of 4. The link check passes on 79 documents and 210 links, and the agent links give 34 links and 0 problems.
 
+### 17.11: the second request of 2026-12-28
+
+Done on 2026-12-28. Task 17.10, the code of the same request, is still open.
+
+- **The reviews:** `legal-compliance` and `ui-ux-designer` ended after task 17.8. One finding of `application-security` about the harness, and one of `qa-test-architect` about its evidence, were still without a place. Their reports are private, like the others.
+- **What landed here:**
+
+| Document | What it gained | Finding |
+|---|---|---|
+| `docs/standards/development-guide.md` | The evidence of a run against another repository is copied after each run | QR-6 |
+| | Secret scanning is on already, and the ruleset leaves the merged branches deletable | The settings, read again |
+| `docs/infra/README.md` | The same about the settings | The same |
+| `docs/standards/frontend-standards.md` | Known gaps: the form that tells a screen reader nothing, the menu that cannot scroll, the PDF with no text | UR-1, UR-2, UR-3 |
+| | Known gaps: the other faults of its section 7, two headings that are cut, and the weight of the images | UR-6, UR-10, UR-11, UR-14, UR-15 |
+| `docs/standards/backend-standards.md` | The script of the PDF holds the only code that can write a file with text | UR-2 |
+| `docs/reference/data-model.md` | Two more places of a visitor's data | LR-3, LR-12 |
+| `ai-specs/agents/legal-compliance.md` | Research and drafts go to `artifacts/legal/`, which git ignores | A note of `legal-compliance` |
+| The design of this change | The closed list of modules of the harness | SR-16 |
+
+- **The settings of GitHub** were read through its REST API on 2026-12-28. Secret scanning and its push protection are enabled, and a branch is deleted when its pull request is merged.
+- **The figures about the pages** come from the review, and a second read of the files confirmed them before the edit: seven pages with no `h1`, two buttons with no name, five links to pages in the footer, the size and the type of the images, and the contrast of the buttons.
+- **Scope:** the difference with the previous tip (`30f04a2`) holds ten Markdown files: the six documents of the table, and the proposal, the design, the tasks and this report of the change.
+- **Checks:** 224 tests of `test/` and 1,124 of `scripts/` pass, none skipped, with axios 1.22.0 and Express 5.2.1. The trace covers 3 requirements and 14 scenarios of 14. OpenSpec validates 4 items of 4. The link check passes on 79 documents and 211 links, and the agent links give 34 links and 0 problems.
+
 ## 18. Archive readiness
 
 ### 18.1: the answer to question 7

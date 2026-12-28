@@ -107,7 +107,7 @@ None. `openspec/specs/` is empty.
 - **GitHub:**
   - The workflow runs on every pull request, on pushes to `main` and on manual dispatch. It holds no secret and no write permission.
   - After the merge, `ci-required` becomes a required check on `main`. The owner approved that on 2026-12-22 (decision 6); the agent sets it through the API once the check has run on `main`. The pull request also asks the owner to make it strict ("Require branches to be up to date before merging"), because a retarget starts no run, and to turn on "Do not allow bypassing the above settings", because by default an administrator can bypass the protection (design D12, D14).
-  - The owner decides the repository's security settings: Dependabot alerts and security updates, secret scanning with push protection, and approval for workflows from outside contributors.
+  - The owner decides the repository's security settings: Dependabot alerts and security updates, secret scanning with push protection (on already on 2026-12-28), and approval for workflows from outside contributors.
 - **Cost:** GitHub Actions is free for public repositories on standard runners. No scheduled run; Dependabot runs once a month.
 - **Out of scope:**
   - **The browser suite:** Playwright with playwright-bdd and page objects, `@axe-core/playwright`, and the coverage of the browser code (design D1).
