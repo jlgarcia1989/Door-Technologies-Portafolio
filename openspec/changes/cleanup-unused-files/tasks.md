@@ -20,7 +20,7 @@ Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm 
 - [x] 2.1 Run `npm audit` and `npm audit --omit=dev` on the current lockfile, before any package change. Verify: the counts by severity are recorded.
 - [x] 2.2 In `package.json`, remove `live-server` and move `jsdom` and `puppeteer` to `devDependencies` with the same ranges; then run `npm install --package-lock-only --ignore-scripts`. Verify, as a gate for 2.3 (design D2): the lockfile comparison script passes, and `npm ls --package-lock-only` and `npm ls --package-lock-only --omit=dev` exit 0.
 - [x] 2.3 `npm ci --omit=dev --ignore-scripts` installs only the runtime packages. Verify: `npm ls --omit=dev` lists express, cors, dotenv and axios with no error, and neither jsdom nor puppeteer.
-- [x] 2.4 Run both audits again. Verify: the counts are recorded next to those of 2.1; no advisory is new; each remaining advisory is recorded with the change that owns it, and each runtime advisory also with its id, fixed version and reachability from the server; the four raw reports are kept in `reports/`.
+- [x] 2.4 Run both audits again. Verify: the counts are recorded next to those of 2.1; no advisory is new; each remaining advisory is recorded with the change that owns it, and each runtime advisory also with its id and fixed version; the four raw reports are kept in `reports/`.
 - [x] 2.5 Update the backend standards (stack table and known gaps), the `devops-infrastructure` agent and the Render open question of the development guide for the moved packages, and record the advisories that remain after 2.4 as known gaps with the changes that own them. Verify: the known-gap row for the runtime dependencies is gone; the stack table and the agent match `package.json`; the new known-gap rows match the audits of 2.4.
 
 ## 3. Baseline endpoint check
@@ -46,7 +46,7 @@ Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm 
   - the backend standards' known gaps, three new rows: the generated CV PDF (`fix-cv-generation`), the EmailJS identifiers already disclosed (the owner, then `harden-contact-email`), and the missing regression test for "no route returns provider configuration" (`ci-pipeline` for the test, `harden-contact-email` for the requirement);
   - the frontend standards' known gaps, two new rows: the unused local variables of `js/main.js` (`lint-and-complexity-gates`) and the debugging output of the contact form and the e-mail service (`harden-contact-email`); the Subresource Integrity row hands `harden-contact-email` the deletion of the EmailJS SDK script and its fallback;
   - a short English banner on `DOCUMENTACION.md` and on the Spanish security section of `README.md`, which repeat the defects corrected above;
-  - from the review of 6.3: finding AS-10 of the `application-security` agent and a row of the data model, because the CV PDF in `assets/` shows the owner's identity document number; finding AS-7, whose EmailJS SDK fallback can never work; and the runtime advisory row of the backend standards, with each package's reachability.
+  - from the review of 6.3: finding AS-10 of the `application-security` agent and a row of the data model, because the CV PDF in `assets/` holds personal data of the owner; finding AS-7, whose EmailJS SDK fallback can never work; and the runtime advisory row of the backend standards.
 
   Verify: a search for every removed name finds no stale mention outside `openspec/changes/`, the known-gap rows that record history, and the legacy documents out of scope (`DOCUMENTACION.md`, `CHANGELOG.md` and the Spanish sections of `README.md`), whose remaining mentions the pull request lists with their lines; `link-check.cjs` resolves every relative link and heading anchor in the documents this change edits, and fails on any broken one except a pre-existing gap that it lists with its owning change.
 - [x] 5.6 Every line reference into `server.js`, `cv-print.html` or `js/cv-generator.js` in the documents and the agents still points at the same code (findings AS-2, AS-3, AS-6, SA-1, SA-2 and SA-4). Verify: a script compares, for each reference, the old lines in the base commit with the new lines in the edited file; all match, and the list is recorded.
@@ -62,6 +62,11 @@ Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm 
   - **Genuinely manual (the owner), before the merge:** the CV PDF, because `cv-print.html` changed. The test-double mode of D3 serves no CV data, and only the owner may use the real data. So the owner either downloads the CV from this branch on a local server they start with their own credentials, and confirms it matches the one from production, or waives the check in the pull request with a date and a reason (constitution, Article 8).
 
   Verify: the confirmation or the waiver is recorded in the pull request.
+- [ ] 6.6 Request of 2026-12-25 (design, "Request after apply"): the documents and the records of this change name each security gap and the change that fixes it, and no longer say how it can be abused. Verify:
+  - `openspec validate cleanup-unused-files --strict` exits 0;
+  - the link check passes over the Markdown files that this request changes, except the pre-existing gaps that it lists;
+  - a search for the phrases that told how a gap can be abused finds nothing in the documents of this branch;
+  - the diff holds documents only.
 
 ## 7. Archive readiness
 
