@@ -6,7 +6,7 @@ What DoorPortafolio runs on, who controls each part, and where its configuration
 
 | Component | What | Configuration | Who changes it |
 |---|---|---|---|
-| Hosting | A Render web service that serves `main`. Every merge is treated as a release; whether auto-deploy is on is an open question. Its build and start commands live only in Render's settings (the repository has no Render file); the project's start script is `npm start` (`node server.js`) | Render's settings and environment variables | The owner only |
+| Hosting | A Render web service that serves `main`. Every merge is treated as a release, which ends with [its check](#when-a-release-is-finished); whether auto-deploy is on is an open question. Its build and start commands live only in Render's settings (the repository has no Render file); the project's start script is `npm start` (`node server.js`) | Render's settings and environment variables | The owner only |
 | Data | One Airtable base: the CV content and the contact submissions ([data model](../reference/data-model.md)) | `AIRTABLE_BASE_ID`, `AIRTABLE_API_KEY` | The owner; schema changes through an OpenSpec change |
 | E-mail | EmailJS: one service and one or two templates (the notification template and, when `EMAILJS_AUTOREPLY_TEMPLATE_ID` is set, an auto-reply template), called from the server | `EMAILJS_*` variables | The owner |
 | Source | GitHub, `jlgarcia1989/Door-Technologies-Portafolio` (public): squash merges only, branch deleted after merge (set on 2026-12-22) | Repository settings | The owner |
@@ -26,9 +26,9 @@ What DoorPortafolio runs on, who controls each part, and where its configuration
 | `EMAILJS_TEMPLATE_ID` | Yes | Notification template |
 | `EMAILJS_AUTOREPLY_TEMPLATE_ID` | No | Confirmation template; falls back to the notification template |
 | `EMAILJS_PUBLIC_KEY` | Yes | EmailJS public key (`user_id`) |
-| `EMAILJS_PRIVATE_KEY` | No | EmailJS private key (`accessToken`) for sends from the server |
+| `EMAILJS_PRIVATE_KEY` | No. Yes once the account requires it (finding AS-9 of the `application-security` agent) | EmailJS private key (`accessToken`) for sends from the server |
 
-Express itself also reads `NODE_ENV`: unless it is `production`, Express's default error pages include the stack trace. Whether Render sets it is an open question.
+Express itself also reads `NODE_ENV`: unless it is `production`, Express's default error pages include the stack trace. Render sets it to `production` for the running server, unless a variable of the service says something else ([open questions](#open-questions)).
 
 ## Continuous integration
 
@@ -66,7 +66,8 @@ Whoever reviews Dependabot's pull requests also looks at what Dependabot does no
 2. new releases of gitleaks and of actionlint. A new version is a change to the workflow: its version, its address and its SHA-256, with the licence read again;
 3. the security advisories of the four actions, in their repositories. GitHub gives no alert for an action that is pinned to a commit, and Dependabot leaves out a fix that comes only in a new major;
 4. the packages that the OpenSpec CLI brings. In a new folder outside the repository, with a `package.json` that asks for the pinned CLI: `npm install --package-lock-only --ignore-scripts --before=2026-12-20`, then `npm audit`. A finding with a fix moves the date of `--before` in the workflow, or the pin of the CLI;
-5. once, after the first monthly run: Dependabot's log for `/.github/actions/*`, a folder that does not exist yet.
+5. the advisories of the libraries that the pages load from a CDN, in GitHub's advisory database: html2pdf.js 0.10.1, with the jsPDF 2.3.1, the DOMPurify 2.3.0 and the html2canvas inside it, and version 3 of the EmailJS SDK. `npm audit` and Dependabot see neither. On 2026-12-28 html2pdf.js has one, [GHSA-w8x4-x68c-m6fc](https://github.com/advisories/GHSA-w8x4-x68c-m6fc), about a source that is a text. The CV button gives it an element of the page, so the advisory does not reach the site. The jsPDF and the DOMPurify inside it have 12 and 26 advisories, some of them critical, and a review of that day found no way from this site to any of them. `fix-cv-generation` moves to a version with the fix, and `harden-contact-email` takes the SDK away;
+6. once, after the first monthly run: Dependabot's log for `/.github/actions/*`, a folder that does not exist yet.
 
 ### Settings of the repository
 
@@ -79,16 +80,41 @@ They wait for the owner's answers (pull request #3, question 4). Once `ci-requir
 - Secret scanning with push protection.
 - An approval before the workflow of an outside contributor runs.
 
+### When a release is finished
+
+A merge to `main` does not finish a release. Render builds it first, and when a build or a start fails, the version before it stays in service ([Render's documentation](https://render.com/docs/deploys), read on 2026-12-28). Nothing in this repository shows that. After a merge that changes the site, the owner checks three things:
+
+1. On the Deploys page of the service in Render, the live deploy is the one of the merge's commit. If none started, "Manual Deploy" and then "Deploy latest commit" start it.
+2. The site shows what the release changed, as its pull request says.
+3. The CV downloads, with its data.
+
+### An urgent release
+
+For a fault or a weakness that cannot wait for the queue:
+
+1. The branch starts from `main` and holds the repair only. Its pull request does not say how an open weakness can be abused ([base standards](../standards/base-standards.md), section 13).
+2. No gate is skipped. The owner approves the plan, and later the merge by its number.
+3. It ends with the check above.
+4. The open branches take `main` after it, in the order of the stack.
+
 ### When a release has a fault
 
-1. **The site first.** In Render, the owner opens the Deploys page of the service and uses "Rollback" on the last good deploy. Render puts that build back without making it again, with the environment variables of that deploy, and turns automatic deploys off ([Render's documentation](https://render.com/docs/rollbacks), read on 2026-12-24). It keeps the last builds only, and those of a free service for seven days.
+Two limits on going back come first:
+
+- **Never to a deploy that is older than `secure-airtable-proxy` or than `harden-contact-email`,** once each one is released. It brings back the finding that the change closed. When one of these two has a fault, the owner ends its credential at the provider instead: in Airtable, the server's token, for the data of the CV and the messages of the form; in EmailJS, the public key, for the e-mail. That reaches every version in service and needs no deploy, which taking the variable out of the host does. The owner then sees that a new CV comes out without its data, or that the form gives its error: only that shows that the credential no longer works. The pages go on, the routes of that provider answer an error, and step 2 follows. The repair needs a new credential in the host.
+- **Never to a deploy that is older than the last change of a credential.** It comes back with its old variables, so the revoked value returns, and the CV and the form fail. "Manual Deploy" and then "Deploy a specific commit" build the good version again with the variables of today.
+
+Then:
+
+1. **The site first.** In Render, the owner opens the Deploys page of the service and uses "Rollback" on the last good deploy. Render puts that build back without making it again, with the environment variables of that deploy, and turns automatic deploys off ([Render's documentation](https://render.com/docs/rollbacks), read on 2026-12-28). It keeps the live build and the last 5, 15 or 30, by plan, and those of a free service for seven days.
 2. **Then a repair.** A new change repairs the fault and passes every gate. Nothing else merges before it, because `main` still holds the fault.
 3. **A revert is the second choice,** because its pull request can stay red, or wait for a check that never arrives:
    - the coverage check fails when the reverted change had raised a floor. The revert then lowers the floor to what the suites measure, so that only its own runs are red;
+   - the coverage check also fails on every changed line of browser code, because no suite measures that code yet. A repair of a page stays red for the same reason;
    - the audit gate fails when a package with an advisory comes back. A dated waiver in `audit-baseline.json`, approved by the owner, makes it pass;
    - no run starts at all when the revert takes the workflow away, as the one of `ci-pipeline` does.
-4. **For a revert that stays red,** the owner signs a waiver for each red gate, in the pull request ([constitution](../constitution.md), Article 8). Then the owner takes the required check off `main` for that merge, and sets it again after it. An agent does neither.
-5. **Last,** the owner turns automatic deploys on again, in Render's settings.
+4. **For a revert or a repair that stays red,** the owner signs a waiver for each red gate, in the pull request ([constitution](../constitution.md), Article 8). Then the owner takes the required check off `main` for that merge, and sets it again after it. An agent does neither.
+5. **Last, the repair reaches the site.** Automatic deploys are off since step 1, so the merge publishes nothing by itself. The owner starts the deploy ("Manual Deploy", then "Deploy latest commit"), makes the check of a finished release, and turns automatic deploys on again, in Render's settings.
 
 ## Reviewing a pull request
 
@@ -109,7 +135,14 @@ Some changes are not there at all, or only in part:
 
 ## Open questions
 
-Render's build command, Node.js version, time zone, `NODE_ENV` and auto-deploy setting, and whether the domain points at it, are recorded in the [development guide](../standards/development-guide.md#open-questions). Only the owner checks them.
+Render's build command, Node.js version, time zone, `NODE_ENV` and auto-deploy setting, and whether the domain points at it, are recorded in the [development guide](../standards/development-guide.md#open-questions). Only the owner checks them. Render's documentation says what holds while nobody has changed a setting (read on 2026-12-28):
+
+- **Deploys:** they start by themselves, at each commit of `main` ([deploys](https://render.com/docs/deploys)).
+- **Node.js:** the version that was the default on the day the service was created. It is 26.15.1 only for services made since 2026-12-21. The variable `NODE_VERSION` wins over `.node-version`, `.nvmrc` and `engines.node`, in that order, so `.nvmrc` decides nothing while that variable exists ([Node.js version](https://render.com/docs/node-version)).
+- **`NODE_ENV`:** `production` while the server runs, and not while the build runs ([variables](https://render.com/docs/environment-variables)). So a plain `npm install` or `npm ci` also installs the development packages.
+- **Logs:** kept for 7, 14 or 30 days, by plan. The log of each request exists only from the Pro plan on ([logging](https://render.com/docs/logging)).
+
+**The build command that this project needs** is `npm ci --omit=dev --ignore-scripts`. It installs from the lockfile what CI tests, and no production package needs its install script. Without it the build also installs Puppeteer, whose script downloads a browser that the server never uses, and ends the build with an error when that download fails.
 
 ## Documents in this folder
 

@@ -126,7 +126,7 @@ The HTTP tests (`test/*.test.cjs`) run the real `server.js` and send it requests
 **Running it.** `npm test` runs every suite. For one file: `node --test --test-force-exit --require ./test/support/loads-guard.cjs <file>`. The first flag ends a test process that still has a server. The second keeps the test processes from loading dotenv, `server.js` or a CV script.
 
 - Each run writes the requests of each test file to `artifacts/http/<test file>.md`, which git ignores: the method, path and status, with the length and SHA-256 of the body, never the body. A verification report copies the list that it needs.
-- `HARNESS_REPO_ROOT` names another repository to test, such as a worktree of an older commit, to see a test fail there. The axios installed in it must be 1.16.1 or later, or the positive control stops the tests.
+- `HARNESS_REPO_ROOT` names another repository to test, such as a worktree of an older commit, to see a test fail there. The axios installed in it must be 1.16.1 or later, or the positive control stops the tests. A tree with an older one, such as `main` before `ci-pipeline`, is tested with the harness of commit `1d6a8d3` of pull request #3, the last one before the upgrade: a server is proved with the packages that it is released with.
 
 **A live demo** (the skill `show-spec-working`) starts the server with the same modules, from a script outside the repository.
 
@@ -137,28 +137,27 @@ The HTTP tests (`test/*.test.cjs`) run the real `server.js` and send it requests
   - no packages and no mappings;
   - 25 exceptions. Each names the rule it departs from, why the path is still there, and the change that removes it. The site's files go with `move-site-to-apps-landing`, its two CV scripts, its tests (`test`) and its `coverage-exclusions.json` included. The link script goes with `move-link-script-to-scripts-dev`, and `DOCUMENTACION.md` with `legacy-documents`.
   - The rules that no path can meet yet, such as a missing mandatory entry, are not exceptions: they are rows of the gap table below.
-- **Its approval:** the owner has not approved the manifest yet. Its `approval` fields, and each exception's `source`, `approvedBy` and `approvedOn`, stay empty until the owner approves it in the pull request of `adopt-standard-1-2-0`. Every later change to apps, packages, mappings or exceptions renews that approval (section 9.1). `ci-pipeline` added two exceptions, `test` and `coverage-exclusions.json`, and its own pull request asks for them (question 7).
-- **The structure check** (`scripts/quality/structure/check-structure.mjs`) does not exist yet. The change `structure-check` writes it with its tests, wires it into the `pre-push` hook and CI, and deletes their warning blocks. It starts after `ci-pipeline` and `.nvmrc`, and after the owner answers on the stack-row amendment and on the gap table below.
+- **Its approval:** the owner approved the manifest on 2026-12-28, with the two exceptions that `ci-pipeline` adds, `test` and `coverage-exclusions.json`. Its `approval` fields, and each exception's `source`, `approvedBy` and `approvedOn`, record it. Every later change to apps, packages, mappings or exceptions renews that approval (section 9.1).
+- **The structure check** (`scripts/quality/structure/check-structure.mjs`) does not exist yet. The change `structure-check` writes it with its tests, wires it into the `pre-push` hook and CI, and deletes their warning blocks. It starts after `ci-pipeline` and `.nvmrc`, and after the owner answers on the stack-row amendment.
 - **The gap table:** the rules of the standard, at the version in the manifest, that this repository cannot apply yet, each closed by the change it names. A section number without a file name is one of the standard's `project-structure.md`. The last column holds the date on which the owner approved the row, or the change whose pull request asks for that approval. `AGENTS.md`, section 8, records the approved rows as a dated exception. That exception covers only the rows that the manifest's exceptions do not carry: the manifest records the three rows marked so, with their own approval. Each change deletes its row.
 
 | Rule of the standard | Check item | Change that closes it | Owner's decision | Approved |
 |---|---|---|---|---|
-| The structure check exists and passes (C3.11, item 4; section 10) | All | `structure-check` | Its place in the queue | Pending, `adopt-standard-1-2-0` |
-| `.nvmrc` at the root (section 2.1) | 2 | `ci-pipeline` | Production's Node.js version (pull request #3, question 1) | Pending, `adopt-standard-1-2-0` |
-| `qa/`, the QA workspace, because the app's role is `landing` (section 2; the QA standard, section 1) | 2 | The browser suite ([Web gates](#web-gates)) | Where the browser suite goes (pull request #3, question 2) | Pending, `adopt-standard-1-2-0` |
-| A stack row that fits the app (sections 5.2, 5.3 and 12) | 1, 4 | An amendment to the standard | Whether to propose it | Pending, `adopt-standard-1-2-0` |
-| The app in `apps/landing/`, named by its folder (sections 2, 2.3, 3.2 and 9.2) | 2, carried by the manifest's exceptions | `move-site-to-apps-landing` | The move, and Render's root directory | Pending, with the manifest (`adopt-standard-1-2-0`) |
-| No file directly in `scripts/` (section 7) | 8, carried by the manifest's exceptions | `move-site-to-apps-landing`, `move-link-script-to-scripts-dev` | The moves | Pending, with the manifest (`adopt-standard-1-2-0`) |
-| `DOCUMENTACION.md` at the root (section 2) | 2, carried by the manifest's exceptions | `legacy-documents` | The open question on the legacy documents | Pending, with the manifest (`adopt-standard-1-2-0`) |
-| The manifest's approval (sections 9.1 and 9.3) | 1, 12 | `adopt-standard-1-2-0` | The manifest | Pending, `adopt-standard-1-2-0` |
-| The web gates W1 to W5 (stack profiles) | None | The changes in [Web gates](#web-gates) | None | Pending, `adopt-standard-1-2-0` |
-| The static gates of C3.5: lint at zero with ESLint, its core `complexity` and eslint-plugin-regexp, and cognitive complexity of 15 or less with Biome (stack profiles, section 10.2) | None | `lint-and-complexity-gates` | The threshold of ESLint's `complexity`, and the candidates, among them ESLint's `no-new` and Biome's `correctness` and `suspicious` groups, with their licences read | Pending, `adopt-standard-1-3-1` |
-| Every script reaches the linters (C3.5): the inline scripts of `cv-print.html` and `proyectos.html` | None | `fix-cv-generation` and `content-and-accessibility-fixes`, which move them into modules, or `lint-and-complexity-gates`, which lints them in place | Which of the two | Pending, `adopt-standard-1-3-1` |
-| The analyzer licence check as a CI guard step (constitution C5.8; the standard's `configuration.md`, sections 1 and 8; stack profiles, section 10.1) | None | `analyzer-licence-check`, proposed | Its place in the queue | Pending, `adopt-standard-1-3-1` |
-| Static security analysis (stack profiles, section 2.2) | None | `static-security-analysis`, proposed, or the change that connects SonarQube Cloud if the owner takes the gate from its security rules | The tool, and the change's place in the queue | Pending, `adopt-standard-1-3-1` |
-| SonarQube Cloud's Free plan for the parts that fit under its cap, with its rule check (the standard's `configuration.md`, section 8; stack profiles, section 10.3) | None | A change of its own, if the owner connects it | Whether to connect it: the whole product fits under the cap ([Sonar's analyzers](#sonars-analyzers)); a "no" is a standing exception in `AGENTS.md`, section 8 | Pending, `adopt-standard-1-3-1` |
-| A formatter (stack profiles, section 2: Prettier, or the linter's formatter) | None | `lint-and-complexity-gates` | The tool, with its licence read, and whether that change reformats the existing code | Pending, `adopt-standard-1-3-1` |
-| The API contract: [api-spec.yml](../reference/api-spec.yml) checked against the code, with OpenAPI lint and fuzzing (stack profiles, sections 2 and 2.2) | None | `api-contract-check`, proposed | Its place in the queue, and its tools with their licences read | Pending, `adopt-standard-1-3-1` |
+| The structure check exists and passes (C3.11, item 4; section 10) | All | `structure-check` | Its place in the queue | 2026-12-28 |
+| `.nvmrc` at the root (section 2.1) | 2 | `ci-pipeline` | Production's Node.js version (pull request #3, question 1) | 2026-12-28 |
+| `qa/`, the QA workspace, because the app's role is `landing` (section 2; the QA standard, section 1) | 2 | The browser suite ([Web gates](#web-gates)) | Where the browser suite goes (pull request #3, question 2) | 2026-12-28 |
+| A stack row that fits the app (sections 5.2, 5.3 and 12) | 1, 4 | An amendment to the standard | Whether to propose it | 2026-12-28 |
+| The app in `apps/landing/`, named by its folder (sections 2, 2.3, 3.2 and 9.2) | 2, carried by the manifest's exceptions | `move-site-to-apps-landing` | The move, and Render's root directory | 2026-12-28, with the manifest |
+| No file directly in `scripts/` (section 7) | 8, carried by the manifest's exceptions | `move-site-to-apps-landing`, `move-link-script-to-scripts-dev` | The moves | 2026-12-28, with the manifest |
+| `DOCUMENTACION.md` at the root (section 2) | 2, carried by the manifest's exceptions | `legacy-documents` | The open question on the legacy documents | 2026-12-28, with the manifest |
+| The web gates W1 to W5 (stack profiles) | None | The changes in [Web gates](#web-gates) | None | 2026-12-28 |
+| The static gates of C3.5: lint at zero with ESLint, its core `complexity` and eslint-plugin-regexp, and cognitive complexity of 15 or less with Biome (stack profiles, section 10.2) | None | `lint-and-complexity-gates` | The threshold of ESLint's `complexity`, and the candidates, among them ESLint's `no-new` and Biome's `correctness` and `suspicious` groups, with their licences read | 2026-12-28 |
+| Every script reaches the linters (C3.5): the inline scripts of `cv-print.html` and `proyectos.html` | None | `fix-cv-generation` and `content-and-accessibility-fixes`, which move them into modules, or `lint-and-complexity-gates`, which lints them in place | Which of the two | 2026-12-28 |
+| The analyzer licence check as a CI guard step (constitution C5.8; the standard's `configuration.md`, sections 1 and 8; stack profiles, section 10.1) | None | `analyzer-licence-check`, proposed | Its place in the queue | 2026-12-28 |
+| Static security analysis (stack profiles, section 2.2) | None | `static-security-analysis`, proposed, or the change that connects SonarQube Cloud if the owner takes the gate from its security rules | The tool, and the change's place in the queue | 2026-12-28 |
+| SonarQube Cloud's Free plan for the parts that fit under its cap, with its rule check (the standard's `configuration.md`, section 8; stack profiles, section 10.3) | None | A change of its own, if the owner connects it | Whether to connect it: the whole product fits under the cap ([Sonar's analyzers](#sonars-analyzers)); a "no" is a standing exception in `AGENTS.md`, section 8 | 2026-12-28 |
+| A formatter (stack profiles, section 2: Prettier, or the linter's formatter) | None | `lint-and-complexity-gates` | The tool, with its licence read, and whether that change reformats the existing code | 2026-12-28 |
+| The API contract: [api-spec.yml](../reference/api-spec.yml) checked against the code, with OpenAPI lint and fuzzing (stack profiles, sections 2 and 2.2) | None | `api-contract-check`, proposed | Its place in the queue, and its tools with their licences read | 2026-12-28 |
 
 ## Stack profile
 
@@ -226,7 +225,7 @@ The stack profiles' web gates, each with the change that owns it or the reason i
 |---|---|---|
 | W1, end-to-end on three browsers | The browser suite | |
 | W2, accessibility | The browser suite, with axe | The signed manual screen-reader case is made by the owner, in the joint session of the mandatory steps |
-| W3, Lighthouse CI | The browser suite | |
+| W3, Lighthouse CI | The browser suite, or a change of its own | It brings a large set of packages, so the owner decides with the plan of the suite |
 | W4, ZAP baseline, MDN HTTP Observatory grade and CSP | `secure-airtable-proxy` and `harden-contact-email`, for the security headers and CSP | The Observatory grades a deployed URL, so the owner decides when it scans production. The ZAP baseline needs a QA environment, which does not exist: a declared gap |
 | W5, technical SEO | `secure-airtable-proxy`, for the soft 404 of the fallback ([backend standards](backend-standards.md), known gaps) | The missing `og:image` stays with `content-and-accessibility-fixes` |
 | W6, PWA | Does not apply | The site is not a PWA |
@@ -361,7 +360,7 @@ Claude Code's connection to the editor is such a server too. Its tool that retur
 
 ## Open questions
 
-- **Render:** the build and start commands (including whether the build runs any script of `scripts/`, whether it installs from the lockfile, and whether it leaves out development dependencies), the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), whether `NODE_ENV` is `production` (otherwise Express's error pages show stack traces), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render.
+- **Render:** the build and start commands (including whether the build runs any script of `scripts/`, whether it installs from the lockfile, and whether it leaves out development dependencies), the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), whether `NODE_ENV` is `production` (otherwise Express's error pages show stack traces), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render. The [infrastructure notes](../infra/README.md#open-questions) hold what Render does by default, and the build command that this project needs.
 - **QA data:** whether to create a QA Airtable base with anonymized data (constitution 5.2). Until one exists, tests replace Airtable at the HTTP boundary.
 - **Legacy documents:** whether `README.md`, `DOCUMENTACION.md` and `CHANGELOG.md`, written in Spanish before the standard, are kept, translated or replaced by `docs/`. The change `legacy-documents` carries out the answer.
 - **Package name:** `package.json` is still named `julian-garcia-portfolio`.
@@ -372,7 +371,6 @@ Claude Code's connection to the editor is such a server too. Its tool that retur
 - **The tools of CI on the development machine:** whether gitleaks and actionlint may be downloaded there, to run before a push. They run in CI only until the owner answers.
 - **The critical modules:** the first list of `critical-modules.json`. `server.js` is proposed, because it handles personal data and sends e-mail.
 - **The pin of the OpenSpec CLI:** when it moves to 2.3.0 or later, here and in the standard ([OpenSpec](#openspec)).
-- **The manifest and the gap table** ([Project structure](#project-structure)): the owner's approval, with its date, in the pull request of `adopt-standard-1-2-0`; the gap rows that 1.3.1 adds, in the pull request of `adopt-standard-1-3-1`.
 - **The exception for the standard's local copy:** the owner confirms its wording in `AGENTS.md`, section 8.
 - **MCP servers, plugins and connectors** ([MCP servers, plugins and connectors](#mcp-servers-plugins-and-connectors)): for each server the sessions load, allow-list it for the project or deny it. The editor connection's two diagnostics tools are denied already.
 - **GitHub:** a ruleset that blocks force pushes and deletions on every branch, which no command rule can do fully, and secret scanning with push protection for the repository. Once CI has run on `main`: `ci-required` as a required check, strict, and with no bypass for administrators (pull request #3, question 4). Only the owner changes the repository's settings.

@@ -51,7 +51,7 @@ Alternatives:
 
 ### D2. The version pin and the adapted copies
 
-- **`project-structure.json`:** `standard` becomes `1.3.1`. The field is not an app, package, mapping or exception, so the manifest's approval is not renewed by it (the standard's `project-structure.md`, section 9.1). The approval is still empty anyway.
+- **`project-structure.json`:** `standard` becomes `1.3.1`. The field is not an app, package, mapping or exception, so the manifest's approval is not renewed by it (the standard's `project-structure.md`, section 9.1). The approval was still empty when this change set the version. The owner gave it on 2026-12-28.
 - **`docs/constitution.md`:** the tag's text for the Version and Date rows, C3.5 and C5.8. The adaptation rules of `adopt-standard-1-2-0`'s design D2 stay: links to the standard's files are written as text ("the standard's `stack-profiles.md`"), the Project, Standard followed and Adapted rows, the opening paragraph and the "Project adaptation" section are the project's. The Standard followed row names tag `v1.3.1` and commit `5298ac5b7335e67a7a108d03a42830499002dcc5`. The "Project adaptation" section gains one bullet:
 
   > **Static analysis (Articles 3.5 and 5.8):** this project references none of the tools that C5.8 excludes. The open tools of the standard's `stack-profiles.md`, section 10.2, come with the change that adopts them, and the development guide's gap table lists each gate that waits for one, with the owner's decision. Agents read editor diagnostics only in a folder where the development guide records, with its date, the owner's confirmation that SonarQube for IDE is off; where the owner keeps it on in a folder that an agent works in, no agent ever reads that folder's diagnostics. Elsewhere agents read none, and a diagnostic of SonarQube for IDE that arrives anyway is neither used nor quoted (`AGENTS.md`, section 8).
@@ -311,12 +311,12 @@ Alternatives:
 Each is pending, except where its answer is recorded here. The date of each answer goes into the development guide, and into the gap table where a row depends on it.
 
 1. **SonarQube for IDE** (D4), asked first: one of 1.3.1's two ways for each folder that an agent connects to, confirmed in this pull request. With it: whether agents keep editing documents in a session connected to the editor until then, and whether `.claude/settings.json` denies the two tools that fetch the editor's diagnostics. **Answered on 2026-12-24, in the chat:** way 1 for the folder `portafolio-online`, which also ends the question on documents there. **Answered on 2026-12-25, in the chat:** the two tools are denied (task 4.8).
-2. **The new rows of the gap table** (D3): approve the seven rows in this pull request. The choices they name come with the changes that close them.
+2. **The new rows of the gap table** (D3): approve the seven rows in this pull request. The choices they name come with the changes that close them. **Answered on 2026-12-28, in the chat:** approved, with the manifest and the rest of the table ("sí, apruebo el manifiesto y la tabla de incumplimientos"). Each row of the guide's table holds the date.
 3. **SonarQube Cloud** (D8): connect it, as a planned change of its own, or not; a "no" is a standing exception in `AGENTS.md`, section 8.
 4. **Static security analysis** (D8): its tool, and whether to propose CodeQL to the standard as an amendment.
 5. **The inline scripts** (D6): move them into modules, or lint them in place.
 6. **The queue** (D5, D8): the proposed order `secure-airtable-proxy`, `harden-contact-email`, `contact-data-consent`, `fix-cv-generation`, `analyzer-licence-check`, `static-security-analysis`, `lint-and-complexity-gates`, `content-and-accessibility-fixes`, `light-theme-and-tokens`, and the place of `api-contract-check`.
-7. **CI aggregate:** no CI exists before `ci-pipeline`. As for #1, #2 and #4, the owner decides whether the local checks stand in for it here.
+7. **CI aggregate:** no CI exists before `ci-pipeline`. As for #1, #2 and #4, the owner decides whether the local checks stand in for it here. **Answered on 2026-12-28, in the chat:** they do, for #5 too (`AGENTS.md`, section 8).
 
 ## Review before code
 

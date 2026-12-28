@@ -163,7 +163,7 @@ Each task names its verification. No behavior of the product changes, so no task
   - `npm test` passes there;
   - #3's diff holds only its own files;
   - no branch was rewritten.
-- [ ] 7.3 The owner approves the manifest and the gap table, or asks for changes. The owner also decides whether the exception asked in #2 (task 7.5 of `cleanup-unused-files`), in which the local checks stand in for the CI aggregate until `ci-pipeline` lands, covers this pull request too (design D1). Both are preconditions of the merge, and the pull request says so. After the approval:
+- [x] 7.3 The owner approves the manifest and the gap table, or asks for changes. The owner also decides whether the exception asked in #2 (task 7.5 of `cleanup-unused-files`), in which the local checks stand in for the CI aggregate until `ci-pipeline` lands, covers this pull request too (design D1). Both are preconditions of the merge, and the pull request says so. After the approval:
   - fill the manifest's `approval`: `by`, `on` and `reference`;
   - fill each exception's `source`, `approvedBy` and `approvedOn`;
   - add the gap table's exception to `AGENTS.md`, section 8, with its date. It covers only the rows that the manifest's exceptions do not carry (design D12);

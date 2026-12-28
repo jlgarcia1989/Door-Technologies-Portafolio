@@ -16,7 +16,7 @@ Rules for the static pages, the shared fragments, the CSS layers and the browser
 
 ## 3. Modules
 
-- `js/main.js` is the entry point of every public page. On `DOMContentLoaded` it loads the shared fragments (`ComponentLoader`) and then starts `Navigation`, `ScrollEffect`, `CVGenerator` and `ContactForm`; each one does nothing on a page that lacks its elements. `cv-print.html` has its own inline module, which `js/cv-generator.js` runs again inside the current page to build the PDF.
+- `js/main.js` is the entry point of every public page. On `DOMContentLoaded` it loads the shared fragments (`ComponentLoader`) and then starts `Navigation`, `ScrollEffect`, `CVGenerator` and `ContactForm`; each one is meant to do nothing on a page that lacks its elements (section 10 has an exception). `cv-print.html` has its own inline module, which `js/cv-generator.js` runs again inside the current page to build the PDF.
 - One responsibility per module, exported by name. A class only when it holds state; otherwise functions.
 - API clients live in `js/services/`. The browser calls only the server's `/api` routes, never a provider.
 - `js/config.js` holds the validation rules and placeholders. It never holds a real key. The server must apply the same validation rules; today it checks only that the fields are present ([base standards](base-standards.md), section 13).
@@ -63,11 +63,18 @@ Besides the cross-layer gaps in [base standards](base-standards.md), section 13:
 
 | Gap | Planned change |
 |---|---|
-| html2pdf.js loads on every page before anyone asks for the CV (the CV button sits in the shared header) | `fix-cv-generation` |
+| html2pdf.js loads on every page before anyone asks for the CV (the CV button sits in the shared header). Its script tag comes before `js/main.js`, so the header, the menu, the footer and the contact form wait for a server of a third party | `fix-cv-generation` |
 | A CV failure is silent: a failed read, an empty `Profile` or a record without `Period` still marks the data ready, so the PDF is saved empty or partial with no message; `window.cvDataReady` is never reset, so a second download can print before its data loads | `fix-cv-generation` |
+| When html2pdf.js is missing or fails, the overlay of the CV stays over the page until the visitor loads it again. A second key press on the button, while the first download runs, leaves an overlay too | `fix-cv-generation` |
+| The CV lists the positions by the last word of `Period`. In the texts of the site that word is a place, so the order is not by date ([data model](../reference/data-model.md#experience)) | `fix-cv-generation` |
+| Phones and tablets have no way to the CV: `css/layout.css` hides its only button at 968 px or less, and the mobile menu has none | `fix-cv-generation` |
+| The PDF of the CV ends with an empty page when its data fits in two (seen on 2026-12-28 in Chrome 159, with invented data). The sheet is exactly two pages high (`cv-print.html`, lines 49 and 61). Drawn at double scale, its height is rounded up, and the library starts another page for the two pixels that are left | `fix-cv-generation` |
 | No Subresource Integrity on CDN resources. The EmailJS SDK (`contacto.html`, line 148) floats within major 3 and serves only a fallback in `js/services/email-service.js` (line 52) that can never work: `js/config.js` holds placeholders, no file may hold the real keys, and no route serves them any more | `harden-contact-email`, which deletes the EmailJS script and its fallback instead of pinning them |
 | `js/main.js` keeps four unused local variables (lines 21-24: `nav`, `scroll`, `cv`, `contact`). Dropping only the bindings would leave bare `new X()` statements, which ESLint's core rule `no-new` reports; the fix is a start function per module | `lint-and-complexity-gates` |
 | Browser code still writes debugging output, against the base standards (section 6): `console.log` and `console.warn` in `js/contact.js` (lines 105 and 109) and in `js/services/email-service.js` (lines 41, 46, 48 and 60). The other `console` calls report real errors with `console.error`, which section 6 allows when they carry no personal data | `harden-contact-email` |
+| The rules of the contact form refuse real names (an apostrophe, a hyphen, a dot, a letter outside Latin-1) and phones with a country code or a space, so those visitors cannot send their message ([data model](../reference/data-model.md#validation-rules)) | `contact-data-consent`, in the form and in the server at once |
+| A message that is sent before `js/main.js` has started, or with no JavaScript, is lost: the browser posts the form to the page, and nothing reads it | `contact-data-consent` |
+| `Navigation` throws a `TypeError` at each click on a link when the header did not load, because `closeMenu` uses the menu without a check. It only fills the console | `content-and-accessibility-fixes` |
 | Six public pages do not load the Inter and Montserrat fonts that `css/base.css` uses, so they fall back to the browser's sans-serif | `content-and-accessibility-fixes` |
 | `og:image` and `twitter:image` point to `assets/og-image.png`, which does not exist (the server answers a missing file with `index.html`). Once it exists, `README.md` can show it as its preview again | `content-and-accessibility-fixes` |
 | `proyectos.html` has an inline script that defines globals for its slider, inline `onclick` handlers, and an inline `<style>` with literal colors | `content-and-accessibility-fixes` |

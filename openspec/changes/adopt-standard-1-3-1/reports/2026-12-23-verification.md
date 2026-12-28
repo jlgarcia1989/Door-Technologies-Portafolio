@@ -186,3 +186,17 @@ The standard was read at tag `v1.3.1`: annotated tag object `e6a8d58a42ff842bace
   4. `git commit-tree` wrote merge commit `7fff2ba` with the tip of `feat/ci-pipeline` as first parent and this branch's tip as second. `git push origin <commit>:refs/heads/feat/ci-pipeline` moved the remote branch from `f409ac2` to `7fff2ba`, a fast-forward, with the pre-push hook's expected structure warning, and `git fetch origin feat/ci-pipeline:feat/ci-pipeline` moved the local branch. `pre-push` is the only hook installed, so `git commit-tree` skipped none, and commit signing is not configured. The working tree, the index and the stash did not change.
 
   On `feat/ci-pipeline` the prefixed search finds nothing, and its positive control, the literal rule number of task 4.4, finds the same 4 files as on this branch. `PATCH pulls/3` with base `feat/adopt-standard-1-3-1` answered 200, and `GET pulls/3` shows that base at `96fd333`, head `7fff2ba` and 35 changed files. #3's description then took, by exact replacements checked like #4's: the new parent; a paragraph on standard 1.3.1 and the local copy (design D9), with the plan's next update (design D7); the merge order #1, #2, #4, #5, #3, with the retarget of each child to `main` before its parent merges (design D1); the status; and its six permalinks, moved from `f409ac2` to `7fff2ba`, where the five artifacts are unchanged and the guide holds the redaction. Read back, it equals the file, the count of prefixed keys in it is 0, and #3 has no comment, review comment or review. #4's and #5's descriptions then took the new state of #3, each checked first to equal what was last sent. Both read back equal, with no prefixed key.
+- **Follow-up of 2026-12-28.** The owner answered the design's owner decisions 2 and 7, and this branch took `feat/adopt-standard-1-2-0` at `9527bc0`, which records the approval of the manifest and of its table.
+  - The merge left one conflict, in the development guide: the gap table with the paragraphs above it, and the open questions. The table keeps this branch's five columns and loses the row of the manifest's approval. As design D3 planned, each of the 18 rows that stay holds the date: 12 on their own, three with the manifest, and three with the exception of the CI aggregate. The open question on the two approvals goes.
+  - The owner saw the table as `feat/ci-pipeline` held it. A comparison of the two tables, row by row, finds the seven rows of this change equal in both. Only the three rows that rest on the exception of the CI aggregate were not in that table.
+  - The checks, on the tree of this commit:
+
+    | Check | Result |
+    |---|---|
+    | The rows of the gap table | 18 rows of five cells, none pending |
+    | `git diff b430304 -- .claude/settings.json` | Empty: the settings do not change |
+    | `openspec validate --all --strict` | 3 passed, 0 failed |
+    | `text-files-check.cjs` of `adopt-standard-1-2-0` | 163 files, 0 problems |
+    | `bash scripts/link-agent-artifacts.sh --check` | 34 links, 0 problems |
+    | The link check of `ci-pipeline`, on this tree | No finding in a file of this commit. Its seven findings are older, and `ci-pipeline` holds their fixes |
+    | The search of prefixed rule keys (design D3) | 0 files |
