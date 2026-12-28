@@ -84,7 +84,7 @@ Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm 
   - `git diff --stat origin/main HEAD` lists only this change's files;
   - when `main` gained nothing before or after the squash, the tree is unchanged, so the checks of section 6 need no re-run. Otherwise they run again.
 - [ ] 7.4 Every task above is ticked with its evidence, and the release-scope entry is current. Verify: `openspec status --change cleanup-unused-files` shows every artifact done or skipped, and `openspec validate cleanup-unused-files --strict` exits 0.
-- [ ] 7.5 The merge rule of `AGENTS.md` (section 8) asks for the CI aggregate green, and no CI exists until `ci-pipeline` (C2), which comes after this change. The owner decides whether the local checks of section 6 stand in for CI until `ci-pipeline` lands, as a dated exception that also covers pull request #1. Verify: the decision is in the pull request, and an approved exception is listed in `AGENTS.md`, section 8, with its date and approver, before the merge.
+- [x] 7.5 The merge rule of `AGENTS.md` (section 8) asks for the CI aggregate green, and no CI exists until `ci-pipeline` (C2), which comes after this change. The owner decides whether the local checks of section 6 stand in for CI until `ci-pipeline` lands, as a dated exception that also covers pull request #1. Verify: the decision is in the pull request, and an approved exception is listed in `AGENTS.md`, section 8, with its date and approver, before the merge.
 
 ## Workflow follow-up
 
