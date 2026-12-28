@@ -329,7 +329,7 @@ A newer Specboot commit is a reviewed change: read the changed files, compare th
 
 ## Claude Code deny and ask rules
 
-[.claude/settings.json](../../.claude/settings.json) is versioned. It holds every deny and ask rule of the standard's `templates/claude-settings.json` at the pinned version, plus this project's own: 223 deny rules and 3 ask rules. Each Bash rule has a PowerShell twin. The deny rules block:
+[.claude/settings.json](../../.claude/settings.json) is versioned. It holds every deny and ask rule of the standard's `templates/claude-settings.json` at the pinned version, plus this project's own: 225 deny rules and 3 ask rules. Each Bash rule has a PowerShell twin. The deny rules block:
 
 - any push to `main`, and every force push, in any form: `--force`, `-f` and its grouped forms `-fu` and `-uf`, a `+` refspec, `--force-with-lease` with or without a value, and `--mirror`;
 - hook bypass: `--no-verify` on any git command, `git commit -n`, and changing `core.hooksPath`;
@@ -340,7 +340,8 @@ A newer Specboot commit is a reviewed change: read the changed files, compare th
 - reading environment files: `.env`, and every `.env.*` except `.env.example`;
 - reading signing keys and keystores anywhere on the machine: `*.jks`, `*.keystore`, `*.p12`, `*.pfx`, `*.p8` and `*.mobileprovision`;
 - editing OpenSpec's tool-managed skills (`.agents/skills/`, in the repository or in any worktree inside it), Spec Kit's skills, and the standard's local copy (`.door-standard/`);
-- fetching the Airtable, EmailJS or Render API hosts from the agent.
+- fetching the Airtable, EmailJS or Render API hosts from the agent;
+- asking the editor for its diagnostics, through either of the two tools of [the editor connection](#mcp-servers-plugins-and-connectors).
 
 The ask rules are the template's two, `gh pr merge` and Spec Kit's constitution, plus the PowerShell twin of the first. A deny rule takes precedence over an ask rule, so a merge from the command line stays denied.
 
@@ -356,7 +357,7 @@ Limits:
 
 The standard's `configuration.md`, section 4, allow-lists MCP servers and plugins per project and reviews them like dependencies, which the owner approves (constitution C5.8). None is allow-listed for this project, so agents use none for its work. A session can still load servers from the owner's own settings, and the rules above do not reach them: only a rule on the tool's own name (`mcp__<server>__<tool>`) does. The owner decides each server: allow-list it here, with its review, or deny it with such a rule ([Open questions](#open-questions)).
 
-Claude Code's connection to the editor is such a server too. Its tool that returns the editor's diagnostics is `mcp__ide__getDiagnostics` in the command line's IDE integration and `mcp__claude-vscode__getDiagnostics` in the VS Code extension. Agents never call either ([Sonar's analyzers](#sonars-analyzers)); a deny rule on both names would enforce it, and the owner decides it.
+Claude Code's connection to the editor is such a server too. Its tool that returns the editor's diagnostics is `mcp__ide__getDiagnostics` in the command line's IDE integration and `mcp__claude-vscode__getDiagnostics` in the VS Code extension. Agents never call either ([Sonar's analyzers](#sonars-analyzers)), and since 2026-12-25 a deny rule on each name enforces it, approved by the owner. The rules do not stop diagnostics that the connection attaches by itself, so section 8 of `AGENTS.md` still holds.
 
 ## Open questions
 
@@ -364,7 +365,7 @@ Claude Code's connection to the editor is such a server too. Its tool that retur
 - **QA data:** whether to create a QA Airtable base with anonymized data (constitution 5.2). Until one exists, tests replace Airtable at the HTTP boundary.
 - **Legacy documents:** whether `README.md`, `DOCUMENTACION.md` and `CHANGELOG.md`, written in Spanish before the standard, are kept, translated or replaced by `docs/`. The change `legacy-documents` carries out the answer.
 - **Package name:** `package.json` is still named `julian-garcia-portfolio`.
-- **SonarQube for IDE:** whether `.claude/settings.json` denies the two tools that fetch the editor's diagnostics; agents call neither meanwhile. The confirmation of 2026-12-25 covers one folder, and each new or renamed folder that an agent connects to needs its own ([Sonar's analyzers](#sonars-analyzers)).
+- **SonarQube for IDE:** the confirmation of 2026-12-25 covers one folder, and each new or renamed folder that an agent connects to needs its own ([Sonar's analyzers](#sonars-analyzers)).
 - **SonarQube Cloud:** whether to connect it by parts, as the standard's `stack-profiles.md`, section 10.3, describes: the owner's account, an organization made by hand, and the legal and privacy review before the first upload ([Sonar's analyzers](#sonars-analyzers)). The whole product fits under the Free plan's cap, and a row of the gap table waits for the decision. A "no" is a standing exception in `AGENTS.md`, section 8.
 - **Static security analysis:** its tool, Semgrep CE or Opengrep with the registry rules read at run time, or SonarQube Cloud's security rules ([Stack profile](#stack-profile)), and with it the change that adds the gate. Also whether to propose CodeQL as an amendment to the standard: code scanning is free on a public repository, but the stack profiles do not name it as a tool of this gate.
 - **The inline scripts** of `cv-print.html` and `proyectos.html`: move them into modules with the changes that own those pages, or lint them in place with `lint-and-complexity-gates` (the gap table).
@@ -374,7 +375,7 @@ Claude Code's connection to the editor is such a server too. Its tool that retur
 - **The CI aggregate before `ci-pipeline`:** whether the local checks stand in for it on the pull requests that come before CI exists (#1, #2, #4 and that of `adopt-standard-1-3-1`), as a dated exception in `AGENTS.md`, section 8.
 - **The manifest and the gap table** ([Project structure](#project-structure)): the owner's approval, with its date, in the pull request of `adopt-standard-1-2-0`; the gap rows that 1.3.1 adds, in the pull request of `adopt-standard-1-3-1`.
 - **The exception for the standard's local copy:** the owner confirms its wording in `AGENTS.md`, section 8.
-- **MCP servers, plugins and connectors** ([MCP servers, plugins and connectors](#mcp-servers-plugins-and-connectors)): for each server the sessions load, allow-list it for the project or deny it, the editor connection's diagnostics tools included.
+- **MCP servers, plugins and connectors** ([MCP servers, plugins and connectors](#mcp-servers-plugins-and-connectors)): for each server the sessions load, allow-list it for the project or deny it. The editor connection's two diagnostics tools are denied already.
 - **GitHub:** a ruleset that blocks force pushes and deletions on every branch, which no command rule can do fully, and secret scanning with push protection for the repository. Once CI has run on `main`: `ci-required` as a required check, strict, and with no bypass for administrators (pull request #3, question 4). Only the owner changes the repository's settings.
 - **Backups:** the folder, outside the repository, that holds the exports of the real database, which `AGENTS.md` asks for before any write to the base. The owner authorizes it by name (constitution 5.7); until then, none exists.
 - **Token for the standard:** optionally, a read-only fine-grained token limited to the standard's repository, instead of the credential git uses ([The standard's local copy](#the-standards-local-copy)).

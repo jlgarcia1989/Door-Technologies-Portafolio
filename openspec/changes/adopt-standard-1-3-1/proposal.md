@@ -42,8 +42,11 @@ Not in this change:
 - Moving or linting the inline scripts, which the owner decides and the changes that own those pages carry out (design D6).
 - The CI workflow. `ci-pipeline` takes this branch with a merge and updates its own plan (design D7).
 - Turning SonarQube for IDE off: only the owner changes the editor (design D4).
-- A deny rule on the tools that fetch the editor's diagnostics: the owner decides it (design D4).
 - Product code: no page, script, style, server line or package changes.
+
+## Request after apply (2026-12-25)
+
+The owner approved a deny rule on each of the two tools that fetch the editor's diagnostics. This change planned it as the owner's decision, so it carries it out: two rules in `.claude/settings.json`, and the development guide (design D4, task 4.8).
 
 ## Capabilities
 
