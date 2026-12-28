@@ -103,9 +103,9 @@ Run it as `node endpoint-check.cjs <repository> <work folder outside the reposit
   - no packages and no mappings;
   - 23 exceptions. Each names the rule it departs from, why the path is still there, and the change that removes it. The site's files, its two CV scripts included, go with `move-site-to-apps-landing`, the link script with `move-link-script-to-scripts-dev`, and `DOCUMENTACION.md` with `legacy-documents`.
   - The rules that no path can meet yet, such as a missing mandatory entry, are not exceptions: they are rows of the gap table below.
-- **Its approval:** the owner has not approved the manifest yet. Its `approval` fields, and each exception's `source`, `approvedBy` and `approvedOn`, stay empty until the owner approves it in the pull request of `adopt-standard-1-2-0`. Every later change to apps, packages, mappings or exceptions renews that approval (section 9.1).
-- **The structure check** (`scripts/quality/structure/check-structure.mjs`) does not exist yet. The change `structure-check` writes it with its tests, wires it into the `pre-push` hook and CI, and deletes their warning blocks. It starts after `ci-pipeline` and `.nvmrc`, and after the owner answers on the stack-row amendment and on the gap table below.
-- **The gap table:** the 1.2.0 rules that this repository cannot apply yet, each closed by the change it names. Sections are those of the standard's `project-structure.md`. When the owner approves the table, `AGENTS.md`, section 8, records it as a dated exception. That exception covers only the rows that the manifest's exceptions do not carry: the manifest records the three rows marked so, with their own approval. Each change deletes its row.
+- **Its approval:** the owner approved the manifest on 2026-12-28. Its `approval` fields, and each exception's `source`, `approvedBy` and `approvedOn`, record it. Every later change to apps, packages, mappings or exceptions renews that approval (section 9.1).
+- **The structure check** (`scripts/quality/structure/check-structure.mjs`) does not exist yet. The change `structure-check` writes it with its tests, wires it into the `pre-push` hook and CI, and deletes their warning blocks. It starts after `ci-pipeline` and `.nvmrc`, and after the owner answers on the stack-row amendment.
+- **The gap table:** the 1.2.0 rules that this repository cannot apply yet, each closed by the change it names. Sections are those of the standard's `project-structure.md`. The owner approved the table on 2026-12-28, and `AGENTS.md`, section 8, records it as a dated exception. That exception covers only the rows that the manifest's exceptions do not carry: the manifest records the three rows marked so, with their own approval. Each change deletes its row.
 
 | Rule of 1.2.0 | Check item | Change that closes it | Owner's decision |
 |---|---|---|---|
@@ -119,7 +119,6 @@ Run it as `node endpoint-check.cjs <repository> <work folder outside the reposit
 | The app in `apps/landing/`, named by its folder (sections 2, 2.3, 3.2 and 9.2) | 2, carried by the manifest's exceptions | `move-site-to-apps-landing` | The move, and Render's root directory |
 | No file directly in `scripts/` (section 7) | 8, carried by the manifest's exceptions | `move-site-to-apps-landing`, `move-link-script-to-scripts-dev` | The moves |
 | `DOCUMENTACION.md` at the root (section 2) | 2, carried by the manifest's exceptions | `legacy-documents` | The open question on the legacy documents |
-| The manifest's approval (sections 9.1 and 9.3) | 1, 12 | `adopt-standard-1-2-0` | The manifest |
 | The web gates W1 to W5 (stack profiles) | None | The changes in [Web gates](#web-gates) | None |
 | Cognitive complexity without a Sonar analyzer (gap 26) | None | `lint-and-complexity-gates`, with SonarQube Cloud | Connecting SonarQube Cloud |
 
@@ -291,7 +290,6 @@ The standard's `configuration.md`, section 4, allow-lists MCP servers and plugin
 - **Package name:** `package.json` is still named `julian-garcia-portfolio`.
 - **SonarQube Cloud:** the account and token for this repository, before the analysis runs in CI. The cognitive-complexity gate waits for it ([gap 26](#sonars-analyzers-gap-26)).
 - **Gap 26:** the owner's decision on Sonar's downloadable analyzers, and on SonarQube for IDE in the VS Code window that Claude Code connects to: turn it off there, or accept the licence risk.
-- **The manifest and the gap table** ([Project structure](#project-structure)): the owner's approval, with its date, in the pull request of `adopt-standard-1-2-0`.
 - **The exception for the standard's local copy:** the owner confirms its wording in `AGENTS.md`, section 8.
 - **MCP servers, plugins and connectors** ([MCP servers, plugins and connectors](#mcp-servers-plugins-and-connectors)): for each server the sessions load, allow-list it for the project or deny it.
 - **GitHub:** a ruleset that blocks force pushes and deletions on every branch, which no command rule can do fully, and secret scanning with push protection for the repository. Only the owner changes the repository's settings.
