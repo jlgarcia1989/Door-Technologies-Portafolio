@@ -79,7 +79,7 @@
   - One capability for their configuration fits both providers, because the rule is the same for both: their configuration stays in the server and goes only to them.
 - **What the scenarios assert:** the targets, the credentials and the shape of each call, which the upgrade must keep. They assert nothing about the recipients or the table names, which C3 and C4 change.
 - **Limits, stated in the requirement and recorded as known gaps:**
-  - The requirement covers values that the server reads from its environment. `GET /server.js` returns the source file, with its hard-coded Airtable base id, which a canary cannot reveal. When production's base id equals that fallback, the file reveals it. C3 owns both gaps (the fallback and the static root), and adds the scenario "no served file holds a provider identifier".
+  - The requirement covers values that the server reads from its environment. A canary cannot show an identifier that is written in a source file. C3 owns both gaps behind that (the fallback and the static root), and adds the scenario "no served file holds a provider identifier".
   - The double sees only clients that honor the proxy variables. The preconditions of D3 keep any other client out of the server.
   - The double's answers hold no configured value, so the tests do not show what a client gets when a provider repeats one. The server passes a provider's answer on, EmailJS's error body included (base standards, section 13). `secure-airtable-proxy` and `harden-contact-email` own those answers, and add that case for their routes.
 - **Alternatives:**
@@ -410,7 +410,7 @@
   - The registry check reads the manifest that the registry serves, and no archive. An archive can bring more: npm runs `node-gyp rebuild` for a package with a `binding.gyp`, although neither its scripts nor `hasInstallScript` say so (`rebuild.js` of npm 11.21.3). CI installs without scripts. The build command of production is an open question of the development guide.
   - The registry check trusts npm's registry, as `npm ci` does, and does not say whether a version is a good one. A change can still move a package to another version that the ranges accept. The audit gate asks for the advisories of that version, and the reviewer opens the change of the lockfile (D6).
   - No check compares the project's own entry with `package.json`. npm installs what `package.json` names, whatever that entry says (a probe of the same day).
-- **Why now:** constitution 5.8 lands an upgrade with green suites. `body-parser`'s advisory is reachable today. Any later change that sets `trust proxy` makes `proxy-addr`'s critical advisory reachable.
+- **Why now:** constitution 5.8 lands an upgrade with green suites, and the suites run now. Any later change that sets `trust proxy` needs these upgrades first.
 - **Alternatives:**
   - `npm audit fix`. Rejected: it can rewrite versions beyond the request, and it runs install scripts.
   - `overrides` in `package.json`. Rejected: not needed while the fixes are inside the ranges.
@@ -712,7 +712,7 @@ Two reviews ran on commit `66da634`: `devops-infrastructure` with `application-s
 | **Security 6.** The audit baseline's rationale was wrong, it collided with Dependabot, and nobody approved its entries | Major | D8: corrected rationale, entries with the owner's approval and an expiry, the Dependabot procedure, a failing `npm audit` fails the gate |
 | **Security 7.** gitleaks detects a secret only after it is public | Major | D11: push protection asked of the owner; canary allowlist; rotated secrets still need an ignore entry; no uploaded report |
 | **Architecture 2.** Scenario 2 named variables that the harness refused, and D2 misstated where the keys are read | Major | Spec and D2 rewritten: canaries in every variable, with the double answering the provider calls |
-| **Architecture 3.** The requirement promised more than canaries can show: `GET /server.js` returns a hard-coded base id | Major | The requirement covers values read from the environment; D2 states the limits; C3 owns the gaps and their future scenario |
+| **Architecture 3.** The requirement promised more than canaries can show: they do not see an identifier written in a source file | Major | The requirement covers values read from the environment; D2 states the limits; C3 owns the gaps and their future scenario |
 | **Architecture 4.** Branches were missing: no JSON body, a non-string name, missing configuration | Major | Spec scenario 3; task 5.1 lists every branch |
 | **Architecture 5.** "Every file the pages reference" was undefined, and the owned lists of the old check were lost | Major | D3, "Inventory" |
 | **Architecture 6b–e.** The `/api/` guard, `fetch` following redirects and honoring `NODE_USE_ENV_PROXY`, canaries in served files, a header scan never seen failing | Major | D3: declared `/api/` paths, `node:http` with no redirect, values generated per run, a negative control for headers |
@@ -861,3 +861,16 @@ Last, `devops-infrastructure` audited what landed: the registry check (`8adcf5b`
 | **Landed 3.** The rule on ranges let through two forms that npm reads as a folder or a file. The registry check catches them in every package | Note | D7: the rule refuses them too (`503aa61`) |
 
 One more note of the first audit is about no file of this change, and the owner gets it outside the repository.
+
+## Request after apply (2026-12-25)
+
+`AGENTS.md`, section 7, says that a change requested after apply is a specification update first. This request changes only documents.
+
+- **Request:** on 2026-12-25 the owner approved ("apruebo la deciciones que dependen de mi") the decision that no public document of this stack says how an open weakness can be abused, before any of its pull requests merges.
+- **Rule:** a public document names the gap and the change that fixes it. The rest lives in the project's private security advisories on GitHub until the fix is in production ([base standards](../../../docs/standards/base-standards.md), section 13).
+- **What changes:**
+  - The rule, and the documents that the parent branches wrote, come with the merge of `feat/adopt-standard-1-3-1`. So does the owner's other decision of that day, the two deny rules on the tools that fetch the editor's diagnostics.
+  - The reason for the upgrades (the proposal, and "Why now" of D7), what a canary cannot show (the proposal, D2, the row "Architecture 3", and task 17.5) and one row of the backend standards take the new wording.
+- **What does not change:** the plan, the code, the tests and the gates.
+- **What it does not do:** it closes no weakness. `secure-airtable-proxy` and `harden-contact-email` do that, and the upgrades of this change once they are in production.
+- **Task:** 17.7.

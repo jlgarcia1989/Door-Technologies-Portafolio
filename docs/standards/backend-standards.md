@@ -71,7 +71,7 @@ Besides the cross-layer gaps in [base standards](base-standards.md), section 13:
 
 | Gap | Planned change |
 |---|---|
-| `express.static` serves the whole repository root, so source, docs, tests and configuration files are downloadable from the site (dotfiles excepted). `GET /server.js` shows the base id of the next gaps too | `secure-airtable-proxy`, with a scenario that no served file holds a provider identifier |
+| `express.static` serves the whole repository root, so source, docs, tests and configuration files are downloadable from the site (dotfiles excepted). | `secure-airtable-proxy`, with a scenario that no served file holds a provider identifier |
 | `cors()` allows every origin; no security headers; no rate limits | `secure-airtable-proxy`, `harden-contact-email` |
 | An unknown `/api/` path answers `index.html` with `200` | `secure-airtable-proxy` |
 | The fallback at the end of `server.js` answers every unknown path, not only an `/api/` one, with `index.html` and `200`. That is a soft 404, so web gate W5 (technical SEO) of the standard's stack profiles fails ([development guide](development-guide.md#web-gates)) | `secure-airtable-proxy`, which already owns the static serving of the root |

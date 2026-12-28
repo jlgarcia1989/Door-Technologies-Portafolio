@@ -6,7 +6,7 @@ The repository has no automated test and no continuous integration. Every check 
 
 The next change, `secure-airtable-proxy` (C3), rewrites the server's routes. It must be able to start from a red test, and it must run under a regression test that proves no response reveals provider configuration.
 
-The runtime packages also carry advisories with fixes inside the current version ranges. One of them is reachable today: `body-parser`, a denial of service through a compressed body. Those upgrades were deferred until a suite could prove them (constitution 5.8).
+The runtime packages also carry advisories with fixes inside the current version ranges. Those upgrades were deferred until a suite could prove them (constitution 5.8).
 
 This change gives the project what every later change needs:
 - a test runner;
@@ -116,7 +116,7 @@ None. `openspec/specs/` is empty.
   - **Linting and the analyzer licence check:** ESLint with its core `complexity` rule and eslint-plugin-regexp, Biome's cognitive complexity and knip stay with `lint-and-complexity-gates` (C7). The licence check goes to `analyzer-licence-check`, which deletes the warning of the step `licences` (design D14). SonarQube Cloud stays an open question for the owner, and the skeleton's comments on its analysis job stay out while it is not connected.
   - **Development dependencies:** their advisories stay with `fix-cv-generation` (C6), which decides whether the scripts stay. Each one is listed in the audit baseline, which the owner approves.
   - **Critical modules:** the registry starts empty, because a listed module must reach 100 % coverage and a mutation score of 80 %. The pull request asks the owner to approve the future list (design D4).
-  - **What a canary cannot show:** `GET /server.js` returns the source, with its hard-coded Airtable base id. C3 owns that gap and its scenario (design D2).
+  - **What a canary cannot show:** a provider identifier written in a source file. C3 owns that gap and its scenario (design D2).
 
 ## Constitution check
 

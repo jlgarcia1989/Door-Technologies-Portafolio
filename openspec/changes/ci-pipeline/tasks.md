@@ -325,10 +325,11 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - the base standards' row "No tests, linter or CI" keeps only the linter, owned by C7;
   - the backend standards' row on the runtime advisories is closed;
   - the backend standards' row on the development advisories points to the audit baseline;
-  - the backend standards' rows on the static root and the hard-coded base id add `GET /server.js` and the future scenario of design D2;
+  - the backend standards' rows on the static root and the hard-coded base id name the change that owns them and the future scenario of design D2;
   - the frontend standards gain a row for the browser code that nothing measures, owned by the browser suite.
   - Verify: each row matches the code at the end of this change.
 - [x] 17.6 Verify: the link check of 8.2 passes, and so does `scripts/link-agent-artifacts.sh --check`.
+- [x] 17.7 Request after apply (2026-12-25): merge `feat/adopt-standard-1-3-1`, and reword the documents of this change that said how an open weakness can be abused (design, "Request after apply"). Verify: the phrase search of the report finds nothing in the documents; the difference with the previous tip holds documents and `.claude/settings.json` only; the suites and the checks of 17.6 pass.
 
 ## 18. Archive readiness (Step N+5)
 

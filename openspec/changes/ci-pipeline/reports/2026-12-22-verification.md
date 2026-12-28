@@ -1519,3 +1519,12 @@ Done on 2026-12-25, with the workflow (`afe236b`) and its floors (`3b01b12`).
 - Production's Node.js version is not in them, because only the owner can read it. Task 18.1 writes it there, and task 17.3 now says so.
 - `artifacts/` and `/coverage/` are ignored, and the floors are not.
 - The link check passes on 79 documents, and the agent links give 34 links and 0 problems.
+
+### 17.7: the request of 2026-12-25
+
+Done on 2026-12-28.
+
+- **The merge** of `feat/adopt-standard-1-3-1` had four conflicts, all in documents. Each took the new wording and kept what is this branch's own: the finding on the static files, the row on the development advisories, the date of the owner's confirmation and the question on GitHub's settings.
+- **The phrase search** looks for the expressions that told how a weakness can be abused, in every `.md`, `.yml` and `.yaml` file. Before the edits it found one line, in the proposal. A second look, by hand, found the same kind of detail in the design, a task and the backend standards. Now neither finds any.
+- **Scope:** the difference with the previous tip (`13130ad`) holds documents and `.claude/settings.json` only.
+- **Checks:** 224 tests of `test/` and 1,124 of `scripts/` pass, none skipped. The trace covers 3 requirements and 14 scenarios of 14. OpenSpec validates 4 items of 4. The link check passes on 79 documents, and the agent links give 34 links and 0 problems.
