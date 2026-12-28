@@ -38,6 +38,7 @@ Delete the comments.
 
 - **Ready / Draft.** The merge waits for the owner's approval and a green `ci-required`.
 - **CI and its gates:** <"untouched", or each changed path: under `.github/`, `scripts/ci/`, `test/` or `scripts/quality/` (the gates, their registries, the audit baseline and the gitleaks files), `package.json`, `package-lock.json`, `.gitattributes`, the app's `coverage-exclusions.json`, `.nvmrc`, and any `.gitleaks.toml` or `.gitleaksignore` in the tree>
+- **Rules of the agents:** <"untouched", or each changed path: `AGENTS.md`, `CLAUDE.md`, `docs/constitution.md`, `.claude/settings.json`, `scripts/git-hooks/`, or under `ai-specs/` or `.agents/`>
 - **Gates:** legal <applies: how / does not apply: why>; roles <which roles and how each is covered>.
 - **Out of scope / follow-ups:** <each with the change created for it>
 

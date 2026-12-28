@@ -1529,6 +1529,40 @@ Done on 2026-12-28.
 - **Scope:** the difference with the previous tip (`13130ad`) holds documents and `.claude/settings.json` only.
 - **Checks:** 224 tests of `test/` and 1,124 of `scripts/` pass, none skipped. The trace covers 3 requirements and 14 scenarios of 14. OpenSpec validates 4 items of 4. The link check passes on 79 documents, and the agent links give 34 links and 0 problems.
 
+### 17.8: the request of 2026-12-28
+
+Done on 2026-12-28.
+
+- **The reviews:** `application-security`, `software-architect`, `devops-infrastructure` and `qa-test-architect` read all the code of this branch that day, at most two at a time, and changed nothing. Their reports are private, because some of their findings are about open weaknesses ([base standards](../../../../docs/standards/base-standards.md), section 13). The ids below are those of the reports.
+- **What landed here:**
+
+| Document | What it gained | Finding |
+|---|---|---|
+| `docs/infra/README.md` | When a release is finished | DR-4, AR-1 |
+| | How an urgent release goes | DR-3 |
+| | Two limits on going back to an older deploy, and what the owner does instead | SR-8, DR-10 |
+| | The repair of a fault is deployed by hand, after a rollback | DR-4 |
+| | The repair of a page stays red too, until the browser suite exists | DR-7 |
+| | What Render does by default, and the build command that this project needs | DR-8 |
+| | When `EMAILJS_PRIVATE_KEY` is required | SR-7 |
+| | The libraries of a CDN, in the monthly review, and the two inside html2pdf.js with the advisories that GitHub lists for them | SR-15 |
+| `.github/pull_request_template.md` | A line for the files that rule the agents | SR-14 |
+| `docs/standards/development-guide.md` | How to test a tree with an older axios, and a link to what Render does by default | DR-2, DR-8 |
+| | Lighthouse CI can be a change of its own | A note of `qa-test-architect` |
+| `docs/standards/backend-standards.md` | The limits are for every route under `/api/`, and a retry also stores the message again | SR-9, AR-5, AR-10 |
+| `docs/standards/frontend-standards.md` | Known gaps of the CV | AR-6, AR-8, AR-9, AR-12, AR-14 |
+| | Known gaps of the contact form | AR-4, AR-7 |
+| | `Navigation` without its header | A note of `software-architect` |
+| | The empty last page of the PDF, when it comes and why | QR-5, and the comparison of the CV of #2 |
+| `docs/reference/data-model.md` | The form's rules change before the server repeats them | AR-4 |
+| `ai-specs/agents/software-architect.md` | A retry stores the message again (SA-1) | AR-5 |
+| | A second CV can come out without its data (SA-4) | A note of `qa-test-architect` |
+
+- **What did not land here** belongs to the changes that own the code, the setting or the decision, and to the owner. The private reports name each one.
+- **Render:** its documentation on deploys, rollbacks, the Node.js version, the variables and the logs was read on 2026-12-28, the date that the runbook gives. Nobody looked at the settings of the service: question 1 still waits.
+- **Scope:** the difference with the merge commit (`4adc891`) holds ten Markdown files: the seven documents of the table, and the design, the tasks and this report of the change. No code, test, gate, workflow or package file changed.
+- **Checks:** 224 tests of `test/` and 1,124 of `scripts/` pass, none skipped, with axios 1.22.0 and Express 5.2.1. The trace covers 3 requirements and 14 scenarios of 14. OpenSpec validates 4 items of 4. The link check passes on 79 documents and 210 links, and the agent links give 34 links and 0 problems.
+
 ## 18. Archive readiness
 
 ### 18.1: the answer to question 7

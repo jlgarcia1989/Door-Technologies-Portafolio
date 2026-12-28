@@ -108,7 +108,7 @@ Not defined yet: the consent text, the retention period and the deletion process
 
 ## Validation rules
 
-The contact form's contract, defined in `js/config.js` (`CONFIG.VALIDATION`) and applied by `js/contact.js`; `contacto.html` repeats the 500-character limit in the field's `maxlength` and the counter's initial text. The server must apply the same rules (C4.3); today it checks only that name, e-mail and message are present.
+The contact form's contract, defined in `js/config.js` (`CONFIG.VALIDATION`) and applied by `js/contact.js`; `contacto.html` repeats the 500-character limit in the field's `maxlength` and the counter's initial text. The server must apply the same rules (C4.3); today it checks only that name, e-mail and message are present. The rules refuse real names and phones ([frontend standards](../standards/frontend-standards.md#10-known-gaps-in-the-current-front-end)), so they change before the server repeats them.
 
 | Field | Rule |
 |---|---|

@@ -330,6 +330,7 @@ From task 4.1 on, a task that edits code runs only in a session that `AGENTS.md`
   - Verify: each row matches the code at the end of this change.
 - [x] 17.6 Verify: the link check of 8.2 passes, and so does `scripts/link-agent-artifacts.sh --check`.
 - [x] 17.7 Request after apply (2026-12-25): merge `feat/adopt-standard-1-3-1`, and reword the documents of this change that said how an open weakness can be abused (design, "Request after apply"). Verify: the phrase search of the report finds nothing in the documents; the difference with the previous tip holds documents and `.claude/settings.json` only; the suites and the checks of 17.6 pass.
+- [x] 17.8 Request after apply (2026-12-28): the findings of the specialists' review of all the code that belong to this change (design, "Request after apply (2026-12-28)"). Verify: the report lists each finding that landed here, with its document; what the documents say about Render was read in its documentation, on the date they give; the difference with the previous commit holds documents only; the suites and the checks of 17.6 pass.
 
 ## 18. Archive readiness (Step N+5)
 

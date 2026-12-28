@@ -688,14 +688,16 @@
     - before merging this pull request, its head holds `main`'s tip, and the latest `ci-required` of a run that a `pull_request` event started on that head is green. If `main` moved after the guarded merge, the agent merges it with a plain merge, which is safe once S is an ancestor of this branch, and the owner waits for that push's run. Once task 18.4 sets the strict required check, GitHub enforces the same; until then, or if the owner answers "no" to it, this rule holds it (D14).
   - No commit of this branch is rewritten, never a rebase or a force push, so the commit ids that the evidence records stay valid.
 - **Rollout:** the merge adds the workflow. Its first run on `main` shows the verified-push path. Then `ci-required` becomes required on `main`.
-- **Rollback.** `docs/infra/README.md` holds the steps (task 17.3), in this order:
-  - The site goes back first, without a merge: the owner rolls the service back to its last good deploy in Render. Render kept that build and does not make it again, and it turns automatic deploys off ([its documentation](https://render.com/docs/rollbacks), read on 2026-12-24).
+- **Rollback.** `docs/infra/README.md` holds the steps (tasks 17.3 and 17.8), in this order:
+  - Two limits come first: never to a deploy from before a security release, and never to one from before the last change of a credential.
+  - The site goes back first, without a merge: the owner rolls the service back to its last good deploy in Render. Render kept that build and does not make it again, and it turns automatic deploys off ([its documentation](https://render.com/docs/rollbacks), read again on 2026-12-28).
   - Then a new change repairs the fault, and passes every gate.
   - A revert of the squash commit is the second choice. It changes no data and no production setting, and the upgraded packages go back with the lockfile. But once `ci-required` is required, its pull request can wait for ever or stay red:
     - the revert of this whole change takes the workflow away. GitHub reads the workflow from the merge of the pull request, so no run starts, and the check never arrives;
     - the revert of the upgrades alone brings the runtime advisories back, and the audit gate fails unless its registry holds a waiver for each one (D8);
     - the revert of a later change that had raised a floor fails the ratchet, whichever floor it leaves.
   - Then the owner signs a waiver for each gate that is red, in the pull request (constitution, Article 8), takes the required check off for that merge, and sets it again after it. With "Do not allow bypassing the above settings" there is no other way past it, which is its purpose (D12).
+  - Last, the owner deploys the repair by hand, because the rollback left automatic deploys off, checks that the live deploy is that commit, and turns them on again.
 
 ## Review before code (Step 0b)
 
@@ -874,3 +876,19 @@ One more note of the first audit is about no file of this change, and the owner 
 - **What does not change:** the plan, the code, the tests and the gates.
 - **What it does not do:** it closes no weakness. `secure-airtable-proxy` and `harden-contact-email` do that, and the upgrades of this change once they are in production.
 - **Task:** 17.7.
+
+## Request after apply (2026-12-28)
+
+This request changes only documents too.
+
+- **Request:** on 2026-12-28 the owner asked the project's specialist agents to review all the code, and asked for the improvements of each review.
+- **Rule:** a finding goes to the change that owns the code, the setting or the decision. This change takes the ones on its own subject, which is the pipeline, the gates, the releases and the documents on them. It also writes down, as a known gap with its planned change, what the reviews found and no document said. An open weakness stays out of every public document ([base standards](../../../docs/standards/base-standards.md), section 13).
+- **What changes:**
+  - **Releases** (`docs/infra/README.md`): when a release is finished, how an urgent one goes, and two limits on going back to an older deploy. The repair of a fault is deployed by hand, because the rollback leaves automatic deploys off.
+  - **Render** (the same file): what it does by default, from its documentation, and the build command that this project needs. The owner's answers are still pending (question 1).
+  - **The monthly review** also looks at the libraries that the pages load from a CDN: neither `npm audit` nor Dependabot sees them.
+  - **The pull-request template** gets a line for the files that rule the agents.
+  - **Known gaps:** the frontend and backend standards, the data model and the `software-architect` agent name the faults of the CV and of the contact form that no document had.
+  - **The harness:** the development guide says how to test a tree with an older axios.
+- **What does not change:** the plan, the code, the tests, the gates and the workflow.
+- **Task:** 17.8.

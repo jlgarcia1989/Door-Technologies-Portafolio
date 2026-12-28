@@ -126,7 +126,7 @@ The HTTP tests (`test/*.test.cjs`) run the real `server.js` and send it requests
 **Running it.** `npm test` runs every suite. For one file: `node --test --test-force-exit --require ./test/support/loads-guard.cjs <file>`. The first flag ends a test process that still has a server. The second keeps the test processes from loading dotenv, `server.js` or a CV script.
 
 - Each run writes the requests of each test file to `artifacts/http/<test file>.md`, which git ignores: the method, path and status, with the length and SHA-256 of the body, never the body. A verification report copies the list that it needs.
-- `HARNESS_REPO_ROOT` names another repository to test, such as a worktree of an older commit, to see a test fail there. The axios installed in it must be 1.16.1 or later, or the positive control stops the tests.
+- `HARNESS_REPO_ROOT` names another repository to test, such as a worktree of an older commit, to see a test fail there. The axios installed in it must be 1.16.1 or later, or the positive control stops the tests. A tree with an older one, such as `main` before `ci-pipeline`, is tested with the harness of commit `1d6a8d3` of pull request #3, the last one before the upgrade: a server is proved with the packages that it is released with.
 
 **A live demo** (the skill `show-spec-working`) starts the server with the same modules, from a script outside the repository.
 
@@ -225,7 +225,7 @@ The stack profiles' web gates, each with the change that owns it or the reason i
 |---|---|---|
 | W1, end-to-end on three browsers | The browser suite | |
 | W2, accessibility | The browser suite, with axe | The signed manual screen-reader case is made by the owner, in the joint session of the mandatory steps |
-| W3, Lighthouse CI | The browser suite | |
+| W3, Lighthouse CI | The browser suite, or a change of its own | It brings a large set of packages, so the owner decides with the plan of the suite |
 | W4, ZAP baseline, MDN HTTP Observatory grade and CSP | `secure-airtable-proxy` and `harden-contact-email`, for the security headers and CSP | The Observatory grades a deployed URL, so the owner decides when it scans production. The ZAP baseline needs a QA environment, which does not exist: a declared gap |
 | W5, technical SEO | `secure-airtable-proxy`, for the soft 404 of the fallback ([backend standards](backend-standards.md), known gaps) | The missing `og:image` stays with `content-and-accessibility-fixes` |
 | W6, PWA | Does not apply | The site is not a PWA |
@@ -360,7 +360,7 @@ Claude Code's connection to the editor is such a server too. Its tool that retur
 
 ## Open questions
 
-- **Render:** the build and start commands (including whether the build runs any script of `scripts/`, whether it installs from the lockfile, and whether it leaves out development dependencies), the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), whether `NODE_ENV` is `production` (otherwise Express's error pages show stack traces), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render.
+- **Render:** the build and start commands (including whether the build runs any script of `scripts/`, whether it installs from the lockfile, and whether it leaves out development dependencies), the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), whether `NODE_ENV` is `production` (otherwise Express's error pages show stack traces), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render. The [infrastructure notes](../infra/README.md#open-questions) hold what Render does by default, and the build command that this project needs.
 - **QA data:** whether to create a QA Airtable base with anonymized data (constitution 5.2). Until one exists, tests replace Airtable at the HTTP boundary.
 - **Legacy documents:** whether `README.md`, `DOCUMENTACION.md` and `CHANGELOG.md`, written in Spanish before the standard, are kept, translated or replaced by `docs/`. The change `legacy-documents` carries out the answer.
 - **Package name:** `package.json` is still named `julian-garcia-portfolio`.
