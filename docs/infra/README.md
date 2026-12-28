@@ -1,0 +1,43 @@
+# Infrastructure
+
+What DoorPortafolio runs on, who controls each part, and where its configuration lives. Changes to any of it follow [AGENTS.md](../../AGENTS.md), section 8: agents never change Render, never touch the Airtable base and never send e-mail.
+
+## Components
+
+| Component | What | Configuration | Who changes it |
+|---|---|---|---|
+| Hosting | A Render web service that serves `main`. Every merge is treated as a release; whether auto-deploy is on is an open question. Its build and start commands live only in Render's settings (the repository has no Render file); the project's start script is `npm start` (`node server.js`) | Render's settings and environment variables | The owner only |
+| Data | One Airtable base: the CV content and the contact submissions ([data model](../reference/data-model.md)) | `AIRTABLE_BASE_ID`, `AIRTABLE_API_KEY` | The owner; schema changes through an OpenSpec change |
+| E-mail | EmailJS: one service and one or two templates (the notification template and, when `EMAILJS_AUTOREPLY_TEMPLATE_ID` is set, an auto-reply template), called from the server | `EMAILJS_*` variables | The owner |
+| Source | GitHub, `jlgarcia1989/Door-Technologies-Portafolio` (public): squash merges only, branch deleted after merge (set on 2026-12-22) | Repository settings | The owner |
+| Browser libraries | cdnjs (html2pdf.js, Font Awesome), jsDelivr (EmailJS SDK), Google Fonts | The pages' `<head>` (styles and fonts) and the end of their `<body>` (scripts) | An OpenSpec change |
+| Domain | `juliangarcia-portfolio.com`, used by the canonical URLs, Open Graph tags and `sitemap.xml` | DNS, outside the repository | The owner |
+
+## Environment variables
+
+`server.js` reads these; [.env.example](../../.env.example) lists the names, never the values.
+
+| Name | Required | Purpose |
+|---|---|---|
+| `PORT` | No (3000) | Listening port; Render sets it |
+| `AIRTABLE_API_KEY` | Yes | Airtable personal access token |
+| `AIRTABLE_BASE_ID` | Yes | The Airtable base (today the code also has a hard-coded fallback) |
+| `EMAILJS_SERVICE_ID` | Yes | EmailJS service |
+| `EMAILJS_TEMPLATE_ID` | Yes | Notification template |
+| `EMAILJS_AUTOREPLY_TEMPLATE_ID` | No | Confirmation template; falls back to the notification template |
+| `EMAILJS_PUBLIC_KEY` | Yes | EmailJS public key (`user_id`) |
+| `EMAILJS_PRIVATE_KEY` | No | EmailJS private key (`accessToken`) for sends from the server |
+
+Express itself also reads `NODE_ENV`: unless it is `production`, Express's default error pages include the stack trace. Whether Render sets it is an open question.
+
+## Continuous integration
+
+None yet. The `ci-pipeline` change adds GitHub Actions with one aggregate check; until then the checks run locally ([development guide](../standards/development-guide.md)).
+
+## Open questions
+
+Render's build command, Node.js version, time zone, `NODE_ENV` and auto-deploy setting, and whether the domain points at it, are recorded in the [development guide](../standards/development-guide.md#open-questions). Only the owner checks them.
+
+## Documents in this folder
+
+This index is the only document so far. Each new infrastructure document is listed here when it is added.

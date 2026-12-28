@@ -1,0 +1,25 @@
+#!/bin/sh
+# Blocks any direct push to main from this machine.
+#
+# Template from door-engineering-standard (templates/pre-push). Copy it to
+# scripts/git-hooks/pre-push and install it into the shared hooks folder, so
+# every worktree gets it:
+#   hooks_dir=$(git rev-parse --path-format=absolute --git-common-dir)/hooks
+#   cp scripts/git-hooks/pre-push "$hooks_dir/pre-push" && chmod +x "$hooks_dir/pre-push"
+#
+# Needed when the hosting plan has no server-side branch protection (for
+# example a private repository on GitHub Free). Every change goes through a
+# branch and a pull request, and is merged only when the CI aggregate check is
+# green and the owner approved that merge. Never bypass it with --no-verify.
+
+protected_ref="refs/heads/main"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "$protected_ref" ]; then
+    echo "Direct push to main is blocked."
+    echo "Push a branch and open a pull request; merge it once the CI aggregate check is green and the owner approved it."
+    exit 1
+  fi
+done
+
+exit 0

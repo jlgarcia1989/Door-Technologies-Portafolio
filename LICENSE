@@ -1,0 +1,5 @@
+Copyright (c) 2026 Door Technologies. All rights reserved.
+
+Third-party components keep their own licences. A folder that holds its own
+LICENSE file is covered by that file. Packages installed through npm keep the
+licences declared in their package metadata.

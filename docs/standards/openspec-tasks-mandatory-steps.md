@@ -1,0 +1,71 @@
+# OpenSpec tasks: mandatory steps
+
+From the Door Technologies Engineering Standard 1.1.0 (`templates/tasks-mandatory-steps.md`), filled from this project's code and its [constitution](../constitution.md) (project adaptation). The agent executes unit, static, API and automatable UI verification; the owner runs only the genuinely manual checks.
+
+When creating or updating a `tasks.md`, include these steps in this order.
+
+## Step 0: Setup (first step)
+
+- Start from an up-to-date `main` with a clean working tree and green baselines, and create the change's branch before writing its artifacts.
+- Work on a branch named after the change: `feat/`, `fix/` or `docs/` plus the change name. `main` is protected (server-side where the plan allows it, otherwise by the local `pre-push` hook); every change reaches it through a pull request, squash-merged once the CI aggregate check is green.
+- **Keep the branch on the remote.** Commit each verified block of work, push it, and open or update the pull request without waiting to be asked: at every milestone and at the end of every session.
+- **Merges to `main` happen only with the owner's explicit approval for that pull request,** and only with the CI aggregate green.
+- **The owner approves the plan** (proposal, specs, design, tasks) before the first test is written. Record the date and how it was given.
+
+## Step 0b: Design review before code
+
+`software-architect` reviews `design.md`, together with `application-security`, `database-administrator`, `legal-compliance` or `ui-ux-designer` when the change touches their domain. Findings are folded into the artifacts before the first test is written.
+
+## Implementation steps
+
+- Red tests first, each tagged with the scenario key it proves: `// spec: <capability>/<requirement>/<scenario>` on the line before a `node:test` test, and `@spec:<key>` on a Gherkin scenario. Record the red run.
+- Then the implementation, one small task at a time, each turned green.
+
+## Step N: Review and update existing tests
+
+Find every existing test the change affects (grep for the touched symbols and their consumers) and update it. A test that forces a state the real code never produces is not allowed.
+
+## Step N+1: Full suites and data state
+
+1. **No real data:** tests replace Airtable and EmailJS at the HTTP boundary and never call either service ([AGENTS.md](../../AGENTS.md), section 8). There is no database state to capture or restore; a test that needs one is a defect.
+2. **Run every relevant suite,** not only the touched files: the `node:test` suites and the Playwright end-to-end suite, with the commands in the [development guide](development-guide.md). One heavy suite at a time, and no headless browser in parallel with anything else. While the project has no suite, record that fact instead of a count.
+3. **Report:** commands, counts and status (in the change folder, `reports/YYYY-MM-DD-step-N+1-tests-and-data.md`, or in the pull request).
+
+## Step N+1b: Static quality gates (the agent executes them)
+
+1. Linters at 0 errors and 0 warnings on every touched file.
+2. Framework doctors: none applies to this stack (Vanilla JS modules and Express).
+3. SonarJS rules on every changed file, through ESLint with `eslint-plugin-sonarjs`, plus SonarQube Cloud where it is connected.
+4. Cognitive complexity at or under 15, coverage gates (ratchet and diff), trace check.
+5. Engineering standard: clean code, SOLID, one canonical implementation per rule; decisions researched in official documentation, library source or measurements.
+6. Specialist audit of the diff: `software-architect`, `application-security` and `devops-infrastructure`, plus `database-administrator`, `legal-compliance` (and the lawyer's dossier), `ui-ux-designer` or `qa-test-architect` where the change touches their domain.
+
+A gate whose tool is not installed yet (see the development guide) is reported as missing, never as passed.
+
+## Step N+2: Endpoint verification (the agent executes it)
+
+1. Start the local server only with Airtable and EmailJS replaced by test doubles, on its own port. Never start it with the real credentials of `.env`: Airtable is the production database and EmailJS delivers to real people. While no such mode exists, endpoint behavior is verified only by the automated tests that replace both services at the HTTP boundary.
+2. Send the requests with curl or an API client. Cover **every branch** of the changed behavior (success, each refusal, each role), not one example.
+3. Record the exact commands, requests and responses.
+
+## Step N+3: UI verification
+
+**Classify every check first.** Each UI task names its class and its tool.
+
+- **Genuinely manual** (the owner, in one joint session grouped by page): how the pages look and feel on the owner's own phone, screen-reader speech, and a visual check of the generated CV PDF.
+- **Automatable:** everything else, run by the agent with Playwright against the local server with the test doubles (desktop and responsive viewports, with `@axe-core/playwright` for accessibility), or with curl against the same server.
+- **Split** a task that mixes both; each part follows its class.
+
+**The agent** runs each automatable flow, writes the automated test tagged with its scenario, confirms the right service calls from the test doubles' records, diagnoses failures from logs and code before changing anything, and ticks the task with the evidence.
+
+**The owner** runs the genuinely manual checks in the joint session; the task stays open until the owner confirms. The agent starts the local server with the test doubles and records what was confirmed. The agent never operates a physical device outside a session the owner starts.
+
+## Step N+4: Documentation
+
+- API changes in `docs/reference/api-spec.yml`; data changes (Airtable tables and fields) in `docs/reference/data-model.md`.
+- Standards, infrastructure (`docs/infra/` plus its index) and user-facing help affected by the change.
+
+## Step N+5: Archive readiness
+
+- Every task ticked with evidence; the release-scope entry current; manual cases signed where used.
+- After the merge: archive the change (removing its release-scope entry), then run `openspec validate --specs --strict` (in CI, where the project has that step; until then locally, as the development guide records).
