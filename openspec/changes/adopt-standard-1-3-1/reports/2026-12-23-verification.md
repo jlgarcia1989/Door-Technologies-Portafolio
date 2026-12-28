@@ -163,6 +163,11 @@ The standard was read at tag `v1.3.1`: annotated tag object `e6a8d58a42ff842bace
 
     One warning: the guide's open question on the owner's part of the guarded merge (line 344) still omitted the retarget that design D1 adds. The plan took it first (`59f0266`: design D1, and task 3.10 open again), then the guide's line, and task 3.10 was checked again (its entry).
   - **Final assessment:** the critical issues are the 6 tasks that the plan puts after this one (0.2, 0.5, and 5.1 to 5.4), done before the archive. No warning is left, and there is no suggestion.
+- **4.8** Request after apply: the owner approved the deny rule in the chat on 2026-12-25 ("apruebo la deciciones que dependen de mi", in reply to the list that held it). Carried out on 2026-12-28.
+  - `.claude/settings.json` parses. Its diff adds two lines and removes none: 225 deny rules, none twice, and the same 3 ask rules. The guide states 225 and 3.
+  - The guide names the rules in its section on the deny rules and in the one on MCP servers, and the question leaves its open questions.
+  - `openspec validate adopt-standard-1-3-1 --strict` exits 0. The link check over the Markdown files that differ from `325489c` finds 0 problems.
+  - Not proven here: that Claude Code refuses the two tools. A trial would have to call one of them, which `AGENTS.md`, section 8, forbids. The rules use the tools' exact names.
 
 ## 5. Delivery and the owner
 
