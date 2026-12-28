@@ -186,3 +186,7 @@ No command ran `npm audit fix`, and every install passed `--ignore-scripts`.
   - **API document:** `openapi-check.cjs` finds no problem.
   - **Search:** the phrases that told how a gap can be abused are in no document of this branch.
   - **Diff:** documents only. No page, script, style, server line or package changed.
+
+## 7. Archive readiness
+
+- **7.5** On 2026-12-28 the owner approved in the chat ("sí a todo lo recomendado") that the local checks stand in for the CI aggregate until `ci-pipeline` lands, for pull requests #1, #2, #4 and #5. `AGENTS.md`, section 8, lists the exception with its date. Each merge still needs its own approval.
