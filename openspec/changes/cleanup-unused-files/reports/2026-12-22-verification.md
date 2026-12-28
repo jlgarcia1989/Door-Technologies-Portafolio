@@ -186,6 +186,16 @@ No command ran `npm audit fix`, and every install passed `--ignore-scripts`.
   - **API document:** `openapi-check.cjs` finds no problem.
   - **Search:** the phrases that told how a gap can be abused are in no document of this branch.
   - **Diff:** documents only. No page, script, style, server line or package changed.
+- **6.7** Request of 2026-12-28 (design, "Second request after apply"), checked the same day on commit `19df207`.
+  - **The file:** git tracks no PDF. No page, fragment, module, stylesheet, `sitemap.xml` or `robots.txt` links the deleted path. Outside the documents, two files hold its name: `js/cv-generator.js`, for the download that it makes in the browser, and `scripts/generate-pdf.js`, for the path that it writes.
+  - **On a local server.** The test harness of `ci-pipeline` (commit `5efc9f6`) ran the server of this commit, with a double for both providers:
+    - its test "every path answers without the configured values" passes, so every page, and every file that a page references, answers with its own bytes;
+    - `GET /assets/Julian_Garcia_CV_Premium.pdf` answers 200 with the 5,191 bytes of `index.html`, as an unknown address does. The same request on a tree that still holds the file answers with its 314,903 bytes, so the check tells both apart;
+    - `cv-print.html`, which the CV button loads, `assets/profile.png`, `js/cv-generator.js` and `contacto.html` answer with their own bytes, and the server called no provider.
+  - **Specification:** `openspec validate cleanup-unused-files --strict` passes.
+  - **Links:** `link-check.cjs` against `33ab28c` reads 83 relative links, and finds no problem beyond the known gap that it lists.
+  - **Diff:** the deletion and documents only. No page, script, style, server line or package changed.
+  - **The data model** said that `contacto.html` shows only the owner's e-mail. It shows the phone and the address too, and the table now says so.
 
 ## 7. Archive readiness
 

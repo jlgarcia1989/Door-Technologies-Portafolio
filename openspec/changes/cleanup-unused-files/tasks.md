@@ -67,7 +67,7 @@ Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm 
   - the link check passes over the Markdown files that this request changes, except the pre-existing gaps that it lists;
   - a search for the phrases that told how a gap can be abused finds nothing in the documents of this branch;
   - the diff holds documents only.
-- [ ] 6.7 Request of 2026-12-28 (design, "Second request after apply"): delete `assets/Julian_Garcia_CV_Premium.pdf`, and update the documents that describe it. Verify:
+- [x] 6.7 Request of 2026-12-28 (design, "Second request after apply"): delete `assets/Julian_Garcia_CV_Premium.pdf`, and update the documents that describe it. Verify:
   - git tracks no PDF, and no page, fragment, module, stylesheet, `sitemap.xml` or `robots.txt` links the deleted path. Outside the documents, only `js/cv-generator.js` (the name of the download) and `scripts/generate-pdf.js` (the path that it writes) hold the file name;
   - on a local server with both providers replaced, the deleted address answers what an unknown address answers, and the page that the CV button loads, its image and the pages still answer with their own bytes;
   - `openspec validate cleanup-unused-files --strict` exits 0, and the link check passes over the documents that this request changes, except the pre-existing gap that it lists;
