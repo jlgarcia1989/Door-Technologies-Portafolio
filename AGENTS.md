@@ -72,6 +72,7 @@ A fix or change requested after a change is applied and before it is archived is
 - Private folders outside the repository: none is authorized. Every personal folder of the owner is off-limits (constitution C5.7).
 - **Recorded exceptions:**
   - 2026-12-22, approved by the owner: the repository is **public**, against the standard's "private repository" rule (the standard's `configuration.md`, section 7). Consequence: nothing private is ever committed, such as the standard's copy, legal dossiers, data exports or real personal data. How an open weakness can be abused is private too ([base standards](docs/standards/base-standards.md), section 13).
+  - 2026-12-28, approved by the owner: until `ci-pipeline` lands, the local checks that a pull request records stand in for the CI aggregate, for pull requests #1, #2, #4 and #5 only. Each merge still needs the owner's approval for that pull request.
 
 ## 9. Specification workflow
 
