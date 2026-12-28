@@ -1528,3 +1528,16 @@ Done on 2026-12-28.
 - **The phrase search** looks for the expressions that told how a weakness can be abused, in every `.md`, `.yml` and `.yaml` file. Before the edits it found one line, in the proposal. A second look, by hand, found the same kind of detail in the design, a task and the backend standards. Now neither finds any.
 - **Scope:** the difference with the previous tip (`13130ad`) holds documents and `.claude/settings.json` only.
 - **Checks:** 224 tests of `test/` and 1,124 of `scripts/` pass, none skipped. The trace covers 3 requirements and 14 scenarios of 14. OpenSpec validates 4 items of 4. The link check passes on 79 documents, and the agent links give 34 links and 0 problems.
+
+## 18. Archive readiness
+
+### 18.1: the answer to question 7
+
+Done on 2026-12-28. The task stays open: of its seven questions, 6 and 7 have their answer.
+
+- **The approval:** "sí, apruebo el manifiesto y la tabla de incumplimientos". The question showed this branch's two texts, at `8118a2d`: the manifest with its 25 exceptions, `test` and `coverage-exclusions.json` among them, and the gap table with its 16 rows.
+- **The merge** of `feat/adopt-standard-1-3-1` at `29ce869` brought the approval of the other 23 exceptions. It had two conflicts, resolved by hand:
+  - in the manifest, `rule` loses the sentence on the pending approval, `approval.reference` names this pull request next to #4, and the two exceptions of this branch hold the decision, the approver and the date;
+  - in the development guide, the table loses the row of the manifest's approval, each of its other 15 rows holds the date, and the open question goes.
+- **In `AGENTS.md`**, section 8, the exception of the gap table loses its last sentence, on three rows that this branch had already closed.
+- **Checks:** without the fields of the approval, the manifest equals the one the owner saw. It has 25 exceptions, and none is incomplete. Without its last column, the table equals the one the owner saw, less the row of the approval.

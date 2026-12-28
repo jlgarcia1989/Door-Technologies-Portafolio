@@ -179,6 +179,12 @@ No command ran `npm audit fix`, and every install passed `--ignore-scripts`.
   - **Pre-existing gaps:** the same as in 3.1. `assets/og-image.png` is still missing (`content-and-accessibility-fixes`). Only `js/cv-generator.js` still names the html2pdf download file name, because `CONFIG.CV_CONFIG` is gone.
   - **Compared with 3.1:** one page fewer (`cv-template.html`) and one script file name fewer (`cv-template.html` in `CONFIG.CV_CONFIG`). The route moved from the canary values to the fallback.
   - **First run:** before the review, the first driver ran on commit `47dc212` and exited 0 with the same results, apart from the byte counts of the CRLF copies.
+- **6.5** The owner waived the manual download of the CV on 2026-12-28, in the chat ("Sí, la acepto"), and took an automatic comparison in its place (constitution, Article 8). The reason: production and this branch give the same file.
+  - **How:** Chrome 159.0.8154.113, without a window, opened the home page, pressed the CV button and kept the PDF. The files of each commit came from git, and invented data took the place of the API. Nothing called Airtable.
+  - **Result:** `main` (`fab5710`, the version in production) and this branch (`f5b4f8f`) give the same PDF: 2,404,843 bytes, three pages, and the same SHA-256 once the creation date and the id of the file are left out (`650b3397cf21de8e`). A second run of `main` and one of `ci-pipeline` (`8118a2d`) gave that hash too.
+  - **Control:** two runs with other invented values gave two other hashes, so the comparison tells different CVs apart.
+  - **What it does not show:** the real data, and any other browser.
+  - **Found on the way:** the PDF ends with an empty third page, in `main` too. `fix-cv-generation` owns it.
 - **6.6** Request of 2026-12-25 (design, "Request after apply"), checked on 2026-12-28 on an exported copy of the branch.
   - **What changed:** findings AS-9 and AS-10, three rows of the backend standards, one row of the data model, and the records of this change. In this report, 2.4 lost one column of its table and two sentences, and 6.3 lost which data the CV PDF holds. The merge of `feat/bootstrap-spec-toolchain` (`3967104`) brought the rule and its other texts.
   - **Specification:** `openspec validate cleanup-unused-files --strict` passes.
