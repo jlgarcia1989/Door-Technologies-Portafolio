@@ -62,7 +62,7 @@ Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm 
   - **Genuinely manual (the owner), before the merge:** the CV PDF, because `cv-print.html` changed. The test-double mode of D3 serves no CV data, and only the owner may use the real data. So the owner either downloads the CV from this branch on a local server they start with their own credentials, and confirms it matches the one from production, or waives the check in the pull request with a date and a reason (constitution, Article 8).
 
   Verify: the confirmation or the waiver is recorded in the pull request.
-- [ ] 6.6 Request of 2026-12-25 (design, "Request after apply"): the documents and the records of this change name each security gap and the change that fixes it, and no longer say how it can be abused. Verify:
+- [x] 6.6 Request of 2026-12-25 (design, "Request after apply"): the documents and the records of this change name each security gap and the change that fixes it, and no longer say how it can be abused. Verify:
   - `openspec validate cleanup-unused-files --strict` exits 0;
   - the link check passes over the Markdown files that this request changes, except the pre-existing gaps that it lists;
   - a search for the phrases that told how a gap can be abused finds nothing in the documents of this branch;
