@@ -4,7 +4,7 @@
 
 The repository carries code, files and packages that nothing uses: an API route, a browser service, a method, a CV template page, configuration keys, imports, three files under `assets/`, a development server and a lock file from another tool. They add noise to every review, to the coverage baseline that `ci-pipeline` (C2) records next, and to every production install. One of them, `GET /api/emailjs-config`, serves EmailJS settings that no page asks for. It has been on `main` since 2026-04-24: removing it stops further disclosure, but revokes nothing that was already read (see Impact).
 
-The owner asked for unused files to be removed, and approved this cleanup as the first Phase 2 change on 2026-12-22.
+The owner asked for unused files to be removed, and approved this cleanup as the first Phase 2 change on 2026-12-22. On 2026-12-28 the owner added one more file, the CV PDF in `assets/`, which no page uses and which publishes personal data (design, "Second request after apply").
 
 ## What Changes
 
@@ -14,8 +14,9 @@ The owner asked for unused files to be removed, and approved this cleanup as the
   - `cv-template.html`
   - `skills-lock.json`
   - three files under `assets/` that no code references: the images `antigravity_platform_mockup.png` and `securefin_system_mockup.png`, and `signature.png`, which is not an image but a one-line text placeholder
+  - `assets/Julian_Garcia_CV_Premium.pdf`, a manual export of the CV that holds personal data (Legal gate, below)
 
-  Git history keeps all of them, and deleting them does not unpublish them: the repository is public. Their history was reviewed. It holds no secret, and no personal data beyond the owner's name in an image's alternative text in `cv-template.html`. The two mockups are generated illustrations with fictional brands and people, and show no real system. No purge is needed.
+  Git history keeps all of them, and deleting them does not unpublish them: the repository is public. Their history was reviewed. Apart from the CV PDF, it holds no secret, and no personal data beyond the owner's name in an image's alternative text in `cv-template.html`. The two mockups are generated illustrations with fictional brands and people, and show no real system. So only the CV PDF raises the question of a purge, and the owner decides it (Legal gate).
 - **Removed code:**
   - `EmailService._getHtmlTemplate`
   - `CONFIG.CV_CONFIG`, and `CONFIG.AIRTABLE.API_KEY` and `BASE_ID`, in `js/config.js`
@@ -72,7 +73,7 @@ None. This change sets `skip_specs: true`. No behavior that a visitor or the own
   - If Render's build leaves out development dependencies, the production install gets lighter.
   - If Render's build ran a script of `scripts/` (an open question in the development guide), that script would lose its packages. The owner is asked for Render's build and start commands at the start of this change, and answers before the merge (tasks 0.4 and 7.1).
 - **Out of scope:**
-  - `assets/Julian_Garcia_CV_Premium.pdf`: no page links it, but it is the path that `npm run generate-cv` writes, and its public URL may be shared outside the site. `fix-cv-generation` (C6) decides where the generated CV lives; the backend standards record it as a known gap. The review of task 6.3 found that the file is a Word export with personal data of the owner (see Legal gate).
+  - Where the PDF of `npm run generate-cv` lives. The script writes `assets/Julian_Garcia_CV_Premium.pdf`, inside the folder that the site serves, although today it always times out. `fix-cv-generation` (C6) decides it; the backend standards record it as a known gap.
   - The unused local variables in `js/main.js`. Dropping the bindings would leave bare `new X()` statements, which SonarJS rule S1848 flags, so the fix is a start function per module: a design change for `lint-and-complexity-gates` (C7), which turns on those rules. A known-gap row in the frontend standards records it.
   - The other `console` calls in the browser modules. The base standards allow `console.error` for real errors, which the CV modules, the component loader and parts of the contact form use. The `console.log` and `console.warn` calls are debugging output, and all of them sit in the contact form and the e-mail service, which `harden-contact-email` (C4) rewrites. A known-gap row in the frontend standards records them.
   - The legacy Spanish documents: `DOCUMENTACION.md` (it names `cv-template.html` and the configuration keys this change removes), `CHANGELOG.md` (history) and the Spanish sections of `README.md`. Whether they are kept, translated or replaced is an open question for the owner (development guide); this change adds only the two banners above, and lists the documents' remaining mentions in its pull request.
@@ -96,10 +97,10 @@ None. This change sets `skip_specs: true`. No behavior that a visitor or the own
 
 ## Legal gate (constitution 4.1)
 
-No personal data is collected, stored, shown or sent differently. The removed `assets/signature.png` holds no signature: it is one line of text, "(Binary Content of Signature Image)", and the CV takes the signature from Airtable. Ley 1581 de 2012 is not affected by this change.
+No personal data is collected, stored or sent differently, and one file with personal data is no longer published (below). The removed `assets/signature.png` holds no signature: it is one line of text, "(Binary Content of Signature Image)", and the CV takes the signature from Airtable. Ley 1581 de 2012 is not affected by this change.
 
-One pre-existing point was found while reviewing it. The CV PDF that this change keeps in `assets/` holds personal data of the owner, who decides what stays public. A scan that masked every digit found it; no value was printed or recorded, and which data it is was told to the owner, not written here. Replacing the file stops serving it; the owner was told what that does not undo. Finding AS-10 of the `application-security` agent, a known-gap row of the backend standards and the data model record it.
+One pre-existing point was found while reviewing it: the CV PDF in `assets/` holds personal data. Scans that masked every digit found it; no value was printed or recorded, and which data it is was told to the owner, not written here. On 2026-12-28 the owner decided to delete the file instead of replacing it, so the site stops serving it with this release. The deletion does not undo what is already public: the file stays in the history of this public repository until the owner decides whether to rewrite that history. Finding AS-10 of the `application-security` agent and a known-gap row of the backend standards record what is left.
 
 ## Role gate (constitution 4.2)
 
-Roles: the visitor and the owner. Neither uses anything this change removes. A visitor can no longer read the EmailJS identifiers from `/api/emailjs-config`; identifiers read before stay valid until the owner acts (Impact). The owner's tools (`npm run generate-cv` and `npm run sync-cv`) keep their packages as development dependencies.
+Roles: the visitor and the owner. Neither uses anything this change removes, except a visitor who follows a direct link to the CV PDF: no page of the site has one, and that address now gives the home page. The button that downloads the CV makes its own PDF and does not change. A visitor can no longer read the EmailJS identifiers from `/api/emailjs-config`; identifiers read before stay valid until the owner acts (Impact). The owner's tools (`npm run generate-cv` and `npm run sync-cv`) keep their packages as development dependencies.

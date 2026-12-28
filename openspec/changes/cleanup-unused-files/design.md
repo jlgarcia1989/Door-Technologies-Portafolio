@@ -93,6 +93,7 @@ See [proposal.md](proposal.md) for the motivation. This design rests on the foll
 - [A CV text field in Airtable holds markup that names a removed file under `assets/`] → the CV shows a broken image. Nobody may read the base to rule it out. Mitigation: the owner's CV check before the merge (task 6.5) would show it.
 - [A page loaded the old `js/contact.js` just before a deploy and asks for the module's old path after it] → it gets `index.html` and loses its module graph until the next load. Accepted: the window is short, because Express sends static files with `Cache-Control: public, max-age=0` and validators, so the next load revalidates `js/contact.js` (the endpoint check records the header).
 - [An outside link points at a removed file, such as `/cv-template.html`] → it now gets the home page. Accepted: the site, the sitemap and the CV link none of these files.
+- [Someone holds a direct link to the CV PDF] → it now gets the home page. Accepted by the owner on 2026-12-28: the file publishes personal data, no page links it, and the button that downloads the CV does not use it.
 - [The removed mockups were meant for a future page] → the change that uses them restores them from git history.
 
 ## Migration Plan
@@ -199,3 +200,17 @@ Reviewed on 2026-12-22, on the range `33ab28c..b300297`, in two sessions: `appli
 - **What does not change:** the plan, the evidence scripts and their output, and the owner's steps of task 7.2.
 - **What it does not do:** it closes no weakness. That is the work of `secure-airtable-proxy`, `harden-contact-email` and `fix-cv-generation`, of the upgrades of `ci-pipeline`, and of the owner's steps of task 7.2.
 - **Task:** 6.6.
+
+## Second request after apply (2026-12-28)
+
+`AGENTS.md`, section 7, says that a change requested after apply is a specification update first. This request deletes one file and updates the documents that describe it.
+
+- **Request:** on 2026-12-28 the owner approved in the chat ("Aprobado", on the condition that nothing breaks) the deletion of `assets/Julian_Garcia_CV_Premium.pdf` in this pull request. The question named the file and the pull request. It replaces the earlier decision of the same day, which was to put another file in its place.
+- **Why here:** no page, module, stylesheet or sitemap uses the file, and this change removes what nothing uses. It had stayed out of scope for two reasons: its public address may be shared outside the site, and `npm run generate-cv` writes that path. A second scan, with every digit masked, showed that the file publishes more personal data than the review of task 6.3 had recorded. The owner was told which.
+- **What changes:**
+  - the file goes;
+  - the proposal (removed files, scope, legal and role gates) and one risk of this design;
+  - finding AS-10 of the `application-security` agent, a row of the backend standards, the table of personal data of the data model, and the line of `AGENTS.md` that describes `assets/`.
+- **What does not change:** `js/cv-generator.js`, which gives the same name to the PDF that it makes in the browser, and `scripts/generate-pdf.js`, which writes that path when somebody runs it by hand. `fix-cv-generation` decides where that output lives.
+- **What it does not do:** it does not take the file out of the public history. Only a rewrite of the history does that, and agents never rewrite `main` or a shared branch. The owner decides whether to do it; the best moment is when no pull request is open, because a rewrite changes every commit id.
+- **Task:** 6.7.
