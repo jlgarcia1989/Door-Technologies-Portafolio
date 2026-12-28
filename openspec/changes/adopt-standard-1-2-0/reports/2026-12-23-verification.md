@@ -400,6 +400,26 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
     - #2's merge order now names #4 and #3, and says how each takes `main`.
     - #3's merge order states the order, the plain merges from #4, the guarded merge after #4's squash, and the owner's part in bold. It also says that its plan's rebase goes with its next step (design D11), which its status names.
   - The commit that records this reaches `feat/ci-pipeline` with that change's next merge of this branch.
+- **7.3** On 2026-12-28 the owner approved the manifest and the gap table, with the words "sí, apruebo el manifiesto y la tabla de incumplimientos".
+  - The question, asked in the session's chat that day, showed both as `feat/ci-pipeline` held them: 25 exceptions, this branch's 23 among them, and 16 rows.
+  - That table holds this branch's rows, except the three that `ci-pipeline` closes: `.github/`, the registries and `coverage-exclusions.json`. The owner did not see those three in it. They rest on the exception of the CI aggregate, which the owner approved for this pull request the same day, because the three files come with the pipeline. `AGENTS.md`, section 8, and the pull request say so.
+  - After the question one text changed: the reason of `assets` no longer names the CV PDF, whose deletion the owner approved the same day (section 9).
+  - The manifest's `approval` holds the approver, the date and this pull request. Each of the 23 exceptions holds the decision, the approver and the date. No field comes from the request of 2026-12-23.
+  - `AGENTS.md`, section 4, states the approval, and section 8 holds the gap table as a dated exception. The development guide's table lost the row of the manifest's approval, so 12 rows stay. The owner's decisions that its last column names stay open.
+  - `AGENTS.md`, section 8, names this pull request in the CI exception since 2026-12-28.
+  - `adopt-standard-1-3-1` takes this commit next, and `ci-pipeline` takes it from there. Their reports record it.
+  - The checks, on the tree of this commit:
+
+    | Check | Result |
+    |---|---|
+    | `git grep -n -i -e "approval pending" -e "not approved" -- AGENTS.md docs project-structure.json` | Prints nothing |
+    | The fields of `approval` and of each exception | 23 exceptions, 0 incomplete. A control with two emptied fields names both |
+    | `node structure-inventory.cjs . --final` | "problems: 0" |
+    | `node text-files-check.cjs .` | "156 files, 153 text, 3 binary, 0 skipped; problems: 0" |
+    | `node settings-check.cjs . --base 48dcef0` | 9 checks, 0 failed; deny 223, ask 3 |
+    | `bash scripts/link-agent-artifacts.sh --check` | 34 links, 0 problems |
+    | The link check of `ci-pipeline`, on this tree | No finding in a file of this commit. Its seven findings are older, and `ci-pipeline` holds their fixes |
+    | `openspec validate --all --strict` | 2 passed, 0 failed |
 
 ## 8. Requests after apply
 
@@ -407,4 +427,4 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
 
 ## 9. Follow-up of the parent branch
 
-- On 2026-12-28 `cleanup-unused-files` deleted the CV PDF of `assets/`, by the owner's decision. The merge of that branch left one conflict, the line of `AGENTS.md` (section 4) that named the file, and the manifest's reason for `assets` named it too. Both now name only the images. The manifest keeps the same entries, and its approval is still pending (task 7.3).
+- On 2026-12-28 `cleanup-unused-files` deleted the CV PDF of `assets/`, by the owner's decision. The merge of that branch left one conflict, the line of `AGENTS.md` (section 4) that named the file, and the manifest's reason for `assets` named it too. Both now name only the images. The manifest keeps the same entries. Its approval came later that day (7.3).

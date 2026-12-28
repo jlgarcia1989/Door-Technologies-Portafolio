@@ -377,13 +377,13 @@ Article 9 asks a version move to apply each new rule or to record the owner's da
 - **2026-12-21:** read repositories, never clone or download them (D2).
 - **2026-12-22:** keep the whole standard inside the project folder (D2).
 - **2026-12-23:** move to 1.2.0 before the queue continues (proposal, Why).
+- **2026-12-28:**
+  - the local checks stand in for the CI aggregate until `ci-pipeline` lands, in this pull request too (D1);
+  - the manifest is approved (D3), and so is the gap table, as dated exceptions until each change (D12).
 - **Pending, in this pull request:**
-  - the manifest (D3);
-  - the gap table, as dated exceptions until each change (D12);
   - the wording of the exception for the standard's local copy (D2);
   - the amendments: the `path` of a root app and the root `scripts/` (D3), a stack row for a JavaScript server with a static front end (D3), the force-push wording of the constitution and the template (D4), and a check in the hook's install step that git runs hooks from the folder it copies to (D5);
   - the owner's part of the guarded merge: a parent's head holds `main`'s tip before its merge, and GitHub's "Update branch", "Resolve conflicts" and "Squash and merge" stay unused on a child until its guarded merge is pushed (D1);
-  - the merge rule: whether the exception asked in #2, in which the local checks stand in for the CI aggregate until `ci-pipeline` lands, also covers this pull request (D1);
   - where `structure-check`, `move-site-to-apps-landing`, `move-link-script-to-scripts-dev` and `legacy-documents` go in the queue (D3, D8);
   - gap 26 and SonarJS, and SonarQube for IDE in the VS Code window that Claude Code connects to: turn it off there, or accept the licence risk (D9);
   - the MCP servers, plugins and connectors that the sessions load: allow-list each one for the project, or deny it with an `mcp__…` rule (D4);
