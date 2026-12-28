@@ -99,7 +99,7 @@ Colombia's Ley 1581 de 2012 applies ([constitution](../constitution.md), project
 |---|---|---|
 | Visitors | Name, e-mail, phone, message | `Contact Form Submissions`; the notification e-mail to the owner; the confirmation e-mail to the visitor (both through EmailJS) |
 | The owner | E-mail, phone, identity document type and number, signature | `Profile`; the CV made from it |
-| The owner | Identity document number, at least | `assets/Julian_Garcia_CV_Premium.pdf`, a Word export that the site serves and the public repository's history keeps (finding AS-10 of the `application-security` agent) |
+| The owner | Personal data that the owner has to decide on | `assets/Julian_Garcia_CV_Premium.pdf`, a Word export that the site serves (finding AS-10 of the `application-security` agent) |
 | The owner | E-mail, phone (as a WhatsApp link) and a street address | `components/footer.html`, shown on every page; the e-mail also in `contacto.html` |
 | The owner | E-mail, phone and LinkedIn URL | Written in `scripts/scrape-to-airtable.js`, which copies them to `Profile` |
 | The owner | Two addresses for the notification e-mail | Written in `js/services/email-service.js` and in `server.js` |
