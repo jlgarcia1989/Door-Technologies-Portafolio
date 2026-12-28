@@ -77,7 +77,7 @@ Never `npm audit fix`: it rewrites versions and runs install scripts. Every npm 
   3. Review EmailJS's send history since 2026-04-24, if the account keeps one, for e-mails the site did not send.
 
   Verify: the pull request records the answer to step 1 before the merge; the known-gap row and finding AS-9 record steps 2 and 3 until they are done; `harden-contact-email` starts only after step 1.
-- [ ] 7.3 Stacked branch (Migration Plan, plan updates of 2026-12-23): before #1 merges, this pull request targets `main`, and #1's head holds `main`'s tip. Until the guarded merge is pushed, GitHub's "Update branch", "Resolve conflicts" and "Squash and merge" stay unused on this pull request. After #1's squash merge, the branch takes `main` with the guarded merge of the Migration Plan, never a rebase or a force push. Verify:
+- [x] 7.3 Stacked branch (Migration Plan, plan updates of 2026-12-23): before #1 merges, this pull request targets `main`, and #1's head holds `main`'s tip. Until the guarded merge is pushed, GitHub's "Update branch", "Resolve conflicts" and "Squash and merge" stay unused on this pull request. After #1's squash merge, the branch takes `main` with the guarded merge of the Migration Plan, never a rebase or a force push. Verify:
   - the preconditions and guards A, B and C pass, and their output goes into the verification report, with P, S and `main`'s commit;
   - both patch-id checks of step 6 pass; after a conflict resolved by hand, they pass outside the conflicted paths, and the report shows each conflicted path's two diffs;
   - the push is a fast-forward;

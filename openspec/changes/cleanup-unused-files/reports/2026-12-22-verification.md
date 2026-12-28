@@ -190,3 +190,10 @@ No command ran `npm audit fix`, and every install passed `--ignore-scripts`.
 ## 7. Archive readiness
 
 - **7.5** On 2026-12-28 the owner approved in the chat ("sí a todo lo recomendado") that the local checks stand in for the CI aggregate until `ci-pipeline` lands, for pull requests #1, #2, #4 and #5. `AGENTS.md`, section 8, lists the exception with its date. Each merge still needs its own approval.
+- **7.3** The guarded merge, on 2026-12-28. The owner merged #1 after its child targeted `main`, and #1's head held `main`'s tip.
+  - P is `b5a7e80`, S is `fab5710`, `main` is `fab5710` (S itself), and the tip was `eed7cb0`.
+  - Preconditions: S was on `main` (exit 0) and not in the branch (exit 1).
+  - Guard A: the branch holds P (exit 0). Guard B: S and P have the same tree, `4bf5000f7c6f`.
+  - Step 4 gave the merge commit `da7c36c`. Guard C: its tree is the tip's, `10b1f229bbf0`.
+  - Step 6: `main` gained nothing after the squash, so both sides of the first check are empty. Second check: both patch ids are `39108e96e70a`.
+  - `main` gained nothing before or after the squash and the tree did not change, so the checks of section 6 need no new run.
