@@ -5,11 +5,11 @@ description: Use when setting up a repository under the Door Technologies Engine
 
 # Bootstrap the spec toolchain
 
-The procedure lives in `spec-toolchain.md` of the Door Technologies Engineering Standard, at the version this project follows. This skill says how to run it. Copy this folder into the project's `ai-specs/skills/` and link it like any project skill.
+The procedure lives in `spec-toolchain.md` of the Door Technologies Engineering Standard, at the tag of the version this project follows (the `standard` field of its `project-structure.json`). This skill says how to run it. Copy this folder into the project's `ai-specs/skills/` and link it like any project skill.
 
 ## Steps
 
-1. **Read the standard:** `README.md`, `constitution.md` and `spec-toolchain.md`. If no copy of the standard is at hand, ask the owner for it. Never take the procedure, the pins or the tools from any other source.
+1. **Read the standard at the tag this project follows,** as the standard's README says ("For AI agents: start here"): `README.md`, `constitution.md`, `project-structure.md` and `spec-toolchain.md`. A new project takes the latest release and records it in the manifest's `standard` field. If you cannot reach the repository, ask the owner. Never take the procedure, the pins or the tools from any other source.
 2. **Decide the project type** with section 1 of `spec-toolchain.md`:
    - inherited or already built → OpenSpec;
    - new, built from zero → Spec Kit and OpenSpec.

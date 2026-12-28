@@ -2,16 +2,16 @@
 
 | | |
 |---|---|
-| Version | 1.1.0 |
-| Date | 2026-12-21 |
+| Version | 1.2.0 |
+| Date | 2026-12-22 |
 | Applies to | Every product, service, app, script and document built by or for Door Technologies, by any AI coding agent or person |
 | Source | The rules the owner set or approved while building DoorApp (2026-08 to 2026-12), generalized so they hold for any stack and architecture |
 | Amendments | Only with the owner's explicit approval, through a reviewed change to this standard (see Article 9) |
 | Project | DoorPortafolio, the repository `Door-Technologies-Portafolio` |
-| Standard followed | Door Technologies Engineering Standard 1.1.0, commit `5c9a29cf940d3207705d685ab515afb03f9d06c7` |
-| Adapted | 2026-12-22: links point to the standard, and the project facts are in "Project adaptation" at the end. No rule was removed or loosened (Article 9) |
+| Standard followed | Door Technologies Engineering Standard 1.2.0, tag `v1.2.0`, commit `f5a986be5d81edbcd44c5a6c18cd79129577394e` |
+| Adapted | 2026-12-23, first on 2026-12-22: links point to the standard, and the project facts are in "Project adaptation" at the end. No rule was removed or loosened (Article 9) |
 
-This file is the top-level rule set. It is this project's copy of the standard's `constitution.md`, linked from [AGENTS.md](../AGENTS.md), which [CLAUDE.md](../CLAUDE.md) imports. Detailed practices live in the standard's `methodology.md`, `engineering-practices.md`, `qa-standard.md` and `configuration.md`; the [development guide](standards/development-guide.md) says where to read the standard. They implement this constitution and never contradict it.
+This file is the top-level rule set. It is this project's copy of the standard's `constitution.md`, linked from [AGENTS.md](../AGENTS.md), which [CLAUDE.md](../CLAUDE.md) imports. Detailed practices live in the standard's `methodology.md`, `engineering-practices.md`, `qa-standard.md`, `configuration.md` and `project-structure.md`; the [development guide](standards/development-guide.md) says where to read the standard. They implement this constitution and never contradict it.
 
 ## Terms
 
@@ -31,6 +31,8 @@ This file is the top-level rule set. It is this project's copy of the standard's
 4. Tool and agent defaults.
 
 When two sources conflict, the agent states the conflict and follows the higher one. It never resolves a conflict silently.
+
+Where this standard speaks, an agent applies it as written and never substitutes its own structure, tool, version or rule. Where it is silent on one of those, the agent asks the owner before choosing, and proposes an amendment when the answer should hold for every project (Article 9).
 
 ---
 
@@ -105,7 +107,7 @@ When two sources conflict, the agent states the conflict and follows the higher 
 
 **3.5 Zero findings in static analysis.**
 - Builds run with warnings as errors.
-- Linters, security analyzers and framework doctors (for example SonarQube rules, ESLint with sonarjs, React Doctor) report zero findings on every touched file, pre-existing ones included.
+- Linters, security analyzers and framework doctors (for example ESLint, the .NET analyzers, React Doctor, and Sonar's rules as far as gap 26 of the standard's `stack-profiles.md` allows) report zero findings on every touched file, pre-existing ones included.
 - A fix that changes behavior gets its characterization test first.
 - Cognitive complexity of 15 or less is the target for the whole codebase. New and touched code meets it at once. An existing codebase gets there by a ratchet: the number of violations never grows, and a touched file is brought under the limit in the change that touches it.
 - Measure with a non-incremental build: an incremental build skips unchanged files and can report a false zero.
@@ -115,6 +117,7 @@ When two sources conflict, the agent states the conflict and follows the higher 
 - **Floors:** line and branch coverage never fall below the recorded floor (a ratchet).
 - **Every pull request:** changed lines reach at least 90 % line and 80 % branch coverage.
 - **Critical modules:** listed in a versioned registry, with 100 % line and branch coverage and a mutation score of at least 80 %. The score is measured before every release build (a pre-build pillar, C6.7), and a lower score blocks the build.
+- **Stacks that cannot measure branches** (for example Go, or Swift on iOS): a mutation score of at least 80 % over all the code, measured before every release build, replaces every branch threshold of this clause (the branch floor, 80 % branch coverage of changed lines and 100 % branch coverage of critical modules), and a lower score blocks the build. The line thresholds still apply. Where no free mutation tool exists either, a release ships without that evidence only under the owner's signed waiver (Article 8). The stacks and tools are in the standard's `stack-profiles.md`, section 11.
 - **Exclusions:** only through a versioned exclusion registry, each entry with a category and a reason. Reasons and evidence name the code (type, method, relationship), never a line number, because line numbers go stale when the code moves.
 - **Defensive code that cannot run** is kept, listed as such, and stays measured. The gates accept it only while its listing passes every check.
 
@@ -142,7 +145,7 @@ Never break behavior the owner already confirmed.
 1. tests written first, seen red, then green;
 2. full suites green (unit, real-engine integration where a guarantee depends on it, front-end, web apps);
 3. zero findings from the build, linters and doctors on touched files;
-4. coverage gates met and every scenario traced;
+4. coverage gates met, every scenario traced, and the structure check passing (7.6), or, until the change that adds it, its absence recorded as a gap (the standard's `project-structure.md`, section 10);
 5. specialist review where it applies, and findings fixed;
 6. legal and role gates stated explicitly (Article 4);
 7. documentation updated;
@@ -192,7 +195,7 @@ Never break behavior the owner already confirmed.
 - **Visual verification:** before reporting, render what the reader will see, at real widths (including the owner's laptop width), in both themes, mid-scroll and mid-animation, and look at every capture. Diagrams in published pages (HTML pages, PDFs, slides) ship as pre-rendered static SVG, checked in the viewer the reader uses. Markdown files in a repository may keep Mermaid source where the repository host renders it.
 
 **4.8 Naming and ownership.**
-- The company is Door Technologies. Every new project or app name starts with "Door" (DoorAdmin, DoorLanding...).
+- The company is Door Technologies. Every new product name, and every app's public name, starts with "Door" (DoorAdmin, DoorLanding...). Folders follow the standard's `project-structure.md`: an app's folder is its role (`apps/admin/`), and its public name lives in its build file, its README and the store listing.
 - Code is proprietary ("Copyright (c) <year> Door Technologies. All rights reserved."), unless the owner decides otherwise.
 
 ## Article 5. Security, privacy and data
@@ -233,6 +236,7 @@ Never break behavior the owner already confirmed.
 **5.6 Physical devices.**
 - The owner's phone is never driven by an agent (taps, screenshots, UI dumps), except in a joint session the owner starts. Then only QA accounts and the QA backend are used.
 - Emulators run only under their resource protocol (Article 7.2), with an explicit device serial in every command.
+- Measurements that need a physical device (for example Android performance benchmarks) run in one joint session per release, started by the owner. No paid device farm is used unless the owner approves its budget.
 - One-off screenshots and scratch scripts are deleted after use.
 
 **5.7 Private folders.** Agents do not open, list or write the owner's personal folders. The only exceptions are folders the owner authorized by name, and only for their stated purpose.
@@ -278,6 +282,7 @@ Force-push only to your own change branch (for example after a rebase), and only
 
 **6.6 Continuous integration at zero cost.**
 - **Free tiers only,** unless the owner approves a budget in writing. Estimate every new job's cost first and keep a 20 % margin.
+- **A gate whose only tool is paid** (a mutation tool, a static-analysis plan, macOS build machines) is a declared gap until the owner approves a budget for a concrete product. Until then, a release that depends on that gate ships only under the owner's signed waiver (Article 8). The current gaps are in the standard's `stack-profiles.md`, section 11.
 - **What runs:** jobs selected by the changed paths, one aggregator check that decides the merge, no scheduled runs unless the owner approves their cost, heavy suites on manual dispatch (a dispatch still spends minutes on a private repository).
 - **Workflow hygiene:** actions pinned by commit SHA, least-privilege permissions, timeouts on every job.
 - **Linting:** every workflow change is linted (actionlint).
@@ -316,6 +321,12 @@ Force-push only to your own change branch (for example after a rebase), and only
 - An existing entry is updated rather than duplicated, and wrong entries are deleted.
 - Session logs and save points record what is pushed, what is local, what waits for the owner, and the exact queue.
 
+**7.6 One project structure.** Every product follows the standard's `project-structure.md`, whatever its stack.
+- One product per repository: the fixed root, the apps under `apps/` named from the fixed roles, each app in its stack's layout, and the AI configuration (instruction files, agents, skills, settings, hooks, CI, registries) in its fixed places.
+- The product declares its structure in `project-structure.json`. The structure check, once the product has it, enforces it on every push and in CI, and the agent runs it before calling a change done; until then the gap is recorded (the standard's `project-structure.md`, section 10).
+- An agent never creates a root entry, an app, a package or a source folder that the file does not allow. It proposes the amendment or the manifest change and waits for the owner's approval.
+- An inherited product maps each standard path to its real path in the manifest, with the owner's approval and date. Moving to the standard paths is a planned change the owner approves. A new product uses the standard paths from its first commit.
+
 ## Article 8. Honesty about guarantees
 
 No one can promise zero defects. What this constitution guarantees is that every release passes gates with evidence, and that nothing ships while any gate is red. The only exception is a written, dated waiver that the owner signs for one named item (a defect or a check), recorded in the release report with its risk and its own change. An agent never waives a gate. Every estimate states its assumptions. Every limit of a verification is stated in the same report.
@@ -325,8 +336,11 @@ No one can promise zero defects. What this constitution guarantees is that every
 - This standard (every file in its repository, this one included) changes only through an amendment: a reviewed change with the reason and the rule it replaces.
 - It takes effect only after the owner approves it.
 - The whole standard carries one version, recorded in its changelog; this file's header shows the same number. The version follows semantic versioning: a new rule or a stricter rule is a minor version; removing or loosening a rule is a major version; a wording clarification that changes no rule is a patch version.
-- Projects record which version of the standard they follow.
-- **What a project adapts without an amendment:** its placeholders and facts (the owner's language, roles, stack, legal framework, names, ports, paths), its tool choices from the standard's `stack-profiles.md`, stricter thresholds and extra rules. Loosening or removing a rule for one project needs the owner's exception, recorded with its date in the project's instruction file. If it should hold for every project, it becomes an amendment here.
+- **Versions are tagged and pinned.**
+  - Each approved version is tagged `vX.Y.Z` on its merge commit and published as a release whose notes are its changelog entry.
+  - A project records the version it follows in the `standard` field of its `project-structure.json` (the standard's `project-structure.md`, section 9). Its agents read the standard only at that version's tag, never from `main` or from a local copy that may hold unapproved work (the standard's `README.md`, "For AI agents: start here"). `docs/constitution.md` is that tag's constitution, adapted only as this article allows.
+  - Moving a project to a newer version is a reviewed change in the project. It updates the `standard` field, the copies of the constitution and the lists of the structure check together, and it applies the new rules or records the owner's dated exceptions.
+- **What a project adapts without an amendment:** its placeholders and facts (the owner's language, roles, stack, legal framework, names, ports, and the paths that the standard's `project-structure.md` leaves to the product), its tool choices from the standard's `stack-profiles.md`, stricter thresholds and extra rules. Loosening or removing a rule for one project needs the owner's exception, recorded with its date in the project's instruction file; an exception to the structure lives in `project-structure.json` (the standard's `project-structure.md`, section 9.3). If it should hold for every project, it becomes an amendment here.
 - **How the standard learns.** It improves from evidence, at every opportunity:
   - A defect found after its change was merged (in QA, in a release or in production) gets a root cause, and its fix includes the check that would have caught it: a test, a gate or a rule.
   - When a lesson, a fix or a correction from the owner would hold in other projects, the agent proposes it here as an amendment, generalized and without project data.
@@ -338,7 +352,7 @@ No one can promise zero defects. What this constitution guarantees is that every
 
 ## Project adaptation (Article 9)
 
-The facts this project fills in. They add to the articles above and never loosen them. Exceptions the owner approved are recorded, with their dates, in [AGENTS.md](../AGENTS.md).
+The facts this project fills in. They add to the articles above and never loosen them. Exceptions the owner approved are recorded, with their dates, in [AGENTS.md](../AGENTS.md); the structure's exceptions are recorded in `project-structure.json`, with their own approval.
 
 - **Product:** DoorPortafolio, the public professional portfolio of the founder of Door Technologies. Static pages are served by a small Express 5 server on Node.js, deployed on Render. Airtable is the data store and EmailJS sends the e-mail.
 - **Languages:** the owner's language is Spanish (Article 1.1), and so is the users' language (Article 1.2).
@@ -350,4 +364,6 @@ The facts this project fills in. They add to the articles above and never loosen
 - **QA environment (Article 5.2):** none exists yet. Until one does, automated tests replace Airtable and EmailJS at the HTTP boundary, and no test, script or manual check calls either service.
 - **Personal-data law (Articles 4.1 and 5.4):** Colombia's Ley Estatutaria 1581 de 2012 and its regulations (Decreto 1377 de 2013, compiled in Decreto 1074 de 2015), supervised by the Superintendencia de Industria y Comercio.
 - **Time zone:** America/Bogota, for the process, CI and production. Production's setting on Render is an open question in the [development guide](standards/development-guide.md).
+- **Force pushes (Article 6):** never, in any form. This rule is stricter than Article 6, which allows a lease on one's own change branch, and it matches the standard's settings template, which denies every form. A branch whose parent was squash-merged takes `main` through the guarded merge of the [development guide](standards/development-guide.md).
+- **Project structure (Article 7.6):** an inherited product. `project-structure.json` at the root declares its real layout: the one app, `landing`, lives at the repository root with its own layout. Each of the app's root entries, like every other path that departs from the standard's layout, is an exception that names the change removing it. Moving a path to the standard's layout is a planned change that the owner approves. The structure check does not exist yet, and no path can meet some rules yet, such as a missing mandatory entry; the gap table of the [development guide](standards/development-guide.md) records each one with the change that closes it.
 - **Trace tags (Article 3.3):** `// spec: <capability>/<requirement>/<scenario>` before a `node:test` test, and `@spec:<key>` on a Gherkin scenario.

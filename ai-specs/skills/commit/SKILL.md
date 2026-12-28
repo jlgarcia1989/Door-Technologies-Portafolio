@@ -98,6 +98,6 @@ If the user **explicitly** requested no git operations (e.g. "no PR", "only comm
 # Notes
 
 - **Description-only**: When the user asks for no PR or only the commit text, output the staging plan and message only; do not run any git or `gh` commands.
-- Do not run destructive git commands. Force-push only your own change branch, with `--force-with-lease=<branch>:<sha>`; never rewrite `main` or a shared branch.
-- If there are conflicts or the push is rejected, report the situation and suggest next steps (e.g. pull/rebase then push), and follow the force-push rule above.
+- Do not run destructive git commands. Never force-push, in any form, and never rewrite `main` or a shared branch (`AGENTS.md`, section 8).
+- If there are conflicts or the push is rejected, report the situation and suggest next steps, for example merging the remote branch and pushing again. A branch whose parent was squash-merged takes `main` through the guarded merge of the development guide, never a rebase.
 - When arguments are provided, **only** the changes tied to those features are staged and committed; everything else remains in the working tree for a separate commit or PR.

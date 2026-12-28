@@ -88,7 +88,7 @@ The code is JavaScript with no type checker, so types are guarded by hand ([AGEN
 - Stage by explicit path; never stage files the change did not touch (C6.4). Write the commit message to a file and use `git commit -F <file>`.
 - Small, focused commits; each verified block is committed and pushed, and its pull request opened or updated (C6.2).
 - Pull-request descriptions follow the standard's template: Summary, What changes, Specialist review, Verification, Status.
-- `main` changes only through a squash-merged pull request that the owner approved, with the CI aggregate green. Never push to `main` (the `pre-push` hook blocks it), never use `--no-verify`, and force-push only your own branch with `--force-with-lease=<branch>:<sha>`.
+- `main` changes only through a squash-merged pull request that the owner approved, with the CI aggregate green. Never push to `main` (the `pre-push` hook blocks it), never use `--no-verify`, and never force-push, in any form. A branch whose parent was squash-merged takes `main` through the guarded merge of the [development guide](development-guide.md#the-guarded-merge), never a rebase.
 - `.gitattributes` keeps every text file in LF.
 
 ## 13. Known gaps in the current code

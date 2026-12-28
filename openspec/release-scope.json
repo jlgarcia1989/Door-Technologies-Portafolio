@@ -10,6 +10,10 @@
     {
       "change": "cleanup-unused-files",
       "scope": "in"
+    },
+    {
+      "change": "adopt-standard-1-2-0",
+      "scope": "in"
     }
   ]
 }

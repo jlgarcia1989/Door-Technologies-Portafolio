@@ -1,11 +1,21 @@
-# Dependency directories
+# What never lives in a repository: the standard's project-structure.md, section 11, and
+# configuration.md, section 14.
+
+# Installed dependencies
 node_modules/
 jspm_packages/
+.venv/
+Pods/
 
-# Build outputs, test results and coverage reports
+# Build outputs, packaged binaries, test results and coverage reports.
+# coverage/ is anchored to the root: the standard keeps its coverage registries in
+# scripts/quality/coverage/, and reports go to artifacts/.
 dist/
 build/
-coverage/
+*.apk
+*.aab
+*.ipa
+/coverage/
 test-results/
 playwright-report/
 blob-report/
@@ -17,17 +27,40 @@ blob-report/
 !.env.example
 js/config.local.js
 
-# Agent tools: link folders and personal settings.
-# The shared .claude/settings.json is versioned; .agents/skills/ is versioned and tool-managed.
-.claude/agents/
-.claude/skills/
-.claude/settings.local.json
-.cursor/agents/
-.cursor/skills/
+# Signing keys and keystores: they live in the user's home, never in a repository
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.p8
+*.mobileprovision
 
-# Temporary git worktrees: Claude Code's EnterWorktree and the using-git-worktrees skill.
-# No trailing slash, so `git check-ignore` also matches them before the folders exist.
-/.claude/worktrees
+# Private keys and certificates that hold one: section 11 names them without a pattern
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+id_ecdsa*
+
+# Database backups, dumps, database files and exports (Airtable exports CSV files). They belong
+# in a backups folder outside the repository, which the owner has not authorized yet.
+*.bak
+*.bacpac
+*.dump
+*.mdf
+*.ldf
+*.csv
+
+# Agent tools, in allow-list form: only the shared .claude/settings.json is versioned. The link
+# folders, the personal settings.local.json, Claude Code's worktrees and tool state stay out.
+# .agents/skills/ is versioned and tool-managed.
+.claude/*
+!.claude/settings.json
+# Cursor is not in the manifest's agentTools, so its whole folder stays out.
+.cursor/
+
+# Temporary git worktrees of the using-git-worktrees skill.
+# No trailing slash, so `git check-ignore` also matches it before the folder exists.
 /.worktrees
 
 # Local copy of the Door Technologies Engineering Standard.
@@ -43,15 +76,23 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Editors, other tools and OS files
+# Editors, machine settings, other tools and OS files
 .vscode/
 .idea/
+*.code-workspace
+local.properties
 .project
 .settings/
 .junie/
 .sixth/
 .DS_Store
 Thumbs.db
+
+# Design sources: only the optimized assets that the site ships are versioned
+*.psd
+*.sketch
+*.fig
+*.xd
 
 # Scratch folders
 scratch/

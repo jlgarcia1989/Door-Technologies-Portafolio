@@ -61,7 +61,13 @@ Before continuing, enforce this rule:
 
 Run this path when modality is `frontend` or `mixed`.
 
-1. Start the local server with `npm start` (`http://localhost:3000`) with Airtable and EmailJS replaced by test doubles. If they cannot be replaced, stop and report the blocker.
+1. Start the local server (`http://localhost:3000`) the way the development guide's local endpoint check starts it, with every guard of the check:
+   - `node server.js` as the child of a Node process. Never `npm start`, which the deny rules block: npm runs the script from the package root, where dotenv loads the real `.env`;
+   - its working directory outside the repository, so dotenv finds no `.env`;
+   - an environment built from scratch, never inherited, with no provider credential (`AIRTABLE_API_KEY`, `EMAILJS_PRIVATE_KEY`);
+   - Airtable and EmailJS answered by test doubles, or every outbound connection blocked at a sink.
+
+   If the demo needs data or e-mail that no test double provides, stop and report the blocker.
 2. Use Playwright or an available browser tool to open `http://localhost:3000` and navigate to the target feature. Never open production URLs.
 3. Demonstrate feature behavior from the spec, one interaction at a time.
    - Example sequence for list/table features:
@@ -81,7 +87,7 @@ Run this path when modality is `frontend` or `mixed`.
 Run this path when modality is `backend-only` or `mixed`.
 
 1. Identify the endpoint(s) and sample payload(s) defined by the spec.
-2. Send curl requests only to the local server started with `npm start` (`http://localhost:3000`), with Airtable and EmailJS replaced by test doubles.
+2. Send curl requests only to the local server started as Step 2, item 1, says (`http://localhost:3000`), with Airtable and EmailJS replaced by test doubles.
 3. Never call Airtable or EmailJS, directly or through a server running with real credentials. There is no QA backend: Airtable is the production database and EmailJS delivers to real people.
 4. If the test doubles are not in place, send no request; stop and report the blocker.
 5. Include command and key response evidence in chat (concise).

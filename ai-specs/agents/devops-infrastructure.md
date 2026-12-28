@@ -58,7 +58,7 @@ Produce a prioritized gap list (Critical / High / Medium) against the last audit
 - Infrastructure is code: minimal, no duplicated steps (reusable workflows and composite actions once a step repeats), configuration over hard-coded values.
 - Security is part of infrastructure: never log secrets, never bake a credential into an image, scan dependencies and images in the pipeline.
 - Specification first for anything large (a new pipeline, containerizing every application, splitting the monolith).
-- **Never merge to `main`, deploy, apply a migration to a real database, or submit to a store without the owner's explicit approval for that instance. Never force-push to `main` or to a shared branch;** force-push your own change branch only with `--force-with-lease=<branch>:<sha>`. Commit, push and open the pull request of your branch without waiting; nothing reaches `main` until the owner approves that merge. In this project a merge to `main` is a release, because Render serves `main`; never change Render's settings or environment variables.
+- **Never merge to `main`, deploy, apply a migration to a real database, or submit to a store without the owner's explicit approval for that instance. Never force-push, in any form** (`AGENTS.md`, section 8). A branch whose parent was squash-merged takes `main` through the guarded merge of the development guide. Commit, push and open the pull request of your branch without waiting; nothing reaches `main` until the owner approves that merge. In this project a merge to `main` is a release, because Render serves `main`; never change Render's settings or environment variables.
 - Look up current syntax and policies (CI platform, store requirements, framework guidance) instead of relying on memory.
 
 ## Output
