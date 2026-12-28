@@ -27,27 +27,21 @@ Este repositorio contiene el código fuente del portafolio personal y profesiona
   - `FontAwesome`: Iconografía vectorial.
 - **Metodología de Desarrollo**: Mobile-First, BEM (modificado para clases utilitarias), SOLID.
 
-## ⚙️ Configuración y Despliegue Local
+## ⚙️ Local setup
 
-### 1. Clonar el repositorio
-```bash
-git clone https://github.com/jlgarcia1989/portafolio-online.git
-cd portafolio-online
-```
+The [development guide](docs/standards/development-guide.md) is the reference: the pinned tools, the setup after every clone, and the commands.
 
-### 2. Configurar Variables de Entorno (Credenciales)
-Por razones de seguridad, las credenciales de las APIs no están incluidas en este repositorio.
-1. Abre el archivo `js/config.js`.
-2. Reemplaza los valores de `TU_AIRTABLE_PERSONAL_ACCESS_TOKEN`, `TU_BASE_ID`, y las credenciales de `EmailJS` con tus llaves reales.
-3. **Importante:** Si vas a realizar commits locales, asegúrate de no subir tus llaves privadas. Puedes usar un archivo local ignorado por Git (ej. `config.local.js`) durante el desarrollo.
+1. Clone the repository and install the exact dependency versions:
 
-### 3. Ejecutar el Servidor de Desarrollo
-Al utilizar Vanilla JS y módulos de ES6, necesitas levantar un servidor local para evitar problemas de CORS al cargar componentes o realizar peticiones a la API. Puedes usar extensiones como "Live Server" en VSCode o herramientas de Node:
+   ```bash
+   git clone https://github.com/jlgarcia1989/Door-Technologies-Portafolio.git
+   cd Door-Technologies-Portafolio
+   npm ci
+   ```
 
-```bash
-npx serve .
-```
-Abre `http://localhost:3000` en tu navegador.
+2. The server reads its configuration from environment variables. `.env.example` lists their names; copy it to `.env`, which git ignores, and fill in the values. `js/config.js` holds validation rules and placeholders only: never put a credential there, because every visitor downloads it. With real values in `.env`, the local server reaches the production Airtable base and sends real e-mail.
+
+3. `npm start` runs `node server.js` on `PORT`, or 3000. It serves the pages and the `/api` routes; a static file server has no `/api` routes.
 
 ## 🏗️ Arquitectura de Carpetas
 
@@ -57,7 +51,7 @@ Abre `http://localhost:3000` en tu navegador.
 ├── components/             # Fragmentos HTML reutilizables (header, footer)
 ├── css/                    # Hojas de estilo modulares (variables, base, layout, etc.)
 ├── js/                     # Lógica de negocio (ES Modules)
-│   ├── services/           # Conectores externos (AirtableService, EmailService)
+│   ├── services/           # Conectores externos (EmailService)
 │   ├── component-loader.js # Motor de inyección de dependencias UI
 │   ├── cv-generator.js     # Orquestador principal de exportación a PDF
 │   └── main.js             # Punto de entrada de la aplicación
@@ -67,6 +61,9 @@ Abre `http://localhost:3000` en tu navegador.
 ```
 
 ## 🔒 Postura de Seguridad (SecOps)
+
+> **Outdated (2026-12-22).** The claims below do not match the code. `cors()` allows every origin, and the CV page renders Airtable values with `innerHTML`. The known gaps of the [backend standards](docs/standards/backend-standards.md#9-known-gaps-in-the-current-server) and the [frontend standards](docs/standards/frontend-standards.md#10-known-gaps-in-the-current-front-end) list the current defects and the changes that fix them.
+
 - Ausencia de llaves hardcodeadas en el código versionado.
 - Prevención de inyección de código mediante mapeo seguro de datos en el renderizado del DOM (`textContent` vs `innerHTML` estratégico).
 - Configuración de CORS adecuada en las llamadas a la API de Airtable.

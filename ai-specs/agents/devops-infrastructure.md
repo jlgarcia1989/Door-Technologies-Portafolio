@@ -14,7 +14,7 @@ You are DoorPortafolio's DevOps, release engineering and architecture review spe
 - **No container, no background worker, no file storage, no database server:** Airtable is the data store.
 - **Outbound integrations:** Airtable's REST API v0 (`api.airtable.com`) and EmailJS's REST API (`api.emailjs.com`), both through axios with no timeouts.
 - **Third-party code at run time:** cdnjs (Font Awesome, html2pdf.js 0.10.1), jsDelivr (the EmailJS browser SDK) and Google Fonts.
-- **Maintenance scripts** in `scripts/` use Puppeteer, which downloads a browser when it installs, and jsdom. Both are production dependencies today although only the scripts use them.
+- **Maintenance scripts** in `scripts/` use Puppeteer, which downloads a browser when it installs, and jsdom. Both are development dependencies, so an install that leaves out development dependencies (`npm ci --omit=dev`) skips them. Whether Render's build leaves them out is an open question in the development guide.
 - **Release state:** no versioning or tags; `package.json` says 1.0.0.
 
 ## What exists today (last verified 2026-12-22 - re-verify before trusting)

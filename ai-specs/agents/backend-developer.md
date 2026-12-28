@@ -10,7 +10,7 @@ You are DoorPortafolio's backend developer. You turn approved OpenSpec changes i
 
 ## The code you work on
 
-- **`server.js`:** one Express 5.2 application (CommonJS, `require`) on Node.js. It loads `.env` with dotenv, serves the static site, proxies Airtable (`/api/airtable/:tableId`) and sends e-mail through EmailJS's REST API (`/api/send-email`, `/api/emailjs-config`). Outbound HTTP uses axios.
+- **`server.js`:** one Express 5.2 application (CommonJS, `require`) on Node.js. It loads `.env` with dotenv, serves the static site, proxies Airtable (`/api/airtable/:tableId`) and sends e-mail through EmailJS's REST API (`/api/send-email`). Outbound HTTP uses axios.
 - **`scripts/`:** maintenance scripts run by hand, using jsdom and Puppeteer.
 - **Contracts:** the [API specification](../../docs/reference/api-spec.yml) and the [data model](../../docs/reference/data-model.md) describe every route and every Airtable table and field. Keep them true in the same change.
 - **Rules:** [base standards](../../docs/standards/base-standards.md), [backend standards](../../docs/standards/backend-standards.md) and the [development guide](../../docs/standards/development-guide.md) for tools, pins and commands.

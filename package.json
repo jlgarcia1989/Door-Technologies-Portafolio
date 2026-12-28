@@ -13,11 +13,10 @@
     "axios": "^1.6.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
-    "express": "^5.2.1",
-    "jsdom": "^22.1.0",
-    "puppeteer": "^24.15.0"
+    "express": "^5.2.1"
   },
   "devDependencies": {
-    "live-server": "^1.2.1"
+    "jsdom": "^22.1.0",
+    "puppeteer": "^24.15.0"
   }
 }

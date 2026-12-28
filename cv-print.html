@@ -163,9 +163,8 @@
     <script type="module">
         /**
          * @fileoverview CV Premium Data Orchestrator
-         * Sigue principios SOLID (SRP, ISP) y Clean Code.
+         * Follows the SOLID principles (SRP, ISP) and Clean Code.
          */
-        import { CONFIG } from './js/config.js';
 
         const TABLES = {
             PROFILE: 'tbljXD6t94CrciNfY',
@@ -178,8 +177,6 @@
 
         class AirtableService {
             constructor() {
-                // Determine if we are running on the server or locally
-                const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
                 // Use relative path for proxy
                 this.baseUrl = '/api/airtable'; 
             }

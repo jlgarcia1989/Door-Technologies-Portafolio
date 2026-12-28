@@ -99,9 +99,10 @@ Colombia's Ley 1581 de 2012 applies ([constitution](../constitution.md), project
 |---|---|---|
 | Visitors | Name, e-mail, phone, message | `Contact Form Submissions`; the notification e-mail to the owner; the confirmation e-mail to the visitor (both through EmailJS) |
 | The owner | E-mail, phone, identity document type and number, signature | `Profile`; the CV made from it |
-| The owner | E-mail, phone (as a WhatsApp link) and a street address | `components/footer.html`, shown on every page; the e-mail also in `contacto.html` |
+| The owner | Personal data that the owner has to decide on | The public history of this repository, in a CV PDF that `cleanup-unused-files` deleted from `assets/` (finding AS-10 of the `application-security` agent) |
+| The owner | E-mail, phone (as a WhatsApp link) and a street address | `components/footer.html`, shown on every page, and `contacto.html` |
 | The owner | E-mail, phone and LinkedIn URL | Written in `scripts/scrape-to-airtable.js`, which copies them to `Profile` |
-| The owner | Two addresses for the notification e-mail | Written in `js/services/emailService.js` and in `server.js` |
+| The owner | Two addresses for the notification e-mail | Written in `js/services/email-service.js` and in `server.js` |
 
 Not defined yet: the consent text, the retention period and the deletion process for submissions (`contact-data-consent`). Finding AS-1 of the `application-security` agent also affects this data (`secure-airtable-proxy`).
 

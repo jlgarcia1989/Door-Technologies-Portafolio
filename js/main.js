@@ -11,22 +11,15 @@ import { CVGenerator } from './cv-generator.js';
 import { ContactForm } from './contact.js';
 
 /**
- * Inicialización principal al cargar el documento.
+ * Main initialization once the document has loaded.
  */
 document.addEventListener('DOMContentLoaded', async () => {
-    // 1. Cargar componentes compartidos (DRY)
+    // 1. Load the shared components (DRY)
     await ComponentLoader.loadAll();
 
-    // 2. Inicialización de módulos funcionales
+    // 2. Initialize the feature modules
     const nav = new Navigation();
     const scroll = new ScrollEffect('.reveal-on-scroll');
     const cv = new CVGenerator();
     const contact = new ContactForm('contact-form');
-    
-    // Log de estado del sistema (Depuración creativa)
-    console.group('%c Julian Garcia | Portfolio Engine ', 'background: #3b82f6; color: #fff; padding: 5px; border-radius: 3px;');
-    console.log('✔ Components Loaded: Sync OK');
-    console.log('✔ Navigation System: Active');
-    console.log('✔ Scroll Experience: Calibrated');
-    console.groupEnd();
 });

@@ -5,7 +5,7 @@ Rules for the static pages, the shared fragments, the CSS layers and the browser
 ## 1. Stack
 
 - Static HTML5 pages at the repository root, CSS in five layers, and Vanilla JavaScript ES modules that the browser loads natively (`<script type="module">`). No framework, bundler or transpiler.
-- Third-party browser code, loaded from CDNs at an exact version: html2pdf.js 0.10.1 (cdnjs), Font Awesome 6.5.1 (cdnjs; `cv-print.html` loads 6.0.0), and the Inter and Montserrat fonts (Google Fonts, linked only by `index.html`, `experiencia.html`, `cv-print.html` and `cv-template.html`, although `css/base.css` uses them on every page). `contacto.html` also loads the EmailJS browser SDK (`@emailjs/browser@3`, jsDelivr), whose version floats within major 3. html2pdf.js and the EmailJS SDK load at the end of `<body>`.
+- Third-party browser code, loaded from CDNs at an exact version: html2pdf.js 0.10.1 (cdnjs), Font Awesome 6.5.1 (cdnjs; `cv-print.html` loads 6.0.0), and the Inter and Montserrat fonts (Google Fonts, linked only by `index.html`, `experiencia.html` and `cv-print.html`, although `css/base.css` uses them on every page). `contacto.html` also loads the EmailJS browser SDK (`@emailjs/browser@3`, jsDelivr), whose version floats within major 3. html2pdf.js and the EmailJS SDK load at the end of `<body>`.
 
 ## 2. Pages
 
@@ -19,7 +19,7 @@ Rules for the static pages, the shared fragments, the CSS layers and the browser
 - `js/main.js` is the entry point of every public page. On `DOMContentLoaded` it loads the shared fragments (`ComponentLoader`) and then starts `Navigation`, `ScrollEffect`, `CVGenerator` and `ContactForm`; each one does nothing on a page that lacks its elements. `cv-print.html` has its own inline module, which `js/cv-generator.js` runs again inside the current page to build the PDF.
 - One responsibility per module, exported by name. A class only when it holds state; otherwise functions.
 - API clients live in `js/services/`. The browser calls only the server's `/api` routes, never a provider.
-- `js/config.js` holds the validation rules, display defaults and placeholders. It never holds a real key. The server must apply the same validation rules; today it checks only that the fields are present ([base standards](base-standards.md), section 13).
+- `js/config.js` holds the validation rules and placeholders. It never holds a real key. The server must apply the same validation rules; today it checks only that the fields are present ([base standards](base-standards.md), section 13).
 - No inline scripts and no inline event handlers in new code: behavior lives in modules, so a Content Security Policy can forbid inline code.
 
 ## 4. CSS
@@ -65,10 +65,11 @@ Besides the cross-layer gaps in [base standards](base-standards.md), section 13:
 |---|---|
 | html2pdf.js loads on every page before anyone asks for the CV (the CV button sits in the shared header) | `fix-cv-generation` |
 | A CV failure is silent: a failed read, an empty `Profile` or a record without `Period` still marks the data ready, so the PDF is saved empty or partial with no message; `window.cvDataReady` is never reset, so a second download can print before its data loads | `fix-cv-generation` |
-| No Subresource Integrity on CDN resources; the EmailJS SDK floats within major 3 and is only an unused fallback (its keys in `js/config.js` are placeholders) | `harden-contact-email` |
+| No Subresource Integrity on CDN resources. The EmailJS SDK (`contacto.html`, line 148) floats within major 3 and serves only a fallback in `js/services/email-service.js` (line 52) that can never work: `js/config.js` holds placeholders, no file may hold the real keys, and no route serves them any more | `harden-contact-email`, which deletes the EmailJS script and its fallback instead of pinning them |
+| `js/main.js` keeps four unused local variables (lines 21-24: `nav`, `scroll`, `cv`, `contact`). Dropping only the bindings would leave bare `new X()` statements, which SonarJS rule S1848 flags; the fix is a start function per module | `lint-and-complexity-gates` |
+| Browser code still writes debugging output, against the base standards (section 6): `console.log` and `console.warn` in `js/contact.js` (lines 105 and 109) and in `js/services/email-service.js` (lines 41, 46, 48 and 60). The other `console` calls report real errors with `console.error`, which section 6 allows when they carry no personal data | `harden-contact-email` |
 | Six public pages do not load the Inter and Montserrat fonts that `css/base.css` uses, so they fall back to the browser's sans-serif | `content-and-accessibility-fixes` |
 | `og:image` and `twitter:image` point to `assets/og-image.png`, which does not exist (the server answers a missing file with `index.html`) | `content-and-accessibility-fixes` |
 | `proyectos.html` has an inline script that defines globals for its slider, inline `onclick` handlers, and an inline `<style>` with literal colors | `content-and-accessibility-fixes` |
 | No `prefers-reduced-motion` support | `content-and-accessibility-fixes` |
 | `assets/profile.png` weighs about 2.2 MB | `content-and-accessibility-fixes` |
-| `js/main.js` writes a console banner on every page | `cleanup-unused-files` |

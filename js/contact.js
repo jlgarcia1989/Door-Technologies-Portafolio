@@ -1,8 +1,8 @@
 /**
- * ContactForm - Versión Final Ultra-Robust
+ * ContactForm - final, ultra-robust version.
  */
 import { CONFIG } from './config.js';
-import { emailService } from './services/emailService.js';
+import { emailService } from './services/email-service.js';
 
 export class ContactForm {
     constructor(formId) {

@@ -3,8 +3,13 @@
   "approval": {
     "by": "jlgarcia1989",
     "on": "2026-12-22",
-    "reference": "Adoption plan approved by the owner on 2026-12-22, recorded in pull request #1 (bootstrap-spec-toolchain). No OpenSpec change is active yet, so no change is classified."
+    "reference": "Adoption plan and its Phase 2 queue of changes approved by the owner on 2026-12-22, recorded in pull request #1 (bootstrap-spec-toolchain). Each change is classified in the pull request that creates it."
   },
   "rule": "Every active change under openspec/changes is classified. 'in' = ships in the next release; its delta requirements count toward the release trace. 'out' = does not ship in the next release, with the reason; its requirements are listed in the trace report and never counted. openspec/specs (archived behavior) is always in scope. A new change is classified here in the pull request that creates it, and its entry is removed in the pull request that archives or drops it.",
-  "changes": []
+  "changes": [
+    {
+      "change": "cleanup-unused-files",
+      "scope": "in"
+    }
+  ]
 }

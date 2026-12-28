@@ -43,6 +43,26 @@ Agent links and git hooks are not versioned, so every clone needs this setup onc
 | `openspec list --json` | Lists the active changes | |
 | `bash scripts/link-agent-artifacts.sh --check` | Checks the links in `.claude/agents/` and `.claude/skills/` | Part of the completion gate (`AGENTS.md`, section 6) |
 
+## Local endpoint check
+
+The mandatory steps (Step N+2) allow an endpoint check on a local server only with Airtable and EmailJS replaced by test doubles, never with the real credentials of `.env`. Until `ci-pipeline` ports this check to an automated HTTP test and retires the mode, the check runs as described here. `cleanup-unused-files` built it: its driver is `endpoint-check.cjs`, in that change's `reports/` folder (under `openspec/changes/archive/` once the change is archived). A later change never copies the driver: it writes its own plan file, modeled on that change's `endpoint-plan.json`, and gives the driver its own output folder.
+
+- **Preconditions, which the driver checks before it starts anything:**
+  - `server.js` loads dotenv with no path, so dotenv looks for `.env` in the working directory only.
+  - The server's only outbound client is axios, which honors the proxy variables. The driver stops if `server.js` loads a network module, uses Node's own `fetch`, `WebSocket` or `EventSource`, or sets the axios options `proxy` or `adapter`. Node's own clients ignore the proxy variables unless `NODE_USE_ENV_PROXY=1` is set, and with that flag Node refuses every axios request before it connects, so no environment lets the sink see both kinds; `env-proxy-probe.cjs`, next to the driver, shows it. A server that needs another client is checked by the automated tests of `ci-pipeline` instead.
+- **Packages:** `npm ci --omit=dev --ignore-scripts` installs the runtime packages and runs no install script.
+- **Process:** the driver starts `node server.js`, never `npm start`, with its working directory outside the repository, so dotenv finds no `.env`. npm runs a script from the package root, where dotenv would load the real `.env`.
+- **Environment:** built from scratch, never inherited, because dotenv never overrides a variable that is already set. It holds `SystemRoot`, `PATH`, `PORT`, `HTTPS_PROXY` and `HTTP_PROXY`, plus the plan's canary values. A plan may never set `AIRTABLE_API_KEY`, `EMAILJS_PRIVATE_KEY` or `NODE_USE_ENV_PROXY`, so the Airtable routes answer 500 before any outbound call.
+- **Sink:** both proxy variables point at a port that the driver holds. It closes every connection, and any connection while the server runs fails the run.
+- **Positive control:** before the server starts, a child process with the same environment sends one `https://` and one `http://` request to `positive-control.invalid` through the repository's axios. The sink must count exactly two connections, or the run stops.
+- **Requests:** only paths that call no provider. The driver refuses a plan that holds any other `/api/` path, in any letter case.
+- **Files:** a referenced file counts as present only if HEAD tracks it with exactly that letter case, because Render runs Linux. A served file's bytes on disk must equal its blob in HEAD, so the evidence records the committed bytes.
+- **Bodies, not only status codes:** the fallback answers every unknown path with `index.html` and 200, so a file passes only when its body equals the file on disk.
+- **What it proves:** no requested response reflects a canary, and nothing reached the sink. It says nothing about files it did not request.
+- **Evidence:** the commit, the hashes of the plan and the driver, and per request the method, path, status, length and SHA-256 of the body, with the control, sink and canary counts. Never environment values, machine paths or server logs.
+
+Run it as `node endpoint-check.cjs <repository> <work folder outside the repository> <plan.json> <baseline|after> <output folder>`. `controls.cjs`, in the same folder, proves that its guards fail on bad input.
+
 ## Stack profile
 
 The tool for each quality gate, from the standard's stack profiles (Node.js column and cross-stack tools). Each tool is pinned to an exact version and added to the table of tools above by the change that installs it; that change's proposal confirms the plan below.
@@ -152,7 +172,7 @@ Limits: the rules match the text of a command, so they cannot see what a script 
 
 ## Open questions
 
-- **Render:** the build and start commands (including whether the build runs any script of `scripts/`), the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), whether `NODE_ENV` is `production` (otherwise Express's error pages show stack traces), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render.
+- **Render:** the build and start commands (including whether the build runs any script of `scripts/`, whether it installs from the lockfile, and whether it leaves out development dependencies), the Node.js version, the time zone (production should run in America/Bogota, as the [constitution](../constitution.md) states), whether `NODE_ENV` is `production` (otherwise Express's error pages show stack traces), the auto-deploy setting, and whether `juliangarcia-portfolio.com` points at the service. Only the owner checks or changes Render.
 - **QA data:** whether to create a QA Airtable base with anonymized data (constitution 5.2). Until one exists, tests replace Airtable at the HTTP boundary.
 - **Legacy documents:** whether `README.md`, `DOCUMENTACION.md` and `CHANGELOG.md`, written in Spanish before the standard, are kept, translated or replaced by `docs/`.
 - **Package name:** `package.json` is still named `julian-garcia-portfolio`.
