@@ -45,7 +45,7 @@
     {
       "path": "assets",
       "rule": "section 2",
-      "reason": "The images and the CV PDF of the landing app, which the server serves from the repository root.",
+      "reason": "The images of the landing app, which the server serves from the repository root.",
       "source": "",
       "approvedBy": "",
       "approvedOn": "",
