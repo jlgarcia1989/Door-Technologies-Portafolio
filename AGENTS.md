@@ -34,7 +34,7 @@ This project follows the Door Technologies Engineering Standard 1.1.0 (commit `5
 ## 4. Project structure
 
 - **Server:** `server.js`, Express 5 (CommonJS) on Node.js. It serves the static files, proxies Airtable and sends e-mail through the EmailJS REST API. Configuration comes from environment variables: `.env` locally, Render in production.
-- **Pages:** the `*.html` files at the root, with shared fragments in `components/`, CSS layers in `css/` (`variables`, `base`, `layout`, `components`, `sections`), ES modules in `js/` (API clients in `js/services/`), and images and the CV PDF in `assets/`.
+- **Pages:** the `*.html` files at the root, with shared fragments in `components/`, CSS layers in `css/` (`variables`, `base`, `layout`, `components`, `sections`), ES modules in `js/` (API clients in `js/services/`), and images in `assets/`.
 - **CV:** `cv-print.html` renders the CV from Airtable, and `js/cv-generator.js` turns it into a PDF in the browser with html2pdf.js.
 - **Scripts:** `scripts/`, maintenance scripts run by hand (Puppeteer, jsdom).
 - **Specifications and docs:** `openspec/` (specs, changes, registries) and `docs/`.
