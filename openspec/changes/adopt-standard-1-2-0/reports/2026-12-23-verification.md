@@ -404,3 +404,7 @@ The link check is `cleanup-unused-files`'s `reports/link-check.cjs`, run as `nod
 ## 8. Requests after apply
 
 - **8.1** On 2026-12-23, `adopt-standard-1-3-1` (its design D3) asked for the lists of Sonar rule keys to leave this change's records, because version 1.3.0 of the standard adds to C5.8 that nobody passes the output of Sonar's downloadable analyzers to an agent. The task was added to `tasks.md` first (`AGENTS.md`, section 7). A scratch script then removed one parenthesized list of keys from each of six lines, after checking that each line held exactly one: line 154 of `docs/standards/development-guide.md`, line 281 of this change's `design.md`, and lines 239, 280, 341 and 378 of this report. Each sentence keeps its facts: diagnostics with Sonar rule keys arrived, after which file, and nothing was done because of them. The design's bullet adds that task 8.1 removed their list. `git grep -n -E "\b[A-Za-z]+:S[0-9]{3,5}\b"` prints nothing on this branch. Git history keeps the keys, in commits already pushed, and no history is rewritten.
+
+## 9. Follow-up of the parent branch
+
+- On 2026-12-28 `cleanup-unused-files` deleted the CV PDF of `assets/`, by the owner's decision. The merge of that branch left one conflict, the line of `AGENTS.md` (section 4) that named the file, and the manifest's reason for `assets` named it too. Both now name only the images. The manifest keeps the same entries, and its approval is still pending (task 7.3).
