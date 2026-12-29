@@ -87,13 +87,13 @@ A merge to `main` does not finish a release. Render builds it first, and when a 
 
 1. On the Deploys page of the service in Render, the live deploy is the one of the merge's commit. If none started, "Manual Deploy" and then "Deploy latest commit" start it.
 2. The site shows what the release changed, as its pull request says.
-3. The CV downloads, with its data.
+3. The CV downloads, with its data. The page is loaded again before each CV: the second one of the same page can come out empty although everything works ([frontend standards](../standards/frontend-standards.md), section 10).
 
 ### An urgent release
 
 For a fault or a weakness that cannot wait for the queue:
 
-1. The branch starts from `main` and holds the repair only. Its pull request does not say how an open weakness can be abused ([base standards](../standards/base-standards.md), section 13).
+1. The branch starts from `main` and holds the repair only. Its pull request does not say how an open weakness can be abused ([base standards](../standards/base-standards.md), section 13). The branch of a weakness is pushed only when the owner is ready to finish the release: its difference shows what it repairs, and until the deploy the version before it is still in service.
 2. No gate is skipped. The owner approves the plan, and later the merge by its number.
 3. It ends with the check above.
 4. The open branches take `main` after it, in the order of the stack.
@@ -102,7 +102,7 @@ For a fault or a weakness that cannot wait for the queue:
 
 Two limits on going back come first:
 
-- **Never to a deploy that is older than `secure-airtable-proxy` or than `harden-contact-email`,** once each one is released. It brings back the finding that the change closed. When one of these two has a fault, the owner ends its credential at the provider instead: in Airtable, the server's token, for the data of the CV and the messages of the form; in EmailJS, the public key, for the e-mail. That reaches every version in service and needs no deploy, which taking the variable out of the host does. The owner then sees that a new CV comes out without its data, or that the form gives its error: only that shows that the credential no longer works. The pages go on, the routes of that provider answer an error, and step 2 follows. The repair needs a new credential in the host.
+- **Never to a deploy that is older than `secure-airtable-proxy` or than `harden-contact-email`,** once each one is released. It brings back the finding that the change closed. When one of these two has a fault, the owner ends its credential at the provider instead: in Airtable, the server's token, for the data of the CV and the messages of the form; in EmailJS, the public key, for the e-mail. That reaches every version in service and needs no deploy, which taking the variable out of the host does. The owner then proves that the credential no longer works. For Airtable, one address of the CV's data has to answer an error twice, a minute apart; for EmailJS, the form has to give its error. A CV without its data proves nothing, because it can come out empty with a credential that works. The pages go on, the routes of that provider answer an error, and step 2 follows. The repair needs a new credential in the host.
 - **Never to a deploy that is older than the last change of a credential.** It comes back with its old variables, so the revoked value returns, and the CV and the form fail. "Manual Deploy" and then "Deploy a specific commit" build the good version again with the variables of today.
 
 Then:

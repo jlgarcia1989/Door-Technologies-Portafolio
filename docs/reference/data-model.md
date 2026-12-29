@@ -8,11 +8,11 @@ This document lists the tables and fields **as the code uses them**. It was writ
 
 The code addresses the CV tables by id in `cv-print.html` and by name in `scripts/scrape-to-airtable.js`; Airtable accepts either. Whether each id and name refer to the same table cannot be confirmed from the code.
 
-"Written by: scraper" names the fields that `scripts/scrape-to-airtable.js` is written to fill. As committed it writes nothing: its credentials are placeholders, and its Experience step throws ([backend standards](../standards/backend-standards.md), section 9). Run with real credentials, it would delete the `Profile` record and create a new one with only the six fields it fills, losing `Location`, `DocType`, `DocNumber` and `SignatureAttachment`, and then stop at the Experience step.
+"Written by: scraper" names the fields that `scripts/scrape-to-airtable.js` is written to fill. As committed it writes nothing: its credentials are placeholders, and its Experience step throws ([backend standards](../standards/backend-standards.md), section 9). Run with real credentials, it would delete the `Profile` record and create a new one with only the six fields it fills, losing `Location`, `DocType`, `DocNumber` and `SignatureAttachment`, and then stop at the Experience step. If Airtable refused the new record or the deletion, `Profile` would end up empty or with two records.
 
 ### Profile
 
-Id `tbljXD6t94CrciNfY`, name `Profile`. One record: the CV uses the first one returned.
+Id `tbljXD6t94CrciNfY`, name `Profile`. The CV expects one record, and nothing checks it: with more, it uses the first one returned.
 
 | Field | Use in the code | Read by | Written by |
 |---|---|---|---|

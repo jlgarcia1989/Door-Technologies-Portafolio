@@ -117,7 +117,11 @@ The HTTP tests (`test/*.test.cjs`) run the real `server.js` and send it requests
 
 **What the harness does in every test:**
 
-- **Before the server starts:** once for each test file, a positive control sends two requests through the repository's axios, and the double must record both. Then the harness reads `server.js` and the local modules that it loads. It stops when one of them could call a provider without the double (another network client, or an axios with a proxy, an adapter, an agent or a socket of its own), or loads dotenv with options.
+- **Before the server starts:** once for each test file, a positive control sends two requests through the repository's axios, and the double must record both. Then the harness reads `server.js` and the local modules that it loads. It stops when one of them could call a provider without the double or read a `.env` file:
+  - it loads a module that is not in the list of `test/support/preconditions.cjs` (`axios`, `cors`, `dotenv`, `express` and `path`), or loads one by a name that is not plain text. A change that needs another module adds its name to that list in the same pull request, with a double when the module opens a connection;
+  - it uses one of Node.js's own clients, such as `fetch`;
+  - it gives axios a proxy, an adapter, an agent, a socket or a transport of its own, or changes its defaults;
+  - it loads dotenv with options.
 - **No `.env` and no credential:** the server's working directory is a new temporary folder, where dotenv finds no `.env`. Its environment is built from scratch, and its provider variables hold values made up for the run.
 - **No provider:** the proxy variables send every call of the server to the double, which forwards nothing. The test fails when the double refused a request, such as one to another address.
 - **No leak:** the test fails when a response holds one of the values made up for the run.

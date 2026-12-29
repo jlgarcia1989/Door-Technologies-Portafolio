@@ -40,7 +40,7 @@ Airtable has no page checksums, constraints, isolation levels or migrations. App
 
 ## Known findings (2026-12-22 - verify before trusting)
 
-- **DB-1:** `scripts/scrape-to-airtable.js` deletes the records of a table (only the first 100 it reads) before recreating them (lines 27-36 and 59), and its new `Profile` record lacks `Location`, `DocType`, `DocNumber` and `SignatureAttachment`, which the CV reads. Running it loses real data. It also fails before it writes experience records (a `ReferenceError`, lines 67-73).
+- **DB-1:** `scripts/scrape-to-airtable.js` deletes the records of a table (only the first 100 it reads) before recreating them (lines 27-36 and 59), and its new `Profile` record lacks `Location`, `DocType`, `DocNumber` and `SignatureAttachment`, which the CV reads. Running it loses real data. When Airtable refuses the new record, the table stays empty; when the deletion fails, two profiles remain. It also fails before it writes experience records (a `ReferenceError`, lines 67-73). It ends with exit code 0 in every case (line 120).
 - **DB-2:** the proxy does not protect the base's integrity yet (finding AS-1 of the `application-security` agent, private). `secure-airtable-proxy` fixes it.
 - **DB-3:** no backup, export or restore procedure exists, and the RPO and RTO are not defined.
 
