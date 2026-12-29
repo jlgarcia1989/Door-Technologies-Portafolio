@@ -22,9 +22,10 @@ It comes now because every change of the queue starts after it, so each one is d
 - **CI** (`.github/workflows/ci.yml`, design D5):
   - the guard step "Mandatory reviews", which `ci-required` reads last;
   - `ci-required` also fails when the job of a selected app did not run;
-  - new tests read the workflow and the manifest, so an app without its job fails;
+  - new tests read the workflow and the manifest and run the scripts of the steps, so an app without its job fails, and so does a guard whose failure would be lost;
   - the secret scan also reads what a merge commit changed.
-- **The trace check** (`scripts/quality/trace/`, design D6): the scenarios of a change that has brought only its plan are listed and not counted, and each scenario with a recorded red run needs its tagged test. Its keys take the form that the review check gives them.
+- **The trace check** (`scripts/quality/trace/`, design D6): the scenarios of a change that has brought only its plan are listed and not counted, and each scenario with a recorded red run needs its tagged test. Its keys take the form that the review check gives them. The list of the release scope is sorted by name, and its order stops meaning anything.
+- **The link check** (`scripts/quality/docs/`, design D13): it also judges each active change as it will be once archived. Under 1.4.0 the pull request of an archive may not repair a link, so the seven that would break are written from the root now.
 - **Permission rules** (`.claude/settings.json`, design D7): the template's 16 deny rules and 35 ask rules for the browser commands, with their PowerShell twins. No rule goes away.
 - **Assisted browser sessions** (design D8): `AGENTS.md` takes the rule and the development guide the pin. No provider's console is opened by this change, and the rules that keep agents out of Airtable, EmailJS and Render stay as they are.
 - **How a change is planned and delivered** (design D9): the mandatory task steps, `AGENTS.md` sections 6, 7 and 10, `openspec/config.yaml`, the pull-request template, Dependabot's settings, `.gitignore`, and the skill `bootstrap-spec-toolchain`.
@@ -51,8 +52,9 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
 ## Impact
 
 - **Files:**
-  - new: `scripts/quality/reviews/` (the check, its tests, the template, `own-paths.json` and its test), `scripts/ci/workflow.test.mjs`, the reader of the records in `scripts/quality/trace/`, and the reports of this change;
-  - changed: the eight definitions of `ai-specs/agents/`, the skills `bootstrap-spec-toolchain` and `commit`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/pull_request_template.md`, the trace check, `.claude/settings.json`, `.gitignore`, `AGENTS.md`, `docs/constitution.md`, `docs/infra/README.md`, the development guide, the base standards, the mandatory task steps, `openspec/config.yaml`, `openspec/release-scope.json` and `project-structure.json`.
+  - new: `scripts/quality/reviews/` (the check, its tests, the template, `own-paths.json` and its test), `scripts/ci/workflow.test.mjs`, a helper of `test/support/` that runs a script of the workflow, the reader of the records in `scripts/quality/trace/`, and the reports of this change;
+  - changed: the eight definitions of `ai-specs/agents/`, the skills `bootstrap-spec-toolchain` and `commit`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/pull_request_template.md`, the trace check, the link check, the header of `.gitleaksignore`, one test of `scripts/ci/`, `.claude/settings.json`, `.gitignore`, `AGENTS.md`, `docs/constitution.md`, `docs/infra/README.md`, the development guide, the base standards, the mandatory task steps, `openspec/config.yaml`, `openspec/release-scope.json` and `project-structure.json`;
+  - changed only in the form of their links: the documents of `ci-pipeline` and `cleanup-unused-files`.
 - **Every later change costs more:** a design review by eight specialists, a code review, and eight audits of the diff, two agents at a time. Architecture, security and infrastructure always read it in a session of their own. The other five may answer in one shared session when their domain looks untouched.
 - **The owner:**
   - approves this plan and the merge;

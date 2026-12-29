@@ -8,10 +8,6 @@
   "rule": "Every active change under openspec/changes is classified. 'in' = ships in the next release; its delta requirements count toward the release trace. 'out' = does not ship in the next release, with the reason; its requirements are listed in the trace report and never counted. openspec/specs (archived behavior) is always in scope. A new change is classified here in the pull request that creates it, and its entry is removed in the pull request that archives or drops it.",
   "changes": [
     {
-      "change": "cleanup-unused-files",
-      "scope": "in"
-    },
-    {
       "change": "adopt-standard-1-2-0",
       "scope": "in"
     },
@@ -20,11 +16,15 @@
       "scope": "in"
     },
     {
+      "change": "adopt-standard-1-4-0",
+      "scope": "in"
+    },
+    {
       "change": "ci-pipeline",
       "scope": "in"
     },
     {
-      "change": "adopt-standard-1-4-0",
+      "change": "cleanup-unused-files",
       "scope": "in"
     }
   ]
