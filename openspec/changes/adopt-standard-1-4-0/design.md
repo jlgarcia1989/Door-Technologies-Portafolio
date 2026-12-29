@@ -8,7 +8,7 @@ See proposal.md, "Why". The facts that shape the approach:
 - **Every piece was compared with this project** on 2026-12-28. Nothing here contradicts the new version: what follows is only what is missing.
 - **This branch** starts at `4748cce`, the tip of `feat/ci-pipeline` (pull request #3). The review check needs the workflow that #3 brings, and the trace check that changes here is part of #3 too.
 - **The project already does part of it:**
-  - `ci.yml` scans the whole history for secrets, stricter than the skeleton in most of what it reads. It leaves out what a merge commit itself changed;
+  - `ci.yml` scans the whole history for secrets, stricter than the skeleton in most of what it reads. It leaves out what a merge commit itself changed, and it judges each piece of each commit alone;
   - the trace check fails a tagged file that holds a skipped, to-do or empty test, which is stricter than the new rule;
   - the eight specialists exist, with no placeholder left;
   - `docs/infra/README.md` holds how a release ends, the urgent release and the way back.
@@ -99,20 +99,20 @@ Alternative: **update the definitions at the end, with the version.** Rejected: 
 
 | Specialist | Patterns | Why |
 |---|---|---|
-| `software-architect` | `^cv-print\.html$`, `^proyectos\.html$`, `^\.github/workflows/`, `^scripts/git-hooks/` | Code that runs, in files that the program does not take for code: two pages with inline scripts, the workflow and the hook |
+| `software-architect` | `^cv-print\.html$`, `^proyectos\.html$`, `^\.github/workflows/`, `^scripts/git-hooks/`, `^project-structure\.json$` | Code that runs, in files that the program does not take for code: two pages with inline scripts, the workflow and the hook. And the apps with their folders |
 | `application-security` | `^server\.js$`, `^js/`, `^components/`, `^[^/]+\.html$`, the script that fills the CV tables, `^scripts/generate-pdf\.js$` | Input from outside, personal data, calls to a service, what goes into a page, and the scripts that a page takes from other hosts |
-| `application-security`, also | `^test/support/`, `^scripts/quality/audit/`, `^\.gitignore$`, `^AGENTS\.md$` | What keeps the project safe: the harness that keeps the tests away from the real services, the list of accepted advisories, the file that keeps `.env` out of git, and the safety rules |
+| `application-security`, also | `^test/support/`, `^scripts/quality/audit/`, `^\.gitignore$`, `^\.gitattributes$`, `^AGENTS\.md$` | What keeps the project safe: the harness that keeps the tests away from the real services, the list of accepted advisories, the file that keeps `.env` out of git, the one that can close a file to its reviewers on GitHub, and the safety rules |
 | `database-administrator` | `^server\.js$`, `^js/contact\.js$`, `^js/config\.js$`, `^cv-print\.html$`, the script that fills the CV tables, `^docs/reference/data-model\.md$` | They name the tables and the fields of the store |
-| `devops-infrastructure` | `^server\.js$`, `^docs/infra/` | Its environment variables, its start, and the release |
+| `devops-infrastructure` | `^server\.js$`, `^docs/infra/`, `^\.gitattributes$`, `^project-structure\.json$` | Its environment variables, its start, and the release. The line endings of the hook and of the scripts, and the apps that the tests of the workflow read |
 | `ui-ux-designer` | `^js/`, `^server\.js$` | The browser modules draw what a visitor sees, and the server holds the design and the texts of the two e-mails |
 | `legal-compliance` | `^[^/]+\.html$`, `^components/`, `^assets/`, `^server\.js$`, `^js/`, `^scripts/generate-pdf\.js$` | The texts and images that a visitor sees, and what happens with personal data |
 
-  `product-strategy-analyst` has none: whether a visitor notices a new behavior is not a matter of paths. `qa-test-architect` has none, because the program already knows the folders of the tests. The list is only a net: each reviewer still applies the full table of the standard (`agents/README.md`).
+  `product-strategy-analyst` has none: whether a visitor notices a new behavior is not a matter of paths. `qa-test-architect` has none, because the program already knows the folders of the tests. The list is only a net: each reviewer still applies the full table of the standard (`agents/README.md`). A change that brings a file of this kind, such as `vercel.json`, brings its pattern in the same pull request, because the test refuses a pattern without a file.
 - **Its own test,** `own-paths.test.mjs`, fails in four cases:
   - a pattern matches no tracked file. A pattern that a renamed file leaves behind would protect nothing, in silence, so `move-site-to-apps-landing` has to move the patterns too;
   - a pattern does not start with `^`, or holds a `|`. With one path in each pattern, no path that is still there hides one that is gone;
   - the check accepts "not touched" for a specialist when a path of the table changed: a pattern can match its file and belong to another specialist;
-  - the check refuses the form of the file. The function that reads it is not exported, so the test runs the exported `main` in a throwaway repository.
+  - the check refuses the form of the file. The function that reads it is not exported, so the test runs the exported `main` in a throwaway repository. First it takes `GITHUB_STEP_SUMMARY` and every `GIT_*` out of its environment, as the copied tests do. Otherwise a green job would show in its summary that the reviews are not complete.
 - **Where its tests run:** in the guard step of CI, before the check judges anything; in the suites with coverage; and with the tests of the other gates. The repetition costs seconds on a runner of CI, where git starts faster. If a job comes near half of its ten minutes, the third run leaves them out.
 
 Alternatives:
@@ -124,7 +124,8 @@ Alternatives:
 Four parts, each with its test seen failing first. The tests live in `scripts/ci/workflow.test.mjs`. This project has no YAML parser, and actionlint already judges the syntax in CI. So they read the text of the workflow without its comments, and they run the scripts of its steps.
 
 1. **The guard step "Mandatory reviews"** is the last step of the job `changes`:
-   - it gives the program the base, the head and the author of the pull request. It passes at once when the commit is already in `main`, as in a push;
+   - it gives the program the base, the head and the author of the pull request. The base is the one that the step "Select the jobs" found with `scripts/ci/base-commit.mjs`, in a new output, `base`, so every gate compares with the same commit. On a pull request that is the first parent of GitHub's test merge. The skeleton takes the one that the event names, which can be older (`ci-pipeline`, D14): the work of a parent would then count as this change's, and a complete record would be red;
+   - it passes at once when the commit is already in `main`, as in a push. It asks for `refs/remotes/origin/main` by its full name, because a tag called `origin/main` would come first;
    - it runs the tests of `scripts/quality/reviews/` first, with the flags of the other test steps;
    - `ci-required` reads its outcome in its last step, which also runs when an earlier one failed. So every other gate reports first, and a missing review never hides another problem;
    - a step that somebody deletes leaves its outcome empty, and an empty outcome fails.
@@ -133,18 +134,20 @@ Four parts, each with its test seen failing first. The tests live in `scripts/ci
    - an app of `project-structure.json` has no output, no job, or no place in `ci-required`;
    - a job of the workflow is not among the needs of `ci-required`;
    - a step with `continue-on-error` is outside the job `changes`, has no `id`, or does not give its outcome to an output written exactly `${{ steps.<id>.outcome }}`; or a job has that key;
-   - `ci-required` does not read one of those outputs, or does not say `if: always()`;
-   - the step of `ci-required` that reads the guards has an `if`, or the one that reads the reviews has another than `${{ !cancelled() }}`;
+   - `ci-required` does not read one of those outputs;
+   - a step has an `if`, apart from two that are written exactly: `needs.landing.result == 'success'` on "Take the coverage report", and `${{ !cancelled() }}` on the last step of `ci-required`;
+   - the `if` of `ci-required` is not exactly `always()`, or its `name` is not exactly the expression of today, which gives the name of the required check only to a run that judges the whole change against `main`;
+   - the guard takes its base from another place than the output `base`;
    - a step sets `shell`, or a `defaults` of the workflow or of a job does, because the tests run every script with the default one.
-4. **The secret scan reads the merges and the files that change their name.** Its options for git gain two:
+4. **The secret scan also reads the final files, the merges and the files that change their name.** `gitleaks dir .` comes first, as in the skeleton, with the settings of the scan of the history. The history comes in pieces, and the scan judges each one alone: a name and its value that arrive in two commits are never together there, and in the final file they are. The options for git gain two:
    - `--diff-merges=first-parent`, the skeleton's own. Without it, git shows no change of a merge commit, so a line written while a conflict is resolved is read only after the squash, in `main`;
    - `--no-renames`. gitleaks skips some files by their name, such as a lock file or a picture. When one of them only gets another name, git shows a rename and none of its lines, so nobody would ever read them.
-   - The test makes a repository whose merge adds a line of its own, and where a lock file gets another name. It takes the options from the workflow, and looks for both lines in what git prints.
-   - **An accepted line that is still in a file** shows again in each merge that brings it, under the id of that merge. In a pull request, GitHub even checks out a merge of its own, whose id changes in every run. `.gitleaksignore` already asks for the form without a commit, `file:rule:line`, for such a line, because of the squash. Its header takes this second reason. The two entries of today name lines that no merge of this history shows again.
+   - The test makes a repository whose merge adds a line of its own, and where a lock file gets another name. It takes the options from the workflow, and looks for both lines in what git prints. It also fails when the workflow has no scan of the files, or gives it other settings.
+   - **An accepted line that is still in a file** shows again in each merge that brings it, under the id of that merge. In a pull request, GitHub even checks out a merge of its own, whose id changes in every run. `.gitleaksignore` already asks for the form without a commit, `file:rule:line`, for such a line, because of the squash. Its header takes this second reason. The scan of the files names no commit either, so two entries of that form come in: the id of the base, at the two lines of `server.js` that hold it today. A change that moves those lines writes the entries again. The scan is red until it does, and a number that is left behind could cover another line. The merge that brings `secure-airtable-proxy` is the first one. The two entries of today name lines that no merge of this history shows again.
 
-**The scripts run as GitHub runs them,** with `bash -e`. With `sh`, a script goes on after a command that fails, and a test would judge another behavior. On Windows the test starts `usr/bin/bash.exe` of the Git that `git --exec-path` names, by its full path, because a plain `bash` can be another system's. One helper in `test/support/` holds this, and `fetch-pinned-tool.test.mjs` takes its shell from it.
-- **The guard's script** runs in a throwaway repository, with a `node` of the test first in the path. On a commit that `origin/main` lacks, it calls the tests of the check, and then the check with the base, the head and the author. A failure of either one fails the step. On a commit of `origin/main` it calls nothing and passes.
-- **The scripts of `ci-required`** run with the variables that their own `env` names. For each guard, a run where only its outcome is `failure`, `skipped` or empty fails.
+**The scripts run as GitHub runs them,** with `bash -e`. With `sh`, a script goes on after a command that fails, and a test would judge another behavior. On Windows the test starts `usr/bin/bash.exe` of the Git that `git --exec-path` names, by its full path, because a plain `bash` can be another system's. One helper in `test/support/` holds this, and takes the name of the shell. `fetch-pinned-tool.test.mjs` asks it for `sh`, because the workflow starts that script so, and on the runner `sh` is another program. With `bash`, a comparison that only bash knows would pass the tests, and there an archive with a wrong checksum would be installed.
+- **The guard's script** runs in a throwaway repository, with a `node` of the test first in the path. On a commit that `origin/main` lacks, it calls the tests of the check, and then the check with the base, the head and the author. A failure of either one fails the step. On a commit of `origin/main` it calls nothing and passes. A tag called `origin/main` on a commit that the branch lacks changes nothing.
+- **The scripts of `ci-required`** run with the variables that their own `env` names, and with a temporary file as the summary of the job. For each guard, a run where only its outcome is `failure`, `skipped` or empty fails.
 
 Each of these faults, in a copy of the workflow, has to fail a test:
 
@@ -156,7 +159,10 @@ Each of these faults, in a copy of the workflow, has to fail a test:
 | `continue-on-error` on a step of `ci-required` or `landing` | The step fails and its job is green |
 | `ci-required` without `if: always()` | It is skipped when `changes` fails, and GitHub reports a skipped job as a success |
 | The outcome of another step in the output of this one | The output is read, and says nothing of the reviews |
-| An `if` on a step that reads an outcome | The step is skipped, and its job is green |
+| An `if` on a step that reads an outcome, or `failure()` in the one of the last step | The step is skipped, and its job is green |
+| A condition more after the `always()` of `ci-required` | The job is skipped in a pull request, and GitHub reports a success |
+| The fixed name `ci-required` | A stacked pull request gets the required check in green before it targets `main`, and a change of target starts no run |
+| The base that the event names, in the guard | It can be an older commit, and a complete record is red |
 | The right line inside a comment | A search in the raw text finds it |
 
 What a run judges, by event:
@@ -170,9 +176,7 @@ What a run judges, by event:
 
 A draft stays red until its record is complete. That is wanted: the red names each review that is missing.
 
-Not taken from the skeleton:
-- **`gitleaks dir .`,** the scan of the final files. The scan of the whole history reads every line that a commit ever added, and with part 4 also those of the merges and of the files that only changed their name. So that scan would read nothing more.
-- **Pull requests to `main` only.** This workflow also runs on stacked ones (`ci-pipeline`, design D6).
+Not taken from the skeleton: **pull requests to `main` only.** This workflow also runs on stacked ones (`ci-pipeline`, design D6).
 
 ### D6. The trace check
 
@@ -259,7 +263,7 @@ Alternative: **add only the `Bash` rules.** Rejected: while the tool is on, the 
 
   It is an exception to constitution C6.2, "Always pushed", which stands above that document. So the owner approves it by its name (task 2.6), and `AGENTS.md`, section 8, records it with its date. The other texts that tell an agent to push name it too: the bullet of `AGENTS.md` on commits, the base standards and the skill `commit`. Without that approval, C6.2 stays as it is, and the rule does not enter.
 - **The last look of the author.** The fingerprint does not cover the record, `tasks.md` and `reports/`. So in every change, after the last review, the author reads the three once more: no capture, no secret, no personal data, and nothing on how an open weakness can be abused.
-- **A pull request of Dependabot** has no record. The review check accepts it only while the bot wrote every commit, and today's documents send a person or an agent to its branch. So `docs/infra/README.md` says that nobody commits, amends or merges there, "Update branch" included, that the comments `@dependabot rebase` and `@dependabot recreate` do that work, and that its code review is a comment that the owner looks for before the merge. The reviewer looks for GitHub's `Verified` mark on every commit, because the check reads only the author that a commit declares, and calls `legal-compliance` when a package changed its licence (C3.9). When its update closes an accepted advisory, a change of its own brings the update and takes the entry out, and the bot's pull request is closed. The design of `ci-pipeline` says otherwise in one sentence, which this change corrects, because agents read it until it is archived.
+- **A pull request of Dependabot** has no record. The review check accepts it only while the bot wrote every commit, and today's documents send a person or an agent to its branch. So `docs/infra/README.md` says that nobody commits, amends or merges there, "Update branch" included, that the comments `@dependabot rebase` and `@dependabot recreate` do that work, and that its code review is a comment that the owner looks for before the merge. The reviewer looks for GitHub's `Verified` mark on every commit, because the check reads only the author that a commit declares, and calls `legal-compliance` when a package changed its licence (C3.9). When its update closes an accepted advisory, a change of its own brings the update and takes the entry out, and the bot's pull request is closed. The design of `ci-pipeline` says otherwise in one sentence, which this change corrects, because agents read it until it is archived. The ruleset that the same document proposes to the owner, against force pushes on every branch, leaves `dependabot/**` out: the bot rebases with a force push.
 - **The code review.** The skill `adversarial-review`, or the agent tool's own review, runs in a fresh session. The skill's severities are written in the record's scale: a blocker is critical and a major is high. A minor is medium or low, as the reviewer says. Step N+5 holds that sentence, and the skill stays as it is.
 - **`AGENTS.md`:** section 6 names the pin of Playwright. Section 7 reaches until the merge, and sends the new part of a plan back to its specialists. Section 10 is new, "Mandatory tests and reviews".
 - **`openspec/config.yaml`, the pull-request template, `docs/standards/base-standards.md` and the skill `commit`** name the reviews as the new texts do.
@@ -272,11 +276,15 @@ Alternative: **add only the `Bash` rules.** Rejected: while the tool is on, the 
 - **Before the merge, which is the release here:**
   - what must be green, and what no tool checks yet, named as missing;
   - every open defect, from four places: the review records, archived ones included; the known findings of `ai-specs/agents/application-security.md`; the audit of the whole product (D11); and the private advisories. None is critical or high. Otherwise the release waits, or the owner signs a dated waiver for each one, with its risk and the change that closes it (constitution, Article 8). When the finding is public, the pull request holds the waiver, which never says how the finding can be abused. When it is not, the waiver is written where the finding is kept, and the pull request says only that the waivers of that date are there: a list of their ids would tell how many are open (D11);
-  - every legal text that the release shows, approved by a licensed lawyer;
-  - the export of the store, when the release changes what the server writes there.
+  - every legal text that the product shows, approved by a licensed lawyer or named in such a waiver;
+  - the export of the store, when the release changes what the server writes there;
+  - the deploy that is live, and that Render can put it back. The owner reads both in Render, and the pull request holds its commit, so that nobody looks for it with the site down.
 - **The go/no-go,** in the pull request: the agent lists each gate with its evidence, and the owner's approval of the merge is the go.
-- **The order:** the merge; the tag `release-<date>` on its commit; the deploy; the three checks that the section on a finished release already names, once when the deploy is live and again an hour later; and the sign that orders the way back, which the owner decides.
-- **The report.** For each release, the pull request holds the evidence, and a comment after it holds the result of the checks. A file `docs/infra/releases/<date>.md` is written for a public release only. For this product, that is a major version, which the owner names, or the first deployment of a new app.
+- **The order:** the merge; the tag `release-<date>-pr<number>` on its commit, which does not repeat when two changes merge on one day; the deploy; and the three checks that the section on a finished release already names, once when the deploy is live and again an hour later. Each time, the owner also looks for new errors in the log. The site has no health check yet, and the document names it as missing (`harden-web-server`).
+- **What stops it.** A step that fails stops the release, and no other change merges before the second check is written. The way back is ordered by any of these: a page does not load, the CV does not download, or the log repeats an error that the version before did not have. The log also tells about the form, because no check sends a message. The owner decides it.
+- **A merge that changes nothing of the site** (no page, module, style, image or package, and not the server) owes only the first check: the live deploy is the one of its commit.
+- **The report.** For each release, the pull request holds the evidence, and a comment after it holds the result of the checks. A file `docs/infra/releases/<date>.md` is written for a public release only. For this product, that is a major version, which the owner names, or the first deployment of a new app. The agent writes it before the go/no-go. The result comes in a comment, and the next change with a record takes it into the file, because the pull request of an archive may not touch `docs/`.
+- **An urgent release and a fault** gain one bullet each. A repair is a change like any other, with its folder and its record. What GitHub's button "Revert" makes has neither, so it is always red for the reviews: a revert is a change too, and it takes out the folder of a change that is not archived yet (the standard's registries, section 7).
 
 Alternative: **a file of its own for the runbook,** with the three sections moved there. Rejected for now: the branches below this one still edit those sections, and moving them would turn each of those edits into a conflict.
 
@@ -298,7 +306,7 @@ One commit moves the `standard` field of `project-structure.json`, `docs/constit
 | Change | After this one merges |
 |---|---|
 | `cleanup-unused-files`, `adopt-standard-1-2-0`, `adopt-standard-1-3-1`, `ci-pipeline`, and any repair that reached `main` before | Nothing: a pull request archives each one, whole and unchanged. The links that this would break are written from the root in this change |
-| `move-hosting-to-vercel` (#6), only a plan | Merges `main` in, starts its record, and takes its design to the eight specialists. It stays a draft, red on that step, until its code comes. Its scenarios are listed and not counted. It also adds the addresses of the new host to the rules on the deployed site (D7) |
+| `move-hosting-to-vercel` (#6), only a plan | Merges `main` in, starts its record, and takes its design to the eight specialists. It stays a draft, red on that step, until its code comes. Its scenarios are listed and not counted. It also adds the addresses of the new host to the rules on the deployed site (D7), and asks the owner whether its first deployment there counts as a public release, which the standard does not say |
 | Every change still to start | Begins with the record |
 
 **A folder that is archived goes one level deeper.** A relative link that leaves it breaks there, and so does a link of another document into it. The pull request of the archive cannot repair either: the review check accepts no edit in it but `tasks.md`, new reports, the release scope and the main specs. The rules of the link check, run on 2026-12-28 over each folder as if it were archived, found seven such links in three open changes. So:
@@ -319,6 +327,7 @@ The eight specialists read this plan before the first test (tasks 2.1 to 2.5). [
 |---|---|---|---|
 | `software-architect` | `bc8eaf5`, then what changed, until nothing was open | 4 high, 4 medium, 4 low | D1, D2, D4, D5, D6, D13 and the tasks |
 | `application-security` | `9674691`, then what changed | 3 high, 7 medium, 8 low | D4, D5, D7 to D11, D13, the risks and the tasks |
+| `devops-infrastructure` | `734051d`, then what changed | 4 high, 5 medium, 4 low | D4, D5, D9, D10, D13 and the tasks |
 
 ## Risks and how it goes back
 
