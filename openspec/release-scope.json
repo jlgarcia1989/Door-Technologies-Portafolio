@@ -22,6 +22,10 @@
     {
       "change": "ci-pipeline",
       "scope": "in"
+    },
+    {
+      "change": "adopt-standard-1-4-0",
+      "scope": "in"
     }
   ]
 }

@@ -1,0 +1,89 @@
+# Proposal
+
+## Why
+
+The project follows version 1.3.1 of the Door Technologies Engineering Standard. Version 1.4.0 (tag `v1.4.0`, commit `3109e57`) was released on 2026-12-28, and the owner asked for it the same day: "Revisa en github el estandar porque se actualizo para que lo apliques a tu trabajo". Article 9 makes the move a reviewed change.
+
+It is a minor version: it adds rules, makes others stricter, and loosens none. It records two decisions of the owner:
+
+- **Every review is mandatory, in every change** (constitution 3.9):
+  - the eight specialists review the design before the first test, and audit the diff at the end;
+  - somebody who did not write the change reads its code;
+  - every scenario has its test, seen failing first (3.2, 3.3);
+  - a record in the change's folder holds all of it, and CI fails while a line is missing.
+- **Playwright on every machine** (5.9). Some settings exist only in a provider's web console. There the agent can work in a visible browser window, under a plan that the owner approved. The owner signs in, and does every step with a secret.
+
+It comes now because every change of the queue starts after it, so each one is delivered under these rules from its first review.
+
+## What changes
+
+- **The specialists** (`ai-specs/agents/`): the eight definitions take the section on the mandatory review and one scale of severities. Each one answers a small known question, its smoke task (design D3).
+- **The review check** (`scripts/quality/reviews/`): the standard's program, its tests and the template of the record, copied word for word, with the list of the paths that only this project has (design D4).
+- **CI** (`.github/workflows/ci.yml`, design D5):
+  - the guard step "Mandatory reviews", which `ci-required` reads last;
+  - `ci-required` also fails when the job of a selected app did not run;
+  - new tests read the workflow and the manifest, so an app without its job fails;
+  - the secret scan also reads what a merge commit changed.
+- **The trace check** (`scripts/quality/trace/`, design D6): the scenarios of a change that has brought only its plan are listed and not counted, and each scenario with a recorded red run needs its tagged test. Its keys take the form that the review check gives them.
+- **Permission rules** (`.claude/settings.json`, design D7): the template's 16 deny rules and 35 ask rules for the browser commands, with their PowerShell twins. No rule goes away.
+- **Assisted browser sessions** (design D8): `AGENTS.md` takes the rule and the development guide the pin. No provider's console is opened by this change, and the rules that keep agents out of Airtable, EmailJS and Render stay as they are.
+- **How a change is planned and delivered** (design D9): the mandatory task steps, `AGENTS.md` sections 6, 7 and 10, `openspec/config.yaml`, the pull-request template, Dependabot's settings, `.gitignore`, and the skill `bootstrap-spec-toolchain`.
+- **The release** (`docs/infra/README.md`, design D10): what comes before a release, the go/no-go, the order of its steps, and the report.
+- **The audit of the whole product** that 1.4.0 asks from a product already in production. The eight specialists made it on 2026-12-28, and a report says which change owns each group of findings (design D11).
+- **The version** (design D12), last and in one commit: the `standard` field, the constitution's copy and the texts that name the version.
+
+Not in this change:
+- Product code: no page, script, style, server line or package of the site changes.
+- Installing Playwright on the machine. The owner approves it first (design D8), and `browser-test-suite` brings `@playwright/test`, at the same version.
+- Any session on a provider's console, and any change to the rules that forbid one.
+- The records of other changes: each one completes its own (design D13).
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+None. No behavior of the product changes, so the change declares `skip_specs` and has no delta spec. What its scripts do has red runs of its own, recorded with `code` in place of a scenario.
+
+## Impact
+
+- **Files:**
+  - new: `scripts/quality/reviews/` (the check, its tests, the template, `own-paths.json` and its test), `scripts/ci/workflow.test.mjs`, the reader of the records in `scripts/quality/trace/`, and the reports of this change;
+  - changed: the eight definitions of `ai-specs/agents/`, the skills `bootstrap-spec-toolchain` and `commit`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/pull_request_template.md`, the trace check, `.claude/settings.json`, `.gitignore`, `AGENTS.md`, `docs/constitution.md`, `docs/infra/README.md`, the development guide, the base standards, the mandatory task steps, `openspec/config.yaml`, `openspec/release-scope.json` and `project-structure.json`.
+- **Every later change costs more:** a design review by eight specialists, a code review, and eight audits of the diff, two agents at a time. Architecture, security and infrastructure always read it in a session of their own. The other five may answer in one shared session when their domain looks untouched.
+- **The owner:**
+  - approves this plan and the merge;
+  - decides whether Playwright is installed on the machine;
+  - decides whether, and for which provider, an assisted session is ever used (design D8);
+  - decides whether Claude Code's PowerShell tool stays on (design D7).
+- **Open pull requests:** #2, #4, #5 and #3 merge before this one and need no record. #6 takes `main` after this merge and completes its own (design D13).
+- **Production:** Render's build and start do not change, and no route changes. The site serves the repository's root as static files, a known gap, so the changed documents change at their addresses. The repository is public, so nothing new is exposed.
+
+## Constitution check
+
+| Article | How this change meets it |
+|---|---|
+| Precedence | Where 1.4.0 speaks, it is applied as written. A rule that waits for the owner is a row of the gap table (design D8) |
+| 2.1 Small steps | One concern: moving from 1.3.1 to 1.4.0, in the order that its changelog gives. Each task names its check |
+| 2.4 Evidence | The 63 files of the tag were compared with its tree by blob hash. The copied files are compared again, byte by byte, and the adapted ones by a diff that shows only adaptation lines |
+| 2.5 Spec first | This plan and its reviews come before every other file, except the definitions of the specialists and the record's template, which the reviews need (the changelog's first two steps) |
+| 3.2, 3.3 Tests first | Each change to a script or to the workflow has its red run, recorded with `code`. No scenario is added or modified |
+| 3.9 Every review | This is the first change with a review record. No review is waived |
+| 5.3 Secrets | The standard was read through GitHub's API with the credential that git uses, which went only into curl's authorization header. No secret is read or written |
+| 5.8 Dependencies and licences | No package enters `package.json`. Playwright 1.66.1 is Apache-2.0, and it is installed only with the owner's yes |
+| 5.9 Browser sessions | The rule comes in, and no session takes place (design D8) |
+| 6.1–6.5 Git | Branch `feat/adopt-standard-1-4-0`, stacked on #3; Conventional Commits; no rewrite and no force push; no merge without the owner's approval |
+| 7.4 Artifact integrity | No canonical artifact moves. Every link and anchor is checked |
+| 7.6 One project structure | `scripts/quality/reviews/` is a folder of the standard's layout, so the manifest needs no exception |
+| 9 Versions | The version moves last, with the constitution's copy (design D12) |
+
+## Legal gate (constitution 4.1)
+
+No personal data is collected, stored, shown or sent in another way. The rule on browser sessions limits a new risk: what an agent reads in a window stays in the conversation, with the provider of its model. No session is opened here, and the rule never lets an agent open a page that lists people unless the plan names it and `legal-compliance` has read it.
+
+## Role gate (constitution 4.2)
+
+Roles: the visitor and the owner. Nothing that a visitor sees changes. The owner reads a review record before each merge, and approves each plan after its reviews, not before.

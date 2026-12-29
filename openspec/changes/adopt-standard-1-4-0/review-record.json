@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "change": "{{change-name}}",
+  "rule": "The reviews of constitution C3.9 and the red runs of C3.2, one record per change (templates/registries/README.md of the Door Technologies Engineering Standard, section 7). Each reviewer's line is written after that review took place, never before. 'approved' had no findings; 'fixed' had findings, each one closed or listed in openFindings; 'not-touched' is only for a specialist whose domain the change does not touch. 'fingerprint' is the output of check-reviews.mjs --fingerprint on the commit that was reviewed last. In redRuns, 'code' (its path) replaces 'scenario' for behavior that no scenario covers, and 'existing' replaces 'failure' for behavior that already worked. Delete noRedRun when there are red runs, and the example entries that do not apply.",
+  "design": {
+    "reviews": [
+      { "by": "software-architect", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "application-security", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "database-administrator", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "devops-infrastructure", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "qa-test-architect", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "ui-ux-designer", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "legal-compliance", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "product-strategy-analyst", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" }
+    ]
+  },
+  "diff": {
+    "fingerprint": "{{fingerprint}}",
+    "reviews": [
+      { "by": "author", "on": "{{YYYY-MM-DD}}", "result": "{{approved or fixed}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}" },
+      { "by": "code-review", "on": "{{YYYY-MM-DD}}", "result": "{{approved or fixed}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}" },
+      { "by": "software-architect", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "application-security", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "database-administrator", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "devops-infrastructure", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "qa-test-architect", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "ui-ux-designer", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "legal-compliance", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" },
+      { "by": "product-strategy-analyst", "on": "{{YYYY-MM-DD}}", "result": "{{approved, fixed or not-touched}}", "findings": { "critical": 0, "high": 0, "medium": 0, "low": 0 }, "report": "{{the file in reports/, or the number of the pull request, where the findings are}}", "reason": "{{only with not-touched: what was read and why the domain is not touched}}" }
+    ]
+  },
+  "redRuns": [
+    {
+      "scenario": "{{capability}}/{{requirement}}/{{scenario}}",
+      "test": "{{the test that was seen failing}}",
+      "command": "{{the command that ran it}}",
+      "failure": "{{the message of the failure, before the code existed}}"
+    }
+  ],
+  "noRedRun": "{{only when redRuns is empty: why nothing could fail first}}",
+  "openFindings": [
+    {
+      "finding": "{{what was found}}",
+      "severity": "{{critical, high, medium or low}}",
+      "reason": "{{blocked by whom, or which capability it belongs to}}",
+      "change": "{{the change created for it}}"
+    }
+  ],
+  "waivers": [
+    {
+      "review": "{{design or diff}}/{{reviewer}}",
+      "reason": "{{why}}",
+      "risk": "{{what can go wrong}}",
+      "approvedBy": "owner",
+      "approvedOn": "{{YYYY-MM-DD}}",
+      "reference": "{{where the owner wrote it: a comment on the pull request or a decision log entry}}",
+      "change": "{{the change that does the review later}}"
+    }
+  ]
+}
