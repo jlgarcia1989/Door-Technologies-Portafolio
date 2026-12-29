@@ -28,18 +28,24 @@ const UNUSED_DOUBLE = Object.freeze({
     'certificate.pem',
   ),
 });
-const EXPRESS = path.join(REPO_ROOT, 'node_modules', 'express');
+/** The name by which a fake server loads Express, as the real one does. */
+const EXPRESS = 'express';
+/** The package that a fake repository has by that name: the Express of this repository. */
+const EXPRESS_PACKAGE = `module.exports = require(${JSON.stringify(path.join(REPO_ROOT, 'node_modules', 'express'))});\n`;
 const LIMITS = { timeout: 60000 };
 
 /**
  * Runs a test body with a fake repository whose server.js has the given source.
  * @param {string} serverSource
  * @param {(repoRoot: string) => Promise<void>} body
+ * @param {string} [expressSource] what its server loads as Express
  * @returns {Promise<void>}
  */
-async function withFakeRepository(serverSource, body) {
+async function withFakeRepository(serverSource, body, expressSource = EXPRESS_PACKAGE) {
   const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fake-server-'));
   fs.writeFileSync(path.join(repoRoot, 'server.js'), serverSource);
+  fs.mkdirSync(path.join(repoRoot, 'node_modules', 'express'), { recursive: true });
+  fs.writeFileSync(path.join(repoRoot, 'node_modules', 'express', 'index.js'), expressSource);
   try {
     await body(repoRoot);
   } finally {
@@ -215,14 +221,16 @@ test('the server runs in its new working folder, so dotenv finds no .env', LIMIT
 
 test('a server that breaks a precondition is never started', LIMITS, () =>
   withFakeRepository(
-    "require('node:fs').writeFileSync(require('node:path').join(__dirname, 'started.txt'), 'yes');\nrequire('node:https');\n",
+    "require('express');\nrequire('node:https');\n",
     async (repoRoot) => {
       await expectFailedStart(
         startServer({ repoRoot, double: UNUSED_DOUBLE, providerVariables: makeCanaries() }),
-        /preconditions[\s\S]*network module/,
+        /preconditions[\s\S]*server\.js: line 2: loads 'node:https'/,
       );
       assert.equal(fs.existsSync(path.join(repoRoot, 'started.txt')), false);
     },
+    // A server that starts loads this first, and it leaves a file.
+    "require('node:fs').writeFileSync(require('node:path').join(__dirname, '../../started.txt'), 'yes');\n",
   ));
 
 test('the error output of a failed start is shown only when it holds no canary value', LIMITS, async () => {

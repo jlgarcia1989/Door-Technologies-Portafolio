@@ -1563,6 +1563,65 @@ Done on 2026-12-28.
 - **Scope:** the difference with the merge commit (`4adc891`) holds ten Markdown files: the seven documents of the table, and the design, the tasks and this report of the change. No code, test, gate, workflow or package file changed.
 - **Checks:** 224 tests of `test/` and 1,124 of `scripts/` pass, none skipped, with axios 1.22.0 and Express 5.2.1. The trace covers 3 requirements and 14 scenarios of 14. OpenSpec validates 4 items of 4. The link check passes on 79 documents and 210 links, and the agent links give 34 links and 0 problems.
 
+### 17.10: the closed list of modules
+
+Done on 2026-12-28.
+
+- **Red first:** 9 of the 21 tests of `preconditions.test.cjs` failed against the old check. All 21 pass against the new one.
+- **What changed for a source:** the tests hold 148 of them. 79 passed before and are refused now, 36 were refused before and still are, and 33 pass in both. The server of this branch passes, and so does the one of `secure-airtable-proxy`.
+- **No test asks for less.** Two tests looked for the words "network module" in the message, and now look for the name of the module and its line. The fake servers of two test files loaded Express by its absolute path, which the list refuses. Each fake repository now has an `express` package of its own, which gives the real one.
+- **Faults on purpose:** 77, each one a part of the check taken away or changed. In the first round four passed. One showed a question that the code asked twice, and it is gone. The other three got sources of their own in the tests. Now a test sees every one.
+- **Limits:** the check is for a mistake, not for a source that hides. It does not look for `eval`, `Module._load`, `process.binding` or a letter written as an escape. And it can stop a correct source: the word `require` or `import` alone in a comment is one case, and its message gives the line.
+- **Older evidence:** `mutation-check.cjs` is the record of tasks 3.1 and 3.2. Two of its faults name text of `preconditions.cjs` that this task replaced, so it does not run on the file of today.
+- **Suites and gates:** 233 tests of `test/` and 1,124 of `scripts/` pass, none skipped, with axios 1.22.0 and Express 5.2.1. The changed code has all its lines (52) and branches (21) covered. The figures of `landing` do not move, 59.68 % of the lines and 89.13 % of the branches, so its floors stay. The trace covers 3 requirements and 14 scenarios of 14, and the lockfile matches the registry in its 209 versions.
+
+### 17.11: the documents of the second request of 2026-12-28
+
+Done on 2026-12-28.
+
+- **The reviews:** `legal-compliance` and `ui-ux-designer` ended after task 17.8. One finding of `application-security` about the harness, and one of `qa-test-architect` about its evidence, were still without a place. Their reports are private, like the others.
+- **What landed here:**
+
+| Document | What it gained | Finding |
+|---|---|---|
+| `docs/standards/development-guide.md` | The evidence of a run against another repository is copied after each run | QR-6 |
+| | Secret scanning is on already, and the ruleset leaves the merged branches deletable | The settings, read again |
+| `docs/infra/README.md` | The same about the settings | The same |
+| `docs/standards/frontend-standards.md` | Known gaps: the form that tells a screen reader nothing, the menu that cannot scroll, the PDF with no text | UR-1, UR-2, UR-3 |
+| | Known gaps: the other faults of its section 7, two headings that are cut, and the weight of the images | UR-6, UR-10, UR-11, UR-14, UR-15 |
+| `docs/standards/backend-standards.md` | The script of the PDF holds the only code that can write a file with text | UR-2 |
+| `docs/reference/data-model.md` | Two more places of a visitor's data | LR-3, LR-12 |
+| `ai-specs/agents/legal-compliance.md` | Research and drafts go to `artifacts/legal/`, which git ignores | A note of `legal-compliance` |
+| The design of this change | The closed list of modules of the harness | SR-16 |
+
+- **The settings of GitHub** were read through its REST API on 2026-12-28. Secret scanning and its push protection are enabled, and a branch is deleted when its pull request is merged.
+- **The figures about the pages** come from the review, and a second read of the files confirmed them before the edit: seven pages with no `h1`, two buttons with no name, five links to pages in the footer, the size and the type of the images, and the contrast of the buttons.
+- **Scope:** the difference with the previous tip (`30f04a2`) holds ten Markdown files: the six documents of the table, and the proposal, the design, the tasks and this report of the change.
+- **Checks:** 224 tests of `test/` and 1,124 of `scripts/` pass, none skipped, with axios 1.22.0 and Express 5.2.1. The trace covers 3 requirements and 14 scenarios of 14. OpenSpec validates 4 items of 4. The link check passes on 79 documents and 211 links, and the agent links give 34 links and 0 problems.
+
+### 17.12: the documents of the last two reviews
+
+Done on 2026-12-28.
+
+- **The reviews:** `application-security` and `software-architect` read the code of `secure-airtable-proxy`, and `database-administrator` read all the code that touches the data. Their reports are private, like the others.
+- **What landed here:**
+
+| Document | What it gained | Finding |
+|---|---|---|
+| `docs/infra/README.md` | The proof that a credential no longer works: an address of the CV's data that answers an error twice, or the error of the form | XS-1, XA-1 |
+| | The page is loaded again before each CV | The same |
+| | The branch of a weakness is pushed when the owner is ready to finish the release | XS-5 |
+| `docs/standards/development-guide.md` | What stops the harness, with the closed list of 17.10 | A note of 17.10 |
+| `docs/standards/backend-standards.md` and `ai-specs/agents/database-administrator.md` | The script that fills the CV tables can leave `Profile` empty or with two records, and ends with exit code 0 even then | DR2-9 |
+| `docs/reference/data-model.md` | The same, and that nothing checks that `Profile` holds one record | DR2-6, DR2-9 |
+| `docs/standards/frontend-standards.md` | The CV asks for no order for four of its lists | DR2-8 |
+
+- **The other findings** belong to the changes that own the code, or to the owner. The private reports name each one.
+- **Each statement was read in the code** before the edit: the three outcomes of the script, the read of `Profile`, and the calls of the CV, which send no order.
+- **The search for the wrong proof:** no document names a CV that comes out empty as the proof that a credential no longer works. The runbook names it once, to say that it proves nothing.
+- **Scope:** the difference with the previous tip (`56324d2`) holds the four files of `test/support/` of 17.10 and nine Markdown files: the six documents of the table, and the design, the tasks and this report of the change.
+- **Checks:** OpenSpec validates 4 items of 4. The link check passes on 79 documents and 212 links, and the agent links give 34 links and 0 problems. The trace covers 3 requirements and 14 scenarios of 14. The suites ran on the commit of 17.10, and the CI runs them again on this one.
+
 ## 18. Archive readiness
 
 ### 18.1: the answer to question 7

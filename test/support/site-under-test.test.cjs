@@ -21,7 +21,7 @@ const LIMITS = { timeout: 60000 };
 const load = (name) => `require(${JSON.stringify(path.join(REPO_ROOT, 'node_modules', name))})`;
 
 const FAKE_SERVER = `'use strict';
-const express = ${load('express')};
+const express = require('express');
 const axios = require('axios');
 const app = express();
 app.get('/leak', (request, response) => {
@@ -46,17 +46,19 @@ app.use((request, response) => response.send('fine'));
 app.listen(process.env.PORT);
 `;
 const REAL_AXIOS = `module.exports = ${load('axios')};\n`;
+const REAL_EXPRESS = `module.exports = ${load('express')};\n`;
 
 /**
  * @param {Pick<import('node:test').TestContext, 'after'>} t
- * @param {{ server?: string, axios?: string }} [sources]
+ * @param {{ server?: string, axios?: string, express?: string }} [sources]
  * @returns {{ repoRoot: string, evidenceFolder: string }} a fake site, and a folder for its evidence
  */
-function makeFakeSite(t, { server = FAKE_SERVER, axios = REAL_AXIOS } = {}) {
+function makeFakeSite(t, { server = FAKE_SERVER, axios = REAL_AXIOS, express = REAL_EXPRESS } = {}) {
   const repoRoot = makeFolder(t, {
     'package.json': '{ "name": "fake-site", "private": true }\n',
     'server.js': server,
     'node_modules/axios/index.js': axios,
+    'node_modules/express/index.js': express,
   }, 'fake-site-');
   return { repoRoot, evidenceFolder: path.join(repoRoot, 'evidence') };
 }
@@ -172,12 +174,12 @@ test('the positive control runs once for each repository, before its first serve
   const { context, end } = fakeTest();
   t.after(end);
   const fake = makeFakeSite(t, {
-    server: `require('node:fs').appendFileSync(require('node:path').join(__dirname, 'loads.log'), 'server ');\n${FAKE_SERVER}`,
+    express: `require('node:fs').appendFileSync(require('node:path').join(__dirname, '../../loads.log'), 'server ');\n${REAL_EXPRESS}`,
     axios: `require('node:fs').appendFileSync(require('node:path').join(__dirname, '../../loads.log'), 'axios ');\n${REAL_AXIOS}`,
   });
   await startSite(context, fake);
   await startSite(context, fake);
-  // The control loads only axios. A server says that it starts, and then it loads axios too.
+  // The control loads only axios. A server loads Express, which says that it starts, and then axios too.
   const loads = fs.readFileSync(path.join(fake.repoRoot, 'loads.log'), 'utf8');
   assert.equal(loads, 'axios server axios server axios ');
 });
@@ -186,7 +188,7 @@ test('without a positive control that passes, no server starts, and nothing keep
   const { context, end } = fakeTest();
   t.after(end);
   const fake = makeFakeSite(t, {
-    server: `require('node:fs').writeFileSync(require('node:path').join(__dirname, 'started.txt'), 'yes');\n${FAKE_SERVER}`,
+    express: `require('node:fs').writeFileSync(require('node:path').join(__dirname, '../../started.txt'), 'yes');\n${REAL_EXPRESS}`,
     axios: 'module.exports = { async get() {} };\n',
   });
   await assert.rejects(startSite(context, fake), /the positive control failed/);

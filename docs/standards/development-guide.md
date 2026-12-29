@@ -117,7 +117,11 @@ The HTTP tests (`test/*.test.cjs`) run the real `server.js` and send it requests
 
 **What the harness does in every test:**
 
-- **Before the server starts:** once for each test file, a positive control sends two requests through the repository's axios, and the double must record both. Then the harness reads `server.js` and the local modules that it loads. It stops when one of them could call a provider without the double (another network client, or an axios with a proxy, an adapter, an agent or a socket of its own), or loads dotenv with options.
+- **Before the server starts:** once for each test file, a positive control sends two requests through the repository's axios, and the double must record both. Then the harness reads `server.js` and the local modules that it loads. It stops when one of them could call a provider without the double or read a `.env` file:
+  - it loads a module that is not in the list of `test/support/preconditions.cjs` (`axios`, `cors`, `dotenv`, `express` and `path`), or loads one by a name that is not plain text. A change that needs another module adds its name to that list in the same pull request, with a double when the module opens a connection;
+  - it uses one of Node.js's own clients, such as `fetch`;
+  - it gives axios a proxy, an adapter, an agent, a socket or a transport of its own, or changes its defaults;
+  - it loads dotenv with options.
 - **No `.env` and no credential:** the server's working directory is a new temporary folder, where dotenv finds no `.env`. Its environment is built from scratch, and its provider variables hold values made up for the run.
 - **No provider:** the proxy variables send every call of the server to the double, which forwards nothing. The test fails when the double refused a request, such as one to another address.
 - **No leak:** the test fails when a response holds one of the values made up for the run.
@@ -125,7 +129,7 @@ The HTTP tests (`test/*.test.cjs`) run the real `server.js` and send it requests
 
 **Running it.** `npm test` runs every suite. For one file: `node --test --test-force-exit --require ./test/support/loads-guard.cjs <file>`. The first flag ends a test process that still has a server. The second keeps the test processes from loading dotenv, `server.js` or a CV script.
 
-- Each run writes the requests of each test file to `artifacts/http/<test file>.md`, which git ignores: the method, path and status, with the length and SHA-256 of the body, never the body. A verification report copies the list that it needs.
+- Each run writes the requests of each test file to `artifacts/http/<test file>.md`, which git ignores: the method, path and status, with the length and SHA-256 of the body, never the body. A verification report copies the list that it needs. The file names the test file and not the tree under test, so copy it after each run against another repository (next point): the next run writes over it.
 - `HARNESS_REPO_ROOT` names another repository to test, such as a worktree of an older commit, to see a test fail there. The axios installed in it must be 1.16.1 or later, or the positive control stops the tests. A tree with an older one, such as `main` before `ci-pipeline`, is tested with the harness of commit `1d6a8d3` of pull request #3, the last one before the upgrade: a server is proved with the packages that it is released with.
 
 **A live demo** (the skill `show-spec-working`) starts the server with the same modules, from a script outside the repository.
@@ -373,7 +377,7 @@ Claude Code's connection to the editor is such a server too. Its tool that retur
 - **The pin of the OpenSpec CLI:** when it moves to 2.3.0 or later, here and in the standard ([OpenSpec](#openspec)).
 - **The exception for the standard's local copy:** the owner confirms its wording in `AGENTS.md`, section 8.
 - **MCP servers, plugins and connectors** ([MCP servers, plugins and connectors](#mcp-servers-plugins-and-connectors)): for each server the sessions load, allow-list it for the project or deny it. The editor connection's two diagnostics tools are denied already.
-- **GitHub:** a ruleset that blocks force pushes and deletions on every branch, which no command rule can do fully, and secret scanning with push protection for the repository. Once CI has run on `main`: `ci-required` as a required check, strict, and with no bypass for administrators (pull request #3, question 4). Only the owner changes the repository's settings.
+- **GitHub:** a ruleset that blocks force pushes on every branch and the deletion of `main`, which no command rule can do fully. The other branches stay deletable, because GitHub deletes a branch here once it is merged. Secret scanning with push protection is on already (read through GitHub's API on 2026-12-28). Once CI has run on `main`: `ci-required` as a required check, strict, and with no bypass for administrators (pull request #3, question 4). Only the owner changes the repository's settings.
 - **Backups:** the folder, outside the repository, that holds the exports of the real database, which `AGENTS.md` asks for before any write to the base. The owner authorizes it by name (constitution 5.7); until then, none exists.
 - **Token for the standard:** optionally, a read-only fine-grained token limited to the standard's repository, instead of the credential git uses ([The standard's local copy](#the-standards-local-copy)).
 - **Amendments proposed to the standard:**
