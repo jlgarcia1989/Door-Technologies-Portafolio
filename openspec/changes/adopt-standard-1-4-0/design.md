@@ -35,7 +35,7 @@ See proposal.md, "Why". The facts that shape the approach:
 
 `feat/adopt-standard-1-4-0` starts at `4748cce`, and its pull request targets `feat/ci-pipeline`. The merge order becomes #2, #4, #5, #3, then this one. Each child is retargeted to `main` before its parent merges, and takes `main` right after through the guarded merge of the development guide. That is what C6.5 now asks for: only that push starts a run against `main`.
 
-The reviews of the diff start when this branch holds the tip of its parent. A commit that comes down the stack later, such as a repair that reached `main` first, can bring a conflict into a file that this change edits. Its resolution goes back to the code reviewer and to the specialists whose domain that file touches, and the record takes the new fingerprint. The architecture review rehearsed the whole stack in a throwaway repository: without a conflict, the fingerprint is the same at every step, the squash of the parent and the guarded merge included.
+The reviews of the diff start when this branch holds the tip of its parent. A commit that comes down the stack later, such as a repair that reached `main` first, can bring a conflict into a file that this change edits. It can also change a line within three lines of one of this change's, which merges clean. In both cases the fingerprint is another one: that part goes back to the code reviewer and to the specialists whose domain the file touches, and the record takes the new fingerprint. The architecture review rehearsed the whole stack in a throwaway repository: with no other commit, the fingerprint is the same at every step, the squash of the parent and the guarded merge included.
 
 The changes below this one follow the version that each of them pins. Their code reaches `main` before the review check does, so they need no record: their next pull request only archives them.
 
@@ -132,7 +132,7 @@ Four parts, each with its test seen failing first. The tests live in `scripts/ci
    - a job of the workflow is not among the needs of `ci-required`;
    - a step with `continue-on-error` is outside the job `changes`, has no `id`, or does not give its outcome to an output written exactly `${{ steps.<id>.outcome }}`; or a job has that key;
    - `ci-required` does not read one of those outputs, or does not say `if: always()`;
-   - a step sets `shell`, because the tests run every script with the default one.
+   - a step sets `shell`, or a `defaults` of the workflow or of a job does, because the tests run every script with the default one.
 4. **The secret scan reads the merges.** Its options for git gain `--diff-merges=first-parent`, the skeleton's own. Without it, git shows no change of a merge commit, so a line written while a conflict is resolved is read only after the squash, in `main`. The test makes a repository whose merge adds a line of its own, takes the options from the workflow, and looks for that line in what git prints.
    - **An accepted line that is still in a file** shows again in each merge that brings it, under the id of that merge. In a pull request, GitHub even checks out a merge of its own, whose id changes in every run. `.gitleaksignore` already asks for the form without a commit, `file:rule:line`, for such a line, because of the squash. Its header takes this second reason. The two entries of today name lines that no merge of this history shows again.
 
@@ -169,7 +169,7 @@ Not taken from the skeleton:
 
 ### D6. The trace check
 
-It reads the `review-record.json` of each active change, in a new module, `review-records.mjs`. The record puts the change in one of four states:
+It reads the `review-record.json` of each active change, in a new module, `review-records.mjs`. The scope comes first: a change that is out of the release is listed and never counted, whatever its state, and rule 7 holds for it too. The record puts the change in one of four states:
 
 | The record | The state | What the check does |
 |---|---|---|
@@ -186,8 +186,14 @@ It reads the `review-record.json` of each active change, in a new module, `revie
   - a plan that the release scope puts out of the release is listed there, as today.
 - **Rule 7, a red run without its test:** each entry of `redRuns` that names a scenario needs a tagged test with that key. An entry that names a whole requirement needs one test with the requirement's key, or one for each of its scenarios. An entry with `code` is left out. The rule holds for every active change, in scope or not. No floor and no manual mark excuses it.
 - **A red run that names no known scenario** fails too: a renamed scenario leaves its entry behind. A change that is merged and not archived cannot be corrected from another pull request, because the review check would judge its record there too. So the message ends with "If the change is merged, archive it first."
-- **The report shows each active change** with its scope and its state. So a plan whose author filled `noRedRun` by mistake shows why its scenarios count.
-- **The order of `changes[]` means nothing.** Version 1.4.0 keeps that list sorted by name, and until now this check applied the deltas in its order: a change that builds on one with a later name would fail. For each capability, it now applies the deltas in the first order that OpenSpec accepts. When no order works, it reports the refusals in the order of the list, as today.
+- **The report shows each active change** with its scope, its state and what gave it: "built, by its red runs" or "built, by its `noRedRun`". So a plan whose author filled `noRedRun` by mistake shows why its scenarios count.
+- **The order of `changes[]` means nothing.** Version 1.4.0 keeps that list sorted by name, and until now this check applied the deltas in its order: a change that builds on one with a later name would fail. For each capability, it now tries every order of the deltas, and keeps the results of those that OpenSpec accepts:
+  - when they all have the same keys, that is the result, because the archives cannot give another one, whatever their order;
+  - when they do not, the check fails, names the changes, and ends with "Archive first the one that is merged." That happens when a change removes what another one adds: OpenSpec accepts a removal that finds nothing, so the removed requirement could come back;
+  - when OpenSpec accepts no order, the check reports the refusals in the order of the list, as today.
+
+  The orders stay few, because each change is archived after its merge: no capability has two active changes today.
+- **The limit of 500 characters holds for every text that an active change gives,** in any scope and state, and not only for the last one applied. Otherwise a long text passes behind the shorter one of another change, and OpenSpec refuses it after the archive.
 - **The keys.** The review check exports `slug`, and the trace check imports it in place of its own function, so both give a scenario the same key. The two differ in one thing: `slug` keeps the letters of any alphabet. A written key is valid when it has two or three parts and each one equals its own slug.
 
 Alternatives:
@@ -195,6 +201,7 @@ Alternatives:
 - **Let a test tagged with the requirement stand for one of its scenarios.** Rejected: this check has always asked for the scenario's own key, and the floors are at 100 %.
 - **Keep both slug functions, with a test that compares them.** Rejected: one canonical implementation per rule (constitution 2.3). The expression of the placeholders is the exception, because the program keeps it to itself.
 - **Leave the list of changes in the order of the merges.** Rejected: 1.4.0 asks for the order by name, so that two open pull requests seldom edit neighbouring lines.
+- **Take the first order that OpenSpec accepts.** Rejected: it was the rule of this plan until its second reading. With a removal, that order can bring back what the change removed, and the name of the change decides whether it does.
 - **Repeat passes over the deltas until nothing more applies.** Rejected: it fails when two changes modify the same requirement and the first name builds on the second.
 
 ### D7. The permission rules

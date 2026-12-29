@@ -36,7 +36,7 @@ No behavior of the product changes, so no scenario is added or modified. What th
 
 ## 4. CI (design D5)
 
-- [ ] 4.1 A helper in `test/support/` runs a script with `bash -e`, and on Windows starts the shell of Git by its full path. `scripts/ci/fetch-pinned-tool.test.mjs` takes its shell from it. Verify: the red run is in `redRuns`, with a script whose first command fails and whose last one passes; the tests of the fetch script pass as before.
+- [ ] 4.1 A helper in `test/support/` runs a script with `bash -e`, and on Windows starts the shell of Git by its full path. The platform is a parameter, as in `test/support/server-environment.cjs`, so a test runs both branches on each system. `scripts/ci/fetch-pinned-tool.test.mjs` takes its shell from the helper. Verify: the red run is in `redRuns`, with a script whose first command fails and whose last one passes; the tests of the fetch script pass as before.
 - [ ] 4.2 `scripts/ci/workflow.test.mjs` reads the workflow and `project-structure.json`, and fails in each case of design D5, part 3, and when it cannot read one of those parts. Verify: the red run is in `redRuns`, on today's workflow; a copy of the workflow with each fault of the design's table fails a test.
 - [ ] 4.3 The guard step "Mandatory reviews", its output, and the last step of `ci-required`. The tests run the script of the guard and those of `ci-required`, as the design says. Verify: the red run is in `redRuns`; an outcome that is empty, `failure` or `skipped` fails, for each guard; the step is the last of its job, and so is its reader.
 - [ ] 4.4 `ci-required` accepts only `true:success` and `false:skipped` for the job `landing`. Verify: the red run is in `redRuns`, with the pair `true:skipped`, which passes today.
@@ -46,7 +46,11 @@ No behavior of the product changes, so no scenario is added or modified. What th
 ## 5. The trace check and the link check (design D6, D13)
 
 - [ ] 5.1 The keys come from the `slug` of the review check, and the project's own function goes. The copies of `scripts/` that `trace-check.test.mjs` and `run-coverage.test.mjs` make take the folder `scripts/quality/reviews/` too. Verify: the red run is in `redRuns`, with a title that holds a letter outside a to z; `git grep -n slugify -- scripts` prints nothing; the keys of the JSON report on this repository are the same before and after.
-- [ ] 5.2 The deltas of each capability apply in the first order that OpenSpec accepts. Verify: the red runs are in `redRuns`: a change that modifies what a later name adds, and one that builds on what a later name modifies; both orders of the list give the same report; when no order works, the refusals come in the order of the list.
+- [ ] 5.2 The order of `changes[]` decides nothing (design D6): every order of the deltas that OpenSpec accepts gives the same keys, or the check fails and asks for the archive. Verify: both orders of the list give the same report; when no order works, the refusals come in the order of the list; the red runs are in `redRuns`, one for each of these:
+  - a change that modifies what a later name adds;
+  - a change that builds on what a later name modifies;
+  - a change that removes what a later name adds, which fails with its advice in both orders of the list;
+  - a text over 500 characters, which fails also when another change gives the same requirement a shorter one.
 - [ ] 5.3 `review-records.mjs` gives each active change its state: no record, only a plan, built, or a record that cannot be read. Verify: the red run is in `redRuns`; there is a test for each state, for a half-written red run, for each form of JSON that is not a record, and one that compares the placeholders with the answers of the review check.
 - [ ] 5.4 Rule 6. Verify: the red run is in `redRuns`; there is a test for each of these:
   - the scenarios of a plan are listed and not counted, in the Markdown and in the JSON report, and their first tagged test is not stale;
@@ -56,7 +60,7 @@ No behavior of the product changes, so no scenario is added or modified. What th
   - a change without a record still counts;
   - the report shows the scope and the state of each active change.
 - [ ] 5.5 Rule 7: a red run that names a scenario needs a test tagged with that key; one that names a requirement needs one test with it, or one for each scenario; a key that no spec defines fails, with the advice of design D6. No floor and no manual mark excuses it. Verify: the red run is in `redRuns`; there is a test for each case, and one for an entry with `code`.
-- [ ] 5.6 The check runs on this repository. Verify: `node scripts/quality/trace/trace-check.mjs --base <the base>` passes with the same totals as on the base; on a copy that also holds the folder of `move-hosting-to-vercel` with an untouched record, its 4 requirements and 7 scenarios are listed and the totals do not change.
+- [ ] 5.6 The check runs on this repository. Verify: `node scripts/quality/trace/trace-check.mjs --base <the base>` passes with the same totals as on the base; on a copy that also holds the folder of `move-hosting-to-vercel`, classified `in` and with an untouched record, its 4 requirements and 7 scenarios are listed as a plan and the totals do not change. The check of today fails on that copy.
 - [ ] 5.7 The link check also judges each active change as archived, and the seven links that would break are written from the root. Verify: the red run is in `redRuns`, with those seven; there is a test for a relative link that leaves the folder, for a link from the root into the folder itself, for a link of another document into it, and for one that stays inside; the check passes on this repository.
 
 ## 6. Permission rules and ignored files (design D7, D8)
@@ -99,7 +103,7 @@ They start when this branch holds the tip of its parent (design D1).
 
 - [ ] 11.1 The final description of the pull request: who read what, the merge order with the retarget of each child, and the owner's decisions. Verify: the remote branch equals the local one; the description read back holds those parts.
 - [ ] 11.2 Pull request #6 says what its change owes after this one (design D13). Verify: its description, read back, names the record and the design review.
-- [ ] 11.3 After #2, #4, #5 and #3 merge, this branch takes `main` with the guarded merge of the development guide. Verify: the guards pass, the push is a fast-forward, the fingerprint is the same or its conflicts were read again (design D1), and the run against `main` is green.
+- [ ] 11.3 After #2, #4, #5 and #3 merge, this branch takes `main` with the guarded merge of the development guide. Verify: the guards pass, the push is a fast-forward, the fingerprint is the same, or what changed it was read again (design D1), and the run against `main` is green.
 
 ## Workflow follow-up
 
