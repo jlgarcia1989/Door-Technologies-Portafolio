@@ -32,7 +32,7 @@ Added by the author in the same pass:
 
 ## `application-security`
 
-On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more. Findings in all: 0 critical, 3 high, 7 medium, 8 low.
+On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more, and its third one, on `5ca9192`, five. Findings in all: 0 critical, 3 high, 10 medium, 10 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -54,15 +54,22 @@ On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought
 | AS-16 | Medium | The waivers of design D10 named each defect by its id in the pull request. Only a critical or high one needs a waiver, so their number would tell what D11 keeps private | Read in D10, in D11 and in Article 8 of the constitution, which also wants the risk in a waiver | D10: the waiver of a private finding is written where the finding is kept |
 | AS-17 | Low | The folder for the findings that are not of security needed a name of its own | `git check-ignore` says that git leaves it out | D11 and task 7.6: `artifacts/.audit/` |
 | AS-18 | Low | The merge of this change is the first release under D10, and no task prepared its go/no-go | Read in the tasks | Task 11.1 |
+| AS-19 | Medium | The two entries of `.gitleaksignore` without a commit accept whatever the rule finds on their lines, in the files and in every commit, so a key in the place of the id would pass. A change that takes the id out of the code would leave them behind, and nothing would turn red | Read in the source of gitleaks 8.30.1, which compares the file, the rule and the number of the line, and in its rule, which takes any 17 letters or digits after the name of the service | D5, part 4, and task 4.5: a test reads each of those lines. The reviewer's first proposal was to accept the id by its form, in `.gitleaks.toml`. The standard accepts only exact findings, so the plan takes the second one |
+| AS-20 | Medium | The comment with the code review of a pull request of Dependabot did not say which commit was read. The bot replaces its commits when it rebases, so the owner could merge a version that nobody read | Read in D9 and in constitution C3.9: a review covers what it read. Once the first pull request of the month merges, the second one needs that rebase | D9 and task 7.5 |
+| AS-21 | Medium | For a change that repairs a weakness, the pull request would name as the way back the one deploy that must not return, and a revert would bring the old code back in a new deploy | Read in `docs/infra/README.md`, whose first limit forbids a deploy that is older than such a change | D10 and task 7.5 |
+| AS-22 | Low | The result of the checks goes in a public comment, and the log that the owner reads holds what the providers answered | Read in section 13 of the base standards | D10 |
+| AS-23 | Low | Two patterns saw `.gitignore` and `.gitattributes` only at the root, and git reads both in any folder | The program of the standard accepts the new ones. Each matches its file at the root and in a folder, and no other file | D4 |
 
 **The second reading** closed twelve findings as they were, and found nothing in the plan that has to stay out of a public repository. Three needed more:
 - **AS-1:** constitution C6.2 stands above the new rule and says the opposite. The rule is now an exception, which the owner approves by its name (D9, tasks 2.6, 7.2 and 7.3).
 - **AS-5:** the plan did not say what the code reviewer of a pull request of Dependabot looks for (D9).
 - **AS-12:** one line of D8 contradicted itself, and did not say where the licence was read.
 
+**The third one** closed the six that waited, and again found nothing in the folder of the change that has to stay out of a public repository. It corrects the first one, which had accepted the reason for leaving the scan of the final files out (DI-3). It also says that AS-1 opens again if the owner refuses the exception, so D9 now says what holds then.
+
 ## `devops-infrastructure`
 
-On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Findings: 0 critical, 4 high, 5 medium, 4 low.
+On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more. Findings in all: 0 critical, 4 high, 9 medium, 4 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -79,5 +86,9 @@ On `734051d`, in a session of its own, while the findings of `application-securi
 | DI-11 | Low | No task said which run gives the coverage, which cannot be measured in two halves, nor the secret scan and the lint of the workflow, which run only in CI | Read in the tasks and in the development guide | Tasks 4.6, 9.1 and 9.2 |
 | DI-12 | Low | The header of Dependabot's file would say less than the truth: a package that is ignored by its name gets no security pull request | Read in the file and in the standard's template | Task 6.2 |
 | DI-13 | Low | The test of `own-paths.json` could write in the summary of a green job that the reviews are not complete, and the scripts of `ci-required` need a summary of their own | Read in the program, which adds its text to that file, and in its tests, which take the variable away first | D4, D5 and task 3.2 |
+| DI-14 | Medium | When a later change moves an accepted line, its new number alone would leave the scan of the history red, because the commit that brought the line to `main` still adds it at the old one. Both numbers together would turn everything green, and leave a hole that nothing reports. The reason above the entries also says that a change takes the id out, which is no longer so | Read in the source of gitleaks: an entry without a commit holds for the files and for every commit. The prepared change still holds the id, in one line | D5, part 4, and tasks 4.5 and 11.3 |
+| DI-15 | Medium | "The log also tells about the form" is true only when a visitor writes in that hour and a provider refuses the message. When the page fails, or the server lacks a variable, both rounds of checks pass and the messages are lost. And for a release that closes a weakness, the pull request would name a deploy that the runbook forbids | Read in the page and in its module, which checks the fields before any request, so an empty form shows its errors and sends nothing. Read in the server, which writes nothing in the log when a variable is missing | D10 and task 7.5: a fourth check, and what no check proves. The deploy is also AS-21 |
+| DI-16 | Medium | "The waivers of that date are there" would tell that a serious finding is open and not public, because a release without a waiver would not say it | Read in D10, in D11 and in task 11.1. The text had come from AS-16 | D10 and task 11.1: one sentence, the same in every release |
+| DI-17 | Medium | A repair that stays local until its release has one copy, on one disk. Constitution C6.2 also protects the work, and the exception took that away | GitHub's documentation: no integration reaches the temporary private fork of an advisory, CI included, and a merge from it does not follow the rules of the branch. Nobody has tried a push to one from this machine | D9 and task 2.6: the fork holds a copy, and the owner approves the exception with it or without it |
 
-One sentence of D10 is the author's: no check sends a message through the form, so its faults are read in the log.
+**The second reading** closed the thirteen. The reviewer ran the function that finds the base, and then the review check, in a throwaway repository: for each event of D5, the base that the plan gives was the right one. A script with the rules of gitleaks read this branch again: its history gives the two accepted findings, and its final files the two lines of `server.js`. The sentence of D10 that DI-15 corrects was the author's.
