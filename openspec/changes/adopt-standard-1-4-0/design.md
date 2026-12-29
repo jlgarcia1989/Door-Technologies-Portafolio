@@ -91,19 +91,21 @@ Alternative: **update the definitions at the end, with the version.** Rejected: 
 
 ### D4. The review check, as the standard ships it
 
-`scripts/quality/reviews/` gets `check-reviews.mjs`, `check-reviews.test.mjs` and `review-record.json`, byte for byte. Nobody edits them here: a task compares their git blob hashes with the tag's tree, and the next version replaces them whole.
+`scripts/quality/reviews/` gets `check-reviews.mjs`, `check-reviews.test.mjs` and `review-record.json`, byte for byte. Nobody edits them here, and the next version replaces them whole.
 
+- **A test holds their three git blob hashes,** `copied-files.test.mjs`. Otherwise a later change could repair a false alarm in the program, adapt its test, and pass its own gate. The test stops an accident, and not somebody who means it. So "Reviewing a pull request" (`docs/infra/README.md`) says that a change under `scripts/quality/reviews/` changes the gate itself, and that the code reviewer, `qa-test-architect` and `devops-infrastructure` read it line by line.
 - **What in them departs from this project's own rules** is recorded and not repaired: their functions have no JSDoc type signature (`AGENTS.md`, section 1), and no complexity tool has judged them (`lint-and-complexity-gates`). The coverage gate of the tooling asks each file for 90 % of its lines and 80 % of its branches, and they meet it without an exception.
 - **`own-paths.json`** holds the paths that only this project has, because the program cannot guess them. A specialist cannot answer "not touched" when one of them changed:
 
 | Specialist | Patterns | Why |
 |---|---|---|
 | `software-architect` | `^cv-print\.html$`, `^proyectos\.html$`, `^\.github/workflows/`, `^scripts/git-hooks/` | Code that runs, in files that the program does not take for code: two pages with inline scripts, the workflow and the hook |
-| `application-security` | `^server\.js$`, `^js/`, `^[^/]+\.html$`, the script that fills the CV tables | Input from outside, personal data, calls to a service, what goes into a page, and the scripts that a page takes from other hosts |
+| `application-security` | `^server\.js$`, `^js/`, `^components/`, `^[^/]+\.html$`, the script that fills the CV tables, `^scripts/generate-pdf\.js$` | Input from outside, personal data, calls to a service, what goes into a page, and the scripts that a page takes from other hosts |
+| `application-security`, also | `^test/support/`, `^scripts/quality/audit/`, `^\.gitignore$`, `^AGENTS\.md$` | What keeps the project safe: the harness that keeps the tests away from the real services, the list of accepted advisories, the file that keeps `.env` out of git, and the safety rules |
 | `database-administrator` | `^server\.js$`, `^js/contact\.js$`, `^js/config\.js$`, `^cv-print\.html$`, the script that fills the CV tables, `^docs/reference/data-model\.md$` | They name the tables and the fields of the store |
 | `devops-infrastructure` | `^server\.js$`, `^docs/infra/` | Its environment variables, its start, and the release |
 | `ui-ux-designer` | `^js/`, `^server\.js$` | The browser modules draw what a visitor sees, and the server holds the design and the texts of the two e-mails |
-| `legal-compliance` | `^[^/]+\.html$`, `^components/`, `^assets/`, `^server\.js$`, `^js/` | The texts and images that a visitor sees, and what happens with personal data |
+| `legal-compliance` | `^[^/]+\.html$`, `^components/`, `^assets/`, `^server\.js$`, `^js/`, `^scripts/generate-pdf\.js$` | The texts and images that a visitor sees, and what happens with personal data |
 
   `product-strategy-analyst` has none: whether a visitor notices a new behavior is not a matter of paths. `qa-test-architect` has none, because the program already knows the folders of the tests. The list is only a net: each reviewer still applies the full table of the standard (`agents/README.md`).
 - **Its own test,** `own-paths.test.mjs`, fails in four cases:
@@ -132,8 +134,12 @@ Four parts, each with its test seen failing first. The tests live in `scripts/ci
    - a job of the workflow is not among the needs of `ci-required`;
    - a step with `continue-on-error` is outside the job `changes`, has no `id`, or does not give its outcome to an output written exactly `${{ steps.<id>.outcome }}`; or a job has that key;
    - `ci-required` does not read one of those outputs, or does not say `if: always()`;
+   - the step of `ci-required` that reads the guards has an `if`, or the one that reads the reviews has another than `${{ !cancelled() }}`;
    - a step sets `shell`, or a `defaults` of the workflow or of a job does, because the tests run every script with the default one.
-4. **The secret scan reads the merges.** Its options for git gain `--diff-merges=first-parent`, the skeleton's own. Without it, git shows no change of a merge commit, so a line written while a conflict is resolved is read only after the squash, in `main`. The test makes a repository whose merge adds a line of its own, takes the options from the workflow, and looks for that line in what git prints.
+4. **The secret scan reads the merges and the files that change their name.** Its options for git gain two:
+   - `--diff-merges=first-parent`, the skeleton's own. Without it, git shows no change of a merge commit, so a line written while a conflict is resolved is read only after the squash, in `main`;
+   - `--no-renames`. gitleaks skips some files by their name, such as a lock file or a picture. When one of them only gets another name, git shows a rename and none of its lines, so nobody would ever read them.
+   - The test makes a repository whose merge adds a line of its own, and where a lock file gets another name. It takes the options from the workflow, and looks for both lines in what git prints.
    - **An accepted line that is still in a file** shows again in each merge that brings it, under the id of that merge. In a pull request, GitHub even checks out a merge of its own, whose id changes in every run. `.gitleaksignore` already asks for the form without a commit, `file:rule:line`, for such a line, because of the squash. Its header takes this second reason. The two entries of today name lines that no merge of this history shows again.
 
 **The scripts run as GitHub runs them,** with `bash -e`. With `sh`, a script goes on after a command that fails, and a test would judge another behavior. On Windows the test starts `usr/bin/bash.exe` of the Git that `git --exec-path` names, by its full path, because a plain `bash` can be another system's. One helper in `test/support/` holds this, and `fetch-pinned-tool.test.mjs` takes its shell from it.
@@ -150,6 +156,7 @@ Each of these faults, in a copy of the workflow, has to fail a test:
 | `continue-on-error` on a step of `ci-required` or `landing` | The step fails and its job is green |
 | `ci-required` without `if: always()` | It is skipped when `changes` fails, and GitHub reports a skipped job as a success |
 | The outcome of another step in the output of this one | The output is read, and says nothing of the reviews |
+| An `if` on a step that reads an outcome | The step is skipped, and its job is green |
 | The right line inside a comment | A search in the raw text finds it |
 
 What a run judges, by event:
@@ -164,7 +171,7 @@ What a run judges, by event:
 A draft stays red until its record is complete. That is wanted: the red names each review that is missing.
 
 Not taken from the skeleton:
-- **`gitleaks dir .`,** the scan of the final files. The scan of the whole history reads every line that a commit ever added, and with part 4 also those of the merges, so the final files hold nothing that it has not read.
+- **`gitleaks dir .`,** the scan of the final files. The scan of the whole history reads every line that a commit ever added, and with part 4 also those of the merges and of the files that only changed their name. So the final files hold nothing that it has not read.
 - **Pull requests to `main` only.** This workflow also runs on stacked ones (`ci-pipeline`, design D6).
 
 ### D6. The trace check
@@ -208,8 +215,11 @@ Alternatives:
 
 `.claude/settings.json` gains the template's 16 deny rules and 35 ask rules on the commands of the browser tool. They deny saving a profile, reading cookies, storage or a session, and attaching to an open browser. They ask before a visible window opens, and before any command that reads the network, runs code in the page, gives it a file, records it or serves it.
 
-- **PowerShell.** The standard says to keep Claude Code's PowerShell tool off on Windows, and that a `PowerShell(...)` rule turns it on. A machine that needs the tool repeats every `Bash` rule for it. Here each `Bash` rule has had its twin since the first settings file, and the tool is on in the owner's sessions. So the new `Bash` rules get their twins too: 32 deny rules and 69 ask rules come in, and the file ends with 257 and 72.
-- **Turning the tool off is the owner's decision.** It would take the 123 `PowerShell` deny rules out of the file. If the tool stayed on for another reason, such as a personal setting, that shell would have no rule at all. So this change removes none, and asks the question in the development guide.
+- **Five deny rules of this project come with them,** because the template's ask only before a visible window, and the package brings more commands than they name:
+  - no browser that an agent drives opens the deployed site, whose pages read the real base, nor an address of Render, its console included;
+  - `playwright codegen`, `playwright open` and `playwright mcp` are denied. The first two open a browser outside the rules above, and the last one starts an MCP server, which no agent uses here (`AGENTS.md`, section 8).
+- **PowerShell.** The standard says to keep Claude Code's PowerShell tool off on Windows, and that a `PowerShell(...)` rule turns it on. A machine that needs the tool repeats every `Bash` rule for it. Here each `Bash` rule has had its twin since the first settings file, and the tool is on in the owner's sessions. So the new `Bash` rules get their twins too. Two more ask rules stand in that shell for the template's rule on reading the captured console files, because a `Read` rule does not reach it. In all, 42 deny rules and 71 ask rules come in, and the file ends with 267 and 74.
+- **Turning the tool off is the owner's decision,** and it is what the standard asks for. One deny rule that holds only the name of the tool, `PowerShell`, takes it out of every session of this project, whatever another setting says ([Claude Code's documentation](https://code.claude.com/docs/en/permissions)). The rules of that shell then have no effect, and a later change removes them. Until the owner answers, the tool stays on with all its rules.
 - **The rules are a reminder and not a boundary.** They match the text that an agent usually writes.
 
 Alternative: **add only the `Bash` rules.** Rejected: while the tool is on, the same command in the other shell would meet no rule.
@@ -218,6 +228,7 @@ Alternative: **add only the `Bash` rules.** Rejected: while the tool is on, the 
 
 - **The rule** enters `AGENTS.md`, section 8, with the template's text, and the constitution's copy brings C5.9.
 - **This project's own rules come before it, and none changes:** no agent touches the Airtable base, sends e-mail, or changes Render's settings or variables. So no assisted session takes place on the consoles of those three. The bullet says so. Whoever wants one changes the rule first, in a pull request, with the owner's words and the date.
+- **The deployed site is off limits for a browser too,** visible or hidden. The bullet says: "No browser that an agent drives opens the deployed site: its pages read the real base, and its form writes there and sends e-mail."
 - **Which provider could use one,** for the owner's decision:
 
 | Provider | What does the work first | An assisted session |
@@ -229,7 +240,8 @@ Alternative: **add only the `Bash` rules.** Rejected: while the tool is on, the 
 | Airtable | The owner, in their own browser | Not proposed: its tables hold other people's messages |
 | The domain's registrar | The owner | Only with a plan, which `move-hosting-to-vercel` writes |
 
-- **Playwright 1.66.1 on the machine** needs the owner's yes, like every tool (constitution 5.8). Until then the development guide records the gap in its table, and no window opens. With the yes, the guide's steps are the standard's: compare both integrities first, install, check the version, and open and close one empty window.
+- **Playwright 1.66.1 on the machine** needs the owner's yes, like every tool (constitution 5.8). Until then the development guide records the gap in its table, and no window opens. With the yes, the guide's steps are the standard's: compare both integrities first, install, check the version, and open and close one empty window. The rules of D7 are in the branch before that.
+- **What was checked of it** (constitution 5.8), on 2026-12-28: `playwright` 1.66.1, published on 2026-12-17 by Microsoft under Apache-2.0. It brings one package, `playwright-core` of the same version, and neither has an installation script. GitHub's database has no advisory for either. The known high one, [GHSA-7mvr-c777-76hp](https://github.com/advisories/GHSA-7mvr-c777-76hp), is for versions before 1.55.1.
 - **`@playwright/test` comes with `browser-test-suite`,** at the same version. Dependabot is told now to leave both packages alone, so that nobody forgets it then.
 - **The monthly review** also looks for advisories of the tools that are installed on the machine and that no manifest names: OpenSpec today, and Playwright once it is there.
 
@@ -242,6 +254,10 @@ Alternative: **add only the `Bash` rules.** Rejected: while the tool is on, the 
   - Step N+1b gains the secret scan and the dependency audit, and loses the audit by the specialists;
   - Step N+3 gains the class "Assisted", within the limits of D8;
   - the new Step N+5 holds the reviews of the diff, and archiving becomes Step N+6.
+- **A change that repairs an open weakness** needs a rule that the template does not have. From now on each change publishes its plan, the failure of each test and its open findings, and Step 0 sends each verified block to GitHub at once. For such a change, that would tell the public what is broken while production still runs it. So the document says:
+  > **A change that repairs an open weakness** keeps its branch local until the owner is ready to finish the release, as "An urgent release" says. Until then its plan, its record and its reports are local commits, and the reviewers read those. A red run names the right behavior, and what was expected and received, never the request. An open finding uses the words of the table in section 13 of the base standards, and its `reason` names the private advisory. A report holds counts and what changed. Where the weakness is and how it can be abused go to the advisory.
+- **The last look of the author.** The fingerprint does not cover the record, `tasks.md` and `reports/`. So in every change, after the last review, the author reads the three once more: no capture, no secret, no personal data, and nothing on how an open weakness can be abused.
+- **A pull request of Dependabot** has no record. The review check accepts it only while the bot wrote every commit, and today's documents send a person or an agent to its branch. So `docs/infra/README.md` says that nobody commits, amends or merges there, "Update branch" included, that the comments `@dependabot rebase` and `@dependabot recreate` do that work, and that its code review is a comment that the owner looks for before the merge. When its update closes an accepted advisory, a change of its own brings the update and takes the entry out, and the bot's pull request is closed. The design of `ci-pipeline` says otherwise in one sentence, which this change corrects, because agents read it until it is archived.
 - **The code review.** The skill `adversarial-review`, or the agent tool's own review, runs in a fresh session. The skill's severities are written in the record's scale: a blocker is critical and a major is high. A minor is medium or low, as the reviewer says. Step N+5 holds that sentence, and the skill stays as it is.
 - **`AGENTS.md`:** section 6 names the pin of Playwright. Section 7 reaches until the merge, and sends the new part of a plan back to its specialists. Section 10 is new, "Mandatory tests and reviews".
 - **`openspec/config.yaml`, the pull-request template, `docs/standards/base-standards.md` and the skill `commit`** name the reviews as the new texts do.
@@ -253,7 +269,7 @@ Alternative: **add only the `Bash` rules.** Rejected: while the tool is on, the 
 
 - **Before the merge, which is the release here:**
   - what must be green, and what no tool checks yet, named as missing;
-  - every open finding of a review record, archived ones included: none critical or high, unless the owner waived it;
+  - every open defect, from four places: the review records, archived ones included; the known findings of `ai-specs/agents/application-security.md`; the audit of the whole product (D11); and the private advisories. None is critical or high. Otherwise the release waits, or the owner signs a dated waiver that names each one by its id and by the change that closes it. The waiver never says how one can be abused, and for a finding of the audit it does not tell the severity;
   - every legal text that the release shows, approved by a licensed lawyer;
   - the export of the store, when the release changes what the server writes there.
 - **The go/no-go,** in the pull request: the agent lists each gate with its evidence, and the owner's approval of the merge is the go.
@@ -266,7 +282,7 @@ Alternative: **a file of its own for the runbook,** with the three sections move
 
 The eight specialists audited the whole product on 2026-12-28, on the code that production will have once the open pull requests merge: six of them on the tip of the stack, and two on a trial merge that also holds the release of `secure-airtable-proxy`. The report of this change holds one line for each: who, when, on which code, and which change owns each group of its findings.
 
-The findings themselves, and how many of each severity are open, stay in the owner's private folder until the changes that close them are in production ([base standards](../../../docs/standards/base-standards.md), section 13). The report says so.
+Neither the findings nor how many of each severity are open appear in a public file until the changes that close them are in production ([base standards](/docs/standards/base-standards.md), section 13). Those of security are in draft security advisories of this repository, which that section names as their place. The others are in `artifacts/`, the folder that git ignores, in the owner's working copy, where agents may read them. The report says so.
 
 ### D12. The version, last
 
@@ -300,10 +316,12 @@ The eight specialists read this plan before the first test (tasks 2.1 to 2.5). [
 | Specialist | Read | Findings | What changed |
 |---|---|---|---|
 | `software-architect` | `bc8eaf5`, then what changed, until nothing was open | 4 high, 4 medium, 4 low | D1, D2, D4, D5, D6, D13 and the tasks |
+| `application-security` | `9674691` | 3 high, 6 medium, 6 low | D4, D5, D7 to D11, the risks and the tasks |
 
 ## Risks and how it goes back
 
 - **The gate stops everything.** A fault in the review check would keep every pull request red. The program is the standard's, with 103 tests, and it says what is missing. The owner can waive one named review in writing, never the check itself.
+- **Until `ci-required` is a required check of `main`, the review check only informs.** GitHub lets the owner merge with a red one. The owner looks at it before each merge, and the settings that change it wait for the owner's answer (`docs/infra/README.md`, "Settings of the repository").
 - **A false record.** The program cannot tell whether a review took place. The owner reads the record before each merge, and a line for a review that did not happen is a false report (constitution 2.8).
 - **The cost.** About eighteen reviews for each change, two agents at a time. The queue goes slower, and no urgency lifts it: the urgent release skips no review either, unless the owner waives one by its name.
 - **The way back** is a revert of this pull request, which takes the check, its step and the version away together. No data, route or setting outside the repository changes, so nothing else has to be undone. A revert is a change with its own reviews.

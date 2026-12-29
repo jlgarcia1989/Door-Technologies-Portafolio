@@ -5,3 +5,4 @@ Each specialist answered one small question about this project at the start of i
 | Specialist | Question | Known answer | Its answer | Result |
 |---|---|---|---|---|
 | `software-architect` | Which route makes two calls to a provider, what does the browser get when only one is refused, and which test proves it? | `POST /api/send-email`. An error with the status of the refused call, although the other e-mail may have left. `test/provider-failures.test.cjs:75` | The same, with the lines of the server, and the status that it gives when the provider names none | Right |
+| `application-security` | Which environment variables of the server hold a secret, and what does each route do when one is missing? | `AIRTABLE_API_KEY`: both data routes answer 500 with a fixed text and call nobody. `EMAILJS_PRIVATE_KEY`: the e-mail route goes on without it | The same, with the lines of the server. It added that the pages and the fallback use neither | Right |

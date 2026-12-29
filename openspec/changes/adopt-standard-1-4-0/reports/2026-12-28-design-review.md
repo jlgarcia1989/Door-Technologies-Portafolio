@@ -2,6 +2,8 @@
 
 The eight specialists read the plan before the first test (tasks 2.1 to 2.5). Each one reads a frozen commit, in a session that did not write the plan, and changes no file. Before a finding changed the plan, its claim was checked again: in the files that it names, or by running it. Then the reviewer read the change.
 
+The ids belong to this report. The definitions of the agents use some of them for the known findings of the site, which are others.
+
 ## `software-architect`
 
 First and alone, on `bc8eaf5`, in a session of its own. Its second reading, on `9674691`, brought two more. Findings in all: 0 critical, 4 high, 4 medium, 4 low. None changed an approach.
@@ -27,3 +29,25 @@ Added by the author in the same pass:
 - an accepted finding of the secret scan that is still in a file is named without a commit, because each merge shows it again under its own id (D5);
 - the prompt of each review names the new definition, because the agent tool loads the one of the main checkout (D3);
 - what a public release is for this product (D10), and which code each auditor read (D11).
+
+## `application-security`
+
+On `9674691`, in a session of its own. 0 critical, 3 high, 6 medium, 6 low.
+
+| Id | Severity | What it found | How it was checked again | What changed |
+|---|---|---|---|---|
+| AS-1 | High | Under 1.4.0 each change publishes its plan, the failure of each test and its open findings, and sends each block to GitHub at once. No text said how a change that repairs an open weakness does it. The author's last look at the record, the tasks and the reports had no task either | Read in the mandatory steps, in section 13 of the base standards, which forbids that detail in public files, and in section 7 of the standard's registries, which asks for that look | D9 has both rules. Tasks 7.1, 7.3 and 10.4 |
+| AS-2 | High | The go/no-go counted only the findings of the review records, and the standard asks for zero open critical or high defects | Read in `methodology.md`, section 9: the records are counted among the defects, and are not all of them | D10 and task 7.5: four places to count from, and a dated waiver for what stays open |
+| AS-3 | High | The template's rules ask before a visible browser window, and nothing stopped a hidden one on the deployed site, whose pages read the real base, or on the host's console. Three more commands of the package had no rule | Seven commands that should be denied, and nine that should stay as they are, ran against the rules in both shells. With five rules more, the seven are denied and the nine do not change | D7, D8 and tasks 6.1 and 7.2 |
+| AS-4 | Medium | The question about the PowerShell tool gave a wrong cost, and one rule of the template had no equal in that shell | The documentation of the tool says that a deny rule with only a tool's name removes it. The rules were counted | D7 and tasks 2.6 and 6.1 |
+| AS-5 | Medium | Two documents send a person or an agent to the branch of a pull request of Dependabot, which would make the review check ask for a record | Read in the program: every commit has to be the bot's | D9 and task 7.5 |
+| AS-6 | Medium | `own-paths.json` missed files of two specialists, `.gitignore` and `AGENTS.md` among them | The seven patterns ran over the tracked files, and no rule of the program matches those paths for that specialist | D4: 30 patterns |
+| AS-7 | Medium | Nothing kept the copied program equal to the standard's after this change | Read in D4 and in the workflow, which runs the program and its tests from the same pull request | D4 and task 3.1: a test holds the three hashes |
+| AS-8 | Low | "No rule occurs twice" was false before this change: one rule is in the deny list and in the ask list | Counted | Task 6.1 |
+| AS-9 | Medium | An `if` on the step that reads an outcome would skip it with its job green, and no planned test saw it | Read in the workflow: a step of that job already has an `if` that a run can leave false | D5, part 3, and its table |
+| AS-10 | Medium | The plan kept the findings of the audit in a place that the base standards do not name | Read in section 13, whose private place is the security advisories | D11 and task 7.6 |
+| AS-11 | Low | A file that gitleaks skips by its name, and that only gets another one, is never read | A throwaway repository: git prints none of its lines, and all of them with `--no-renames` | D5, part 4, and task 4.5 |
+| AS-12 | Low | The design did not name what was checked of Playwright | Its data were read in npm's registry and in GitHub's advisory database | D8 |
+| AS-13 | Low | The header of Dependabot's file would become false | Read in the file | Task 6.2 |
+| AS-14 | Low | Until the owner makes `ci-required` a required check, the review check only informs | Read in `docs/infra/README.md` | The risks |
+| AS-15 | Low | The base was taken from a reference that nobody had brought up to date | In the clone of the review it was still an older commit | The tasks start with `git fetch origin` |
