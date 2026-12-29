@@ -32,7 +32,7 @@ Added by the author in the same pass:
 
 ## `application-security`
 
-On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more, and its third one, on `5ca9192`, five. Findings in all: 0 critical, 3 high, 10 medium, 10 low.
+On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more, its third one, on `5ca9192`, five, and its fourth one, on `6e5314c`, three. Findings in all: 0 critical, 3 high, 12 medium, 11 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -59,6 +59,9 @@ On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought
 | AS-21 | Medium | For a change that repairs a weakness, the pull request would name as the way back the one deploy that must not return, and a revert would bring the old code back in a new deploy | Read in `docs/infra/README.md`, whose first limit forbids a deploy that is older than such a change | D10 and task 7.5 |
 | AS-22 | Low | The result of the checks goes in a public comment, and the log that the owner reads holds what the providers answered | Read in section 13 of the base standards | D10 |
 | AS-23 | Low | Two patterns saw `.gitignore` and `.gitattributes` only at the root, and git reads both in any folder | The program of the standard accepts the new ones. Each matches its file at the root and in a folder, and no other file | D4 |
+| AS-24 | Medium | The settings of the secret scan accept a pattern, in every file and commit. The standard accepts only exact findings, and nothing in the plan said so | Read in `configuration.md`, section 8. A script ran the rules of gitleaks without the pattern over the final files and the history of this branch, and over the files of the changes that come next: nothing more than the id of the base. The reviewer had seen two lines with the form of a finding. Their name is that of a public key, and the rule leaves such names out | D5, part 4, and task 4.5: the pattern goes, and a test holds the settings to the default rules. The reviewer's first proposal was that the owner approve it by its name. No finding needs it |
+| AS-25 | Medium | No text said how an agent that pushes each block of a repair to its private copy keeps it out of this repository. The skill `commit` has one command, and it names `origin`. Nor did any text say when the advisory is published, which deletes the fork | In a throwaway repository: with the push address of `origin` taken away, a push that names it fails, and `git fetch` goes on. GitHub's documentation says that the data of a repository may be read from any other one of its network of forks | D9 and tasks 2.6 and 7.3. The repair is written in a clone that cannot push here, and its copy goes to a private repository that is not a fork. The reviewer had proposed to make the fork the push remote of the branch, which does not stop a command that names `origin` |
+| AS-26 | Low | The sentence that says the same in every release was only for the pull request. The file of a public release is public too, and the standard asks it for the waivers | Read in `methodology.md`, section 9 | D10 |
 
 **The second reading** closed twelve findings as they were, and found nothing in the plan that has to stay out of a public repository. Three needed more:
 - **AS-1:** constitution C6.2 stands above the new rule and says the opposite. The rule is now an exception, which the owner approves by its name (D9, tasks 2.6, 7.2 and 7.3).
@@ -67,9 +70,11 @@ On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought
 
 **The third one** closed the six that waited, and again found nothing in the folder of the change that has to stay out of a public repository. It corrects the first one, which had accepted the reason for leaving the scan of the final files out (DI-3). It also says that AS-1 opens again if the owner refuses the exception, so D9 now says what holds then.
 
+**The fourth one** closed AS-1 and AS-19 to AS-23, and once more found nothing that has to stay out of a public repository. It accepts what the test of the accepted lines does not see, because only a key of the old form can hide there, and that form no longer opens anything.
+
 ## `devops-infrastructure`
 
-On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more. Findings in all: 0 critical, 4 high, 9 medium, 4 low.
+On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more, and its third one, on `6e5314c`, another four. Findings in all: 0 critical, 4 high, 10 medium, 7 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -89,6 +94,20 @@ On `734051d`, in a session of its own, while the findings of `application-securi
 | DI-14 | Medium | When a later change moves an accepted line, its new number alone would leave the scan of the history red, because the commit that brought the line to `main` still adds it at the old one. Both numbers together would turn everything green, and leave a hole that nothing reports. The reason above the entries also says that a change takes the id out, which is no longer so | Read in the source of gitleaks: an entry without a commit holds for the files and for every commit. The prepared change still holds the id, in one line | D5, part 4, and tasks 4.5 and 11.3 |
 | DI-15 | Medium | "The log also tells about the form" is true only when a visitor writes in that hour and a provider refuses the message. When the page fails, or the server lacks a variable, both rounds of checks pass and the messages are lost. And for a release that closes a weakness, the pull request would name a deploy that the runbook forbids | Read in the page and in its module, which checks the fields before any request, so an empty form shows its errors and sends nothing. Read in the server, which writes nothing in the log when a variable is missing | D10 and task 7.5: a fourth check, and what no check proves. The deploy is also AS-21 |
 | DI-16 | Medium | "The waivers of that date are there" would tell that a serious finding is open and not public, because a release without a waiver would not say it | Read in D10, in D11 and in task 11.1. The text had come from AS-16 | D10 and task 11.1: one sentence, the same in every release |
-| DI-17 | Medium | A repair that stays local until its release has one copy, on one disk. Constitution C6.2 also protects the work, and the exception took that away | GitHub's documentation: no integration reaches the temporary private fork of an advisory, CI included, and a merge from it does not follow the rules of the branch. Nobody has tried a push to one from this machine | D9 and task 2.6: the fork holds a copy, and the owner approves the exception with it or without it |
+| DI-17 | Medium | A repair that stays local until its release has one copy, on one disk. Constitution C6.2 also protects the work, and the exception took that away | GitHub's documentation: no integration reaches the temporary private fork of an advisory, CI included, and a merge from it does not follow the rules of the branch. Nobody has tried a push to one from this machine | D9 and task 2.6: a private copy, and the owner approves the exception with it or without it. The copy was first that fork, and AS-25 changed the place |
+| DI-18 | Low | The rule of the accepted lines knew only the old number of a line in the file. The history can also show the line at a number that never had an entry, and the run would stay red for findings that the rule does not explain | In the trial merges of the queue, the merges that bring the line show it again, each under its own commit. The reviewer rehearsed the case where the number changes on the way | D5, part 4, and task 11.3 |
+| DI-19 | Medium | The plan took the way back from every change that repairs a weakness. The first limit of the runbook takes it from two changes only, by their names. After a small repair that breaks the site, the owner would not use "Rollback", and the site would stay broken | Read in `docs/infra/README.md`, and in section 7 of the standard's registries, where an emergency starts with the rollback. The wide text came from AS-21 | D10: the first limit names the changes, and the plan of each repair says whether it has to be one of them |
+| DI-20 | Low | The step of the secret scan gets another name, and the plan gave it to one file only. The message of `ci-required` would send the reader to a step that does not exist | A search of the old name outside `openspec/`: five places in four files | D5, part 4, and task 4.5 |
+| DI-21 | Low | "The second check" could be read as the second one of a numbered list | Read in the section that takes the text | D10 |
 
 **The second reading** closed the thirteen. The reviewer ran the function that finds the base, and then the review check, in a throwaway repository: for each event of D5, the base that the plan gives was the right one. A script with the rules of gitleaks read this branch again: its history gives the two accepted findings, and its final files the two lines of `server.js`. The sentence of D10 that DI-15 corrects was the author's.
+
+**The third one** closed DI-14 to DI-17. The reviewer repeated the queue in a throwaway repository, and checked that the test of the accepted lines runs in every change that can break it.
+
+## Added by the author after those readings
+
+The next reviewers read these four with the rest of the plan:
+- the trace check takes the changes by name, so its report is the same wherever their entries are (D6 and task 5.2);
+- why a test with the key of a requirement does not cover its scenarios, although the standard lets it (D6);
+- a new rule of `methodology.md` on the requirements that a change modifies, which the standard's own template of `openspec/config.yaml` lacks (D9);
+- why most releases go without a backup of the store (D10).
