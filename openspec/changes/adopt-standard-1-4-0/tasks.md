@@ -21,7 +21,7 @@ No behavior of the product changes, so no scenario is added or modified. What th
 
 ## 2. Design review before code (Step 0b)
 
-- [ ] 2.1 `software-architect` reviews the plan first and alone, and its findings are folded in before the next review starts. Verify: `reports/2026-12-28-design-review.md` holds its findings, each with its check and what changed, and what it answered after reading the changes.
+- [x] 2.1 `software-architect` reviews the plan first and alone, and its findings are folded in before the next review starts. Verify: `reports/2026-12-28-design-review.md` holds its findings, each with its check and what changed, and what it answered after reading the changes.
 - [ ] 2.2 `application-security` and `devops-infrastructure`, each in a session of its own. Verify: the same.
 - [ ] 2.3 `qa-test-architect`, `legal-compliance` and `database-administrator`, each in a session of its own. Verify: the same.
 - [ ] 2.4 `ui-ux-designer` and `product-strategy-analyst`, in one shared and fresh session, unless one of them doubts (design D3). Verify: the report holds what each one read and why its domain is not touched, or its findings.
@@ -50,7 +50,7 @@ No behavior of the product changes, so no scenario is added or modified. What th
   - a change that modifies what a later name adds;
   - a change that builds on what a later name modifies;
   - a change that removes what a later name adds, which fails with its advice in both orders of the list;
-  - a text over 500 characters, which fails also when another change gives the same requirement a shorter one.
+  - a text over 500 characters, which fails also when another change gives the same requirement a shorter one. Its message names the change.
 - [ ] 5.3 `review-records.mjs` gives each active change its state: no record, only a plan, built, or a record that cannot be read. Verify: the red run is in `redRuns`; there is a test for each state, for a half-written red run, for each form of JSON that is not a record, and one that compares the placeholders with the answers of the review check.
 - [ ] 5.4 Rule 6. Verify: the red run is in `redRuns`; there is a test for each of these:
   - the scenarios of a plan are listed and not counted, in the Markdown and in the JSON report, and their first tagged test is not stale;

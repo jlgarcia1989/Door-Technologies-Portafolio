@@ -299,7 +299,7 @@ The eight specialists read this plan before the first test (tasks 2.1 to 2.5). [
 
 | Specialist | Read | Findings | What changed |
 |---|---|---|---|
-| `software-architect` | `bc8eaf5` | 3 high, 4 medium, 3 low | D1, D2, D4, D5, D6, D13 and the tasks |
+| `software-architect` | `bc8eaf5`, then what changed, until nothing was open | 4 high, 4 medium, 4 low | D1, D2, D4, D5, D6, D13 and the tasks |
 
 ## Risks and how it goes back
 
