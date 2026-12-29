@@ -32,7 +32,7 @@ Added by the author in the same pass:
 
 ## `application-security`
 
-On `9674691`, in a session of its own. 0 critical, 3 high, 6 medium, 6 low.
+On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more. Findings in all: 0 critical, 3 high, 7 medium, 8 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -51,3 +51,11 @@ On `9674691`, in a session of its own. 0 critical, 3 high, 6 medium, 6 low.
 | AS-13 | Low | The header of Dependabot's file would become false | Read in the file | Task 6.2 |
 | AS-14 | Low | Until the owner makes `ci-required` a required check, the review check only informs | Read in `docs/infra/README.md` | The risks |
 | AS-15 | Low | The base was taken from a reference that nobody had brought up to date | In the clone of the review it was still an older commit | The tasks start with `git fetch origin` |
+| AS-16 | Medium | The waivers of design D10 named each defect by its id in the pull request. Only a critical or high one needs a waiver, so their number would tell what D11 keeps private | Read in D10, in D11 and in Article 8 of the constitution, which also wants the risk in a waiver | D10: the waiver of a private finding is written where the finding is kept |
+| AS-17 | Low | The folder for the findings that are not of security needed a name of its own | `git check-ignore` says that git leaves it out | D11 and task 7.6: `artifacts/.audit/` |
+| AS-18 | Low | The merge of this change is the first release under D10, and no task prepared its go/no-go | Read in the tasks | Task 11.1 |
+
+**The second reading** closed twelve findings as they were, and found nothing in the plan that has to stay out of a public repository. Three needed more:
+- **AS-1:** constitution C6.2 stands above the new rule and says the opposite. The rule is now an exception, which the owner approves by its name (D9, tasks 2.6, 7.2 and 7.3).
+- **AS-5:** the plan did not say what the code reviewer of a pull request of Dependabot looks for (D9).
+- **AS-12:** one line of D8 contradicted itself, and did not say where the licence was read.

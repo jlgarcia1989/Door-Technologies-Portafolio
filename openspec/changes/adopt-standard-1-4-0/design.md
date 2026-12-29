@@ -171,7 +171,7 @@ What a run judges, by event:
 A draft stays red until its record is complete. That is wanted: the red names each review that is missing.
 
 Not taken from the skeleton:
-- **`gitleaks dir .`,** the scan of the final files. The scan of the whole history reads every line that a commit ever added, and with part 4 also those of the merges and of the files that only changed their name. So the final files hold nothing that it has not read.
+- **`gitleaks dir .`,** the scan of the final files. The scan of the whole history reads every line that a commit ever added, and with part 4 also those of the merges and of the files that only changed their name. So that scan would read nothing more.
 - **Pull requests to `main` only.** This workflow also runs on stacked ones (`ci-pipeline`, design D6).
 
 ### D6. The trace check
@@ -241,7 +241,7 @@ Alternative: **add only the `Bash` rules.** Rejected: while the tool is on, the 
 | The domain's registrar | The owner | Only with a plan, which `move-hosting-to-vercel` writes |
 
 - **Playwright 1.66.1 on the machine** needs the owner's yes, like every tool (constitution 5.8). Until then the development guide records the gap in its table, and no window opens. With the yes, the guide's steps are the standard's: compare both integrities first, install, check the version, and open and close one empty window. The rules of D7 are in the branch before that.
-- **What was checked of it** (constitution 5.8), on 2026-12-28: `playwright` 1.66.1, published on 2026-12-17 by Microsoft under Apache-2.0. It brings one package, `playwright-core` of the same version, and neither has an installation script. GitHub's database has no advisory for either. The known high one, [GHSA-7mvr-c777-76hp](https://github.com/advisories/GHSA-7mvr-c777-76hp), is for versions before 1.55.1.
+- **What was checked of it** (constitution 5.8), on 2026-12-28: `playwright` 1.66.1, published on 2026-12-17 by Microsoft under Apache-2.0. It brings one package, `playwright-core` of the same version, and neither has an installation script. The standard read the licence in the unpacked package, and found no telemetry and no search for updates in its code (its research 14, source B10). No advisory of GitHub's database reaches this version of either one: the known high one, [GHSA-7mvr-c777-76hp](https://github.com/advisories/GHSA-7mvr-c777-76hp), is for versions before 1.55.1.
 - **`@playwright/test` comes with `browser-test-suite`,** at the same version. Dependabot is told now to leave both packages alone, so that nobody forgets it then.
 - **The monthly review** also looks for advisories of the tools that are installed on the machine and that no manifest names: OpenSpec today, and Playwright once it is there.
 
@@ -256,8 +256,10 @@ Alternative: **add only the `Bash` rules.** Rejected: while the tool is on, the 
   - the new Step N+5 holds the reviews of the diff, and archiving becomes Step N+6.
 - **A change that repairs an open weakness** needs a rule that the template does not have. From now on each change publishes its plan, the failure of each test and its open findings, and Step 0 sends each verified block to GitHub at once. For such a change, that would tell the public what is broken while production still runs it. So the document says:
   > **A change that repairs an open weakness** keeps its branch local until the owner is ready to finish the release, as "An urgent release" says. Until then its plan, its record and its reports are local commits, and the reviewers read those. A red run names the right behavior, and what was expected and received, never the request. An open finding uses the words of the table in section 13 of the base standards, and its `reason` names the private advisory. A report holds counts and what changed. Where the weakness is and how it can be abused go to the advisory.
+
+  It is an exception to constitution C6.2, "Always pushed", which stands above that document. So the owner approves it by its name (task 2.6), and `AGENTS.md`, section 8, records it with its date. The other texts that tell an agent to push name it too: the bullet of `AGENTS.md` on commits, the base standards and the skill `commit`. Without that approval, C6.2 stays as it is, and the rule does not enter.
 - **The last look of the author.** The fingerprint does not cover the record, `tasks.md` and `reports/`. So in every change, after the last review, the author reads the three once more: no capture, no secret, no personal data, and nothing on how an open weakness can be abused.
-- **A pull request of Dependabot** has no record. The review check accepts it only while the bot wrote every commit, and today's documents send a person or an agent to its branch. So `docs/infra/README.md` says that nobody commits, amends or merges there, "Update branch" included, that the comments `@dependabot rebase` and `@dependabot recreate` do that work, and that its code review is a comment that the owner looks for before the merge. When its update closes an accepted advisory, a change of its own brings the update and takes the entry out, and the bot's pull request is closed. The design of `ci-pipeline` says otherwise in one sentence, which this change corrects, because agents read it until it is archived.
+- **A pull request of Dependabot** has no record. The review check accepts it only while the bot wrote every commit, and today's documents send a person or an agent to its branch. So `docs/infra/README.md` says that nobody commits, amends or merges there, "Update branch" included, that the comments `@dependabot rebase` and `@dependabot recreate` do that work, and that its code review is a comment that the owner looks for before the merge. The reviewer looks for GitHub's `Verified` mark on every commit, because the check reads only the author that a commit declares, and calls `legal-compliance` when a package changed its licence (C3.9). When its update closes an accepted advisory, a change of its own brings the update and takes the entry out, and the bot's pull request is closed. The design of `ci-pipeline` says otherwise in one sentence, which this change corrects, because agents read it until it is archived.
 - **The code review.** The skill `adversarial-review`, or the agent tool's own review, runs in a fresh session. The skill's severities are written in the record's scale: a blocker is critical and a major is high. A minor is medium or low, as the reviewer says. Step N+5 holds that sentence, and the skill stays as it is.
 - **`AGENTS.md`:** section 6 names the pin of Playwright. Section 7 reaches until the merge, and sends the new part of a plan back to its specialists. Section 10 is new, "Mandatory tests and reviews".
 - **`openspec/config.yaml`, the pull-request template, `docs/standards/base-standards.md` and the skill `commit`** name the reviews as the new texts do.
@@ -269,7 +271,7 @@ Alternative: **add only the `Bash` rules.** Rejected: while the tool is on, the 
 
 - **Before the merge, which is the release here:**
   - what must be green, and what no tool checks yet, named as missing;
-  - every open defect, from four places: the review records, archived ones included; the known findings of `ai-specs/agents/application-security.md`; the audit of the whole product (D11); and the private advisories. None is critical or high. Otherwise the release waits, or the owner signs a dated waiver that names each one by its id and by the change that closes it. The waiver never says how one can be abused, and for a finding of the audit it does not tell the severity;
+  - every open defect, from four places: the review records, archived ones included; the known findings of `ai-specs/agents/application-security.md`; the audit of the whole product (D11); and the private advisories. None is critical or high. Otherwise the release waits, or the owner signs a dated waiver for each one, with its risk and the change that closes it (constitution, Article 8). When the finding is public, the pull request holds the waiver, which never says how the finding can be abused. When it is not, the waiver is written where the finding is kept, and the pull request says only that the waivers of that date are there: a list of their ids would tell how many are open (D11);
   - every legal text that the release shows, approved by a licensed lawyer;
   - the export of the store, when the release changes what the server writes there.
 - **The go/no-go,** in the pull request: the agent lists each gate with its evidence, and the owner's approval of the merge is the go.
@@ -282,7 +284,7 @@ Alternative: **a file of its own for the runbook,** with the three sections move
 
 The eight specialists audited the whole product on 2026-12-28, on the code that production will have once the open pull requests merge: six of them on the tip of the stack, and two on a trial merge that also holds the release of `secure-airtable-proxy`. The report of this change holds one line for each: who, when, on which code, and which change owns each group of its findings.
 
-Neither the findings nor how many of each severity are open appear in a public file until the changes that close them are in production ([base standards](/docs/standards/base-standards.md), section 13). Those of security are in draft security advisories of this repository, which that section names as their place. The others are in `artifacts/`, the folder that git ignores, in the owner's working copy, where agents may read them. The report says so.
+Neither the findings nor how many of each severity are open appear in a public file until the changes that close them are in production ([base standards](/docs/standards/base-standards.md), section 13). Those of security go to draft security advisories of this repository, which that section names as their place, before this change merges (task 7.6). The others are in `artifacts/.audit/`, in the folder that git ignores, in the owner's working copy, where agents may read them. The report says so.
 
 ### D12. The version, last
 
@@ -296,7 +298,7 @@ One commit moves the `standard` field of `project-structure.json`, `docs/constit
 | Change | After this one merges |
 |---|---|
 | `cleanup-unused-files`, `adopt-standard-1-2-0`, `adopt-standard-1-3-1`, `ci-pipeline`, and any repair that reached `main` before | Nothing: a pull request archives each one, whole and unchanged. The links that this would break are written from the root in this change |
-| `move-hosting-to-vercel` (#6), only a plan | Merges `main` in, starts its record, and takes its design to the eight specialists. It stays a draft, red on that step, until its code comes. Its scenarios are listed and not counted |
+| `move-hosting-to-vercel` (#6), only a plan | Merges `main` in, starts its record, and takes its design to the eight specialists. It stays a draft, red on that step, until its code comes. Its scenarios are listed and not counted. It also adds the addresses of the new host to the rules on the deployed site (D7) |
 | Every change still to start | Begins with the record |
 
 **A folder that is archived goes one level deeper.** A relative link that leaves it breaks there, and so does a link of another document into it. The pull request of the archive cannot repair either: the review check accepts no edit in it but `tasks.md`, new reports, the release scope and the main specs. The rules of the link check, run on 2026-12-28 over each folder as if it were archived, found seven such links in three open changes. So:
@@ -316,7 +318,7 @@ The eight specialists read this plan before the first test (tasks 2.1 to 2.5). [
 | Specialist | Read | Findings | What changed |
 |---|---|---|---|
 | `software-architect` | `bc8eaf5`, then what changed, until nothing was open | 4 high, 4 medium, 4 low | D1, D2, D4, D5, D6, D13 and the tasks |
-| `application-security` | `9674691` | 3 high, 6 medium, 6 low | D4, D5, D7 to D11, the risks and the tasks |
+| `application-security` | `9674691`, then what changed | 3 high, 7 medium, 8 low | D4, D5, D7 to D11, D13, the risks and the tasks |
 
 ## Risks and how it goes back
 

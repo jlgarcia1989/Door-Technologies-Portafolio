@@ -58,6 +58,7 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
 - **Every later change costs more:** a design review by eight specialists, a code review, and eight audits of the diff, two agents at a time. Architecture, security and infrastructure always read it in a session of their own. The other five may answer in one shared session when their domain looks untouched.
 - **The owner:**
   - approves this plan and the merge;
+  - approves by its name, or refuses, one exception to constitution C6.2: a change that repairs an open weakness stays on one machine until its release (design D9);
   - decides whether Playwright is installed on the machine;
   - decides whether, and for which provider, an assisted session is ever used (design D8);
   - decides whether Claude Code's PowerShell tool stays on (design D7);
@@ -78,7 +79,7 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
 | 5.3 Secrets | The standard was read through GitHub's API with the credential that git uses, which went only into curl's authorization header. No secret is read or written |
 | 5.8 Dependencies and licences | No package enters `package.json`. Playwright 1.66.1 is Apache-2.0, and it is installed only with the owner's yes. Design D8 holds what was checked of it |
 | 5.9 Browser sessions | The rule comes in, and no session takes place (design D8) |
-| 6.1–6.5 Git | Branch `feat/adopt-standard-1-4-0`, stacked on #3; Conventional Commits; no rewrite and no force push; no merge without the owner's approval |
+| 6.1–6.5 Git | Branch `feat/adopt-standard-1-4-0`, stacked on #3; Conventional Commits; no rewrite and no force push; no merge without the owner's approval. One exception to 6.2 waits for the owner (design D9) |
 | 7.4 Artifact integrity | No canonical artifact moves. Every link and anchor is checked |
 | 7.6 One project structure | `scripts/quality/reviews/` is a folder of the standard's layout, so the manifest needs no exception |
 | 9 Versions | The version moves last, with the constitution's copy (design D12) |
