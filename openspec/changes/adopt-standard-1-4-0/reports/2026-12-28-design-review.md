@@ -148,6 +148,50 @@ On `a2a7e04`, in a session of its own. Findings in all: 0 critical, 4 high, 6 me
 
 It also asked which text wins on the counts of the audit in the file of a public release, the standard's or D11. D10 says it now: the file leaves them out until those findings are closed in production. Three facts about Airtable stay unverified: that the base refuses a row with an unknown field, that a table made from a file gets another id, and that a CSV leaves out the files that the records carry. The proof that `backup-and-restore` brings shows the last two.
 
+## `qa-test-architect`
+
+On `5516007`, in a session of its own, on 2026-12-30. Findings: 0 critical, 3 high, 6 medium, 3 low. QA-2 corrected a rule of D6. The others changed no approach.
+
+| Id | Severity | What it found | How it was checked again | What changed |
+|---|---|---|---|---|
+| QA-1 | High | Five faults of the workflow that no planned test sees: a gate that goes whole, a failure that is lost in a gate that is not the review check, the same before the two scans for secrets, a filter under `pull_request`, and a pattern of tests that finds no file | The reviewer ran the planned rules in memory over nine broken copies of the workflow, and every copy passed. `node --test` ran again here: it exits 0 when a pattern finds no file, and 1 when a path does not exist | D5, parts 1, 3 and 4, with five rows more in its table, and tasks 4.2 and 4.5. The author adds a sixth fault, an `exit 0` before the command of a gate |
+| QA-2 | High | The plan tried the orders of the deltas in each capability by itself, and an archive applies a whole change or none of it. So a pair of changes that cannot be archived would pass, and a pair that can would fail | Both cases ran again here, with the functions of the trace check. Read in the installed OpenSpec: its archive prepares every spec before it writes one | D6 and task 5.2: each change goes whole, and there are two cases more |
+| QA-3 | High | The review check would accept "not touched" from this specialist when the workflow or the commands of the tests change | Read in the program and in the standard, whose registries have it read every line of such a change | D4 and task 3.2: three patterns more, and the workflow beside the gate |
+| QA-4 | Medium | The two checks before the push of a repair compare commits, and the gates read a folder. A file that nobody committed passes both | The reviewer rehearsed it in throwaway repositories | D9 and task 7.1: a third check |
+| QA-5 | Medium | The checks of a release could pass with a page, its menu or half of the CV missing, and one sign for the way back had nothing to be compared with | Read in the page of the CV, in the module that loads the header and the footer, and in the one of the form | D10 and task 7.5. The list of the errors that the log already repeats stays with the owner, and not in the pull request |
+| QA-6 | Medium | The proof of a delivery named two results of three, and an invented address can be somebody's. `AGENTS.md` says that no manual check sends an e-mail, and nothing joined both texts | Read in the server and in `AGENTS.md`, section 8. LC-11 says the same of the address | D10 and tasks 2.6 and 7.2: an address of the owner's own, and one case that the owner approves by its name |
+| QA-7 | Medium | Three tasks did not ask for the red run that C3.2 wants, and two asked for none | Read in the constitution and in the registries, section 7. `git check-ignore` exits 1 today for the folder of task 6.2 | Tasks 3.2, 4.2, 4.3, 6.1 and 6.2 |
+| QA-8 | Medium | Nobody listed the existing tests that this change rewrites, and one of them asserts the opposite of D6. A weaker assertion would look like a corrected one | Read in the tests that it names | Task 9.1 |
+| QA-9 | Medium | The test of the accepted lines would print the key that it finds, in a public log | The reviewer ran it with an invented key: the runner prints what an assertion compares, also when the message is another one | D5, part 4, and task 4.5 |
+| QA-10 | Low | The checks of several tasks would pass with a wrong result | Read task by task | Tasks 3.3, 4.2, 4.3, 4.5, 4.6, 9.1 and 10.1 to 10.4 |
+| QA-11 | Low | A sentence of D4 was not true for the pattern of a folder, which lives on while one file is left there | Counted with `git ls-files` | D4 |
+| QA-12 | Low | The record gave `software-architect` two medium findings fewer than its report | Counted | Its line goes back to the empty form of the template until its last reading, because a line is written after its review |
+
+It went through the eleven faults that D5 already had. The planned tests see them all, one of them only when the commit of the throwaway repository is a child of `origin/main`. D5 and task 4.3 say so now.
+
+## `legal-compliance`
+
+On `5516007`, in a session of its own, on 2026-12-30. Findings: 0 critical, 3 high, 7 medium, 4 low. None changed an approach. The reviewer is not a lawyer: a lawyer licensed in Colombia has to confirm each legal reading.
+
+| Id | Severity | What it found | How it was checked again | What changed |
+|---|---|---|---|---|
+| LC-1 | High | When a finding is public, D10 put its waiver in the pull request, also the waiver of a duty that the law gives the owner. And no text said that a waiver does not lift such a duty | Read in D10 and in Article 8 of the constitution | D10 and tasks 2.6 and 11.1: that waiver is written in private, and it does not lift the duty |
+| LC-2 | High | The rule that keeps an open weakness out of public texts did not say that it never delays what the law asks the owner to tell an authority or a person. And the dates of a repair went away with its clone | Read in the rule, and in Ley 1581 de 2012, articles 14, 15 and 17 | D9: two points more. D11: the line of a closed defect is moved, and not taken out. Task 7.1 |
+| LC-3 | High | The last day of an export had no exception for what the law obliges the owner to keep | Read in Decreto 1074 de 2015, article 2.2.2.25.2.8, and in the standard's `engineering-practices.md`, section 13 | D10 and task 7.5 |
+| LC-4 | Medium | An export of a release that never goes out had no last day, and taking a person out of it breaks its check | Both cases were followed in the order of D10 | D10 and task 7.5: the days count from the one on which it is made, and a private note holds the new check |
+| LC-5 | Medium | An export could end in a private repository, where git keeps what is deleted, or at one more company. And three tasks would publish its places | Read in D11 and in the tasks | D10 and tasks 2.6, 7.4 and 7.5: in no repository, and no public file names a place |
+| LC-6 | Medium | The lawyer's dossier has no place, and the definition of this specialist named a folder that does not exist | Read in the definition, in `AGENTS.md` and in the gap table | D3, D11 and tasks 1.1, 2.6 and 7.4 |
+| LC-7 | Medium | A legal text that is missing passes a point that speaks only of the texts that the product shows | Read in `methodology.md`, section 9, whose words are the same | D10: it counts as an open defect |
+| LC-8 | Medium | Nobody told the reviewer of a pull request of Dependabot how to see a licence. A new package and an action were left out | The reviewer ran the command on changed copies of the lockfile | D9 and task 7.5 |
+| LC-9 | Medium | The review check would accept "not touched" from this specialist when the rules on personal data or a licence change | The reviewer ran the program over six files, with the old patterns and with the new ones | D4 and task 3.2: six patterns more. With the three of QA-3 they are 46 |
+| LC-10 | Medium | The exports are a new place for the visitors' data, and neither the data model nor the legal gate said so | Read in both | The legal gate of the proposal, and task 7.5 |
+| LC-11 | Low | The proof of a delivery could write to a stranger | Read in the server | With QA-6 |
+| LC-12 | Low | Two parts of the check that C5.8 asks for were missing for Playwright: its open issues, and the licences of the software that it brings inside | The licence files of both packages were read here: 165 packages, and none leaves its use with AI out | D8 and task 7.7 |
+| LC-13 | Low | The bullet of `AGENTS.md` did not say that no agent opens a page that lists people, and the row of Render was not complete | Read in the template and in the standard's `configuration.md`, section 16 | D8 and task 7.2 |
+| LC-14 | Low | The private list did not say which severity a note has | Read in D11 | D11 and task 7.6 |
+
+It confirmed the thirty days as a limit, because no rule gives a number, and the promise to a person who asks to be deleted, which is stricter than the law. It left questions for a lawyer, which are in private. It also asked `database-administrator` whether the messages can stay out of an export when a release touches only tables of the CV. D10 says that they do, and that specialist reads it again.
+
 ## Added by the author after those readings
 
 The next reviewers read these four with the rest of the plan:

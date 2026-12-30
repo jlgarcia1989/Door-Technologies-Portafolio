@@ -22,7 +22,7 @@ It comes now because every change of the queue starts after it, so each one is d
 - **CI** (`.github/workflows/ci.yml`, design D5):
   - the guard step "Mandatory reviews", which `ci-required` reads last;
   - `ci-required` also fails when the job of a selected app did not run;
-  - new tests read the workflow and the manifest and run the scripts of the steps, so an app without its job fails, and so does a guard whose failure would be lost;
+  - new tests read the workflow and the manifest and run the scripts of the steps, so an app without its job fails, and so does a gate that is gone or whose failure would be lost;
   - the guard compares with the base that the selection of the jobs already found, and not with the one that the event names;
   - the secret scan also reads the final files, what a merge commit changed, and the files that only got another name. A test reads each line that the scan accepts by its number, because such an entry accepts whatever is there. Its settings file, which accepted a pattern, goes.
 - **The trace check** (`scripts/quality/trace/`, design D6): the scenarios of a change that has brought only its plan are listed and not counted, and each scenario with a recorded red run needs its tagged test. Its keys take the form that the review check gives them. The list of the release scope is sorted by name, and its order stops meaning anything.
@@ -30,7 +30,7 @@ It comes now because every change of the queue starts after it, so each one is d
 - **Permission rules** (`.claude/settings.json`, design D7): the template's 16 deny rules and 35 ask rules for the browser commands, and seven deny rules of this project, with their PowerShell twins. No browser that an agent drives opens the deployed site, nor the one that the owner starts on this machine: their pages read the real base. No rule goes away.
 - **Assisted browser sessions** (design D8): `AGENTS.md` takes the rule and the development guide the pin. No provider's console is opened by this change, and the rules that keep agents out of Airtable, EmailJS and Render stay as they are.
 - **How a change is planned and delivered** (design D9): the mandatory task steps, `AGENTS.md` sections 6, 7 and 10, `openspec/config.yaml`, the pull-request template, Dependabot's settings, `.gitignore`, and the skill `bootstrap-spec-toolchain`. A change that repairs an open weakness keeps its plan and its evidence out of the public repository until its release.
-- **The release** (`docs/infra/README.md`, design D10): what comes before a release, the go/no-go, which counts every open defect, when an export of the store comes first and what makes it a verified one, the order of its steps, what orders the way back, and the report.
+- **The release** (`docs/infra/README.md`, design D10): what comes before a release, the go/no-go, which counts every open defect, when an export of the store comes first, what makes it a verified one and how long it lives, the order of its steps, what orders the way back, and the report.
 - **The audit of the whole product** that 1.4.0 asks from a product already in production. The eight specialists made it on 2026-12-28, and a report says which change owns each group of findings (design D11).
 - **The version** (design D12), last and in one commit: the `standard` field, the constitution's copy and the texts that name the version.
 
@@ -54,7 +54,7 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
 
 - **Files:**
   - new: `scripts/quality/reviews/` (the check, its tests, the template, `own-paths.json` and two tests of this project), `scripts/ci/workflow.test.mjs`, a helper of `test/support/` that runs a script of the workflow, the reader of the records in `scripts/quality/trace/`, the test of the accepted lines in `scripts/quality/secrets/`, and the reports of this change;
-  - changed: the eight definitions of `ai-specs/agents/`, the skills `bootstrap-spec-toolchain` and `commit`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/pull_request_template.md`, the trace check, the link check, `.gitleaksignore` (its header and two entries), `scripts/ci/ci-changes.mjs`, tests of `scripts/ci/`, `.claude/settings.json`, `.gitignore`, `AGENTS.md`, `docs/constitution.md`, `docs/infra/README.md`, the development guide, the base standards, the mandatory task steps, `openspec/config.yaml`, `openspec/release-scope.json` and `project-structure.json`;
+  - changed: the eight definitions of `ai-specs/agents/`, the skills `bootstrap-spec-toolchain` and `commit`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/pull_request_template.md`, the trace check, the link check, `.gitleaksignore` (its header and two entries), `scripts/ci/ci-changes.mjs`, tests of `scripts/ci/`, `.claude/settings.json`, `.gitignore`, `AGENTS.md`, `docs/constitution.md`, `docs/infra/README.md`, `docs/reference/data-model.md` (one row), the development guide, the base standards, the mandatory task steps, `openspec/config.yaml`, `openspec/release-scope.json` and `project-structure.json`;
   - deleted: `scripts/quality/secrets/.gitleaks.toml` (design D5);
   - changed only in the form of their links: the documents of `ci-pipeline` and `cleanup-unused-files`. The design of `ci-pipeline` also corrects what it says on Dependabot (design D9) and on that deleted file.
 - **Every later change costs more:** a design review by eight specialists, a code review, and eight audits of the diff, two agents at a time. Architecture, security and infrastructure always read it in a session of their own. The other five may answer in one shared session when their domain looks untouched.
@@ -62,11 +62,13 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
   - approves this plan and the merge;
   - approves by its name, or refuses, one exception to constitution C6.2: a change that repairs an open weakness stays out of the public repository until its release, with a copy in a private repository of the owner or on one machine only (design D9);
   - approves by its name, or refuses, one exception to `methodology.md`, section 9: a release that changes neither what the site writes in the store nor the base goes out without a backup (design D10);
-  - names the folder of the exports of the store and their second place, both outside the repository (design D10), and where the second copy of the audit's folder goes (design D11);
+  - approves by its name, or refuses, one exception to the same section: the counts of the audit stay out of public files until the changes that close its findings are in production (design D10, D11);
+  - approves by its name, or refuses, one case beside this project's rule that no manual check sends an e-mail: the message with which the owner proves a delivery (design D10);
+  - chooses two encrypted places for the exports of the store, in no repository, and says that both exist (design D10). Says also where the second copy of the audit's folder goes, and where the lawyer's dossier lives (design D11);
   - decides whether Playwright is installed on the machine;
   - decides whether, and for which provider, an assisted session is ever used (design D8);
   - decides whether Claude Code's PowerShell tool stays on (design D7);
-  - signs a dated waiver for each critical or high defect that is still open when a release goes out, or the release waits (design D10).
+  - signs a dated waiver for each critical or high defect that is still open when a release goes out, or the release waits. A waiver does not lift a duty of the law (design D10).
 - **Open pull requests:** #2, #4, #5 and #3 merge before this one and need no record. #6 takes `main` after this merge and completes its own (design D13).
 - **Production:** Render's build and start do not change, and no route changes. The site serves the repository's root as static files, a known gap, so the changed documents change at their addresses. The repository is public, so nothing new is exposed.
 
@@ -80,7 +82,7 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
 | 2.5 Spec first | This plan and its reviews come before every other file, except the definitions of the specialists and the record's template, which the reviews need (the changelog's first two steps) |
 | 3.2, 3.3 Tests first | Each change to a script or to the workflow has its red run, recorded with `code`. No scenario is added or modified |
 | 3.9 Every review | This is the first change with a review record. No review is waived |
-| 5.1, 5.7 Real data, private folders | No agent opens the base, and none makes an export. The owner makes each one, in a folder that the owner names (design D10) |
+| 5.1, 5.7 Real data, private folders | No agent opens the base, and none makes an export. The owner makes each one, and no file here names where it lives (design D10) |
 | 5.3 Secrets | The standard was read through GitHub's API with the credential that git uses, which went only into curl's authorization header. No secret is read or written |
 | 5.8 Dependencies and licences | No package enters `package.json`. Playwright 1.66.1 is Apache-2.0, and it is installed only with the owner's yes. Design D8 holds what was checked of it |
 | 5.9 Browser sessions | The rule comes in, and no session takes place (design D8) |
@@ -91,7 +93,7 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
 
 ## Legal gate (constitution 4.1)
 
-No personal data is collected, stored, shown or sent in another way. An export of the store holds the messages of visitors: this plan makes fewer of them than the standard asks for, and each one has a last day, which `legal-compliance` reads (design D10). The rule on browser sessions limits a new risk: what an agent reads in a window stays in the conversation, with the provider of its model. No session is opened here, and the rule never lets an agent open a page that lists people unless the plan names it and `legal-compliance` has read it.
+This change touches no personal data. One of its rules creates a new copy of it: the export that the owner makes before some releases, which can hold the messages of visitors. The law asks for a time that is reasonable and necessary, for its deletion afterwards and for a written procedure (Decreto 1074 de 2015, article 2.2.2.25.2.8). Design D10 holds the three, and makes fewer exports than the standard asks for. The rule on browser sessions limits a new risk: what an agent reads in a window stays in the conversation, with the provider of its model. No session is opened here, and the rule never lets an agent open a page that lists people unless the plan names it and `legal-compliance` has read it.
 
 ## Role gate (constitution 4.2)
 

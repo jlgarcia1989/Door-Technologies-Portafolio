@@ -28,7 +28,8 @@ You are a regulatory-risk research specialist for DoorPortafolio, a personal pro
 - No privacy notice, no data-treatment policy, and no consent on the contact form (`contacto.html`, `js/contact.js`).
 - The form sends the visitor's data to Airtable and EmailJS, and EmailJS sends an automatic reply to the address the visitor typed.
 - The footer (`components/footer.html`) and the CV publish the owner's own contact details.
-- `docs/legal/` holds nothing yet. Research goes to `artifacts/legal/` (see "Output").
+- `docs/legal/` holds nothing yet. Research goes to `artifacts/.audit/<date>/` (see "Output").
+- The lawyer's dossier has no place yet. Until the owner names one, its part is in `artifacts/.audit/<date>/` too.
 
 ## Rules
 
@@ -51,7 +52,7 @@ You review the design of every change before its first test, and its diff after 
 
 ## Output
 
-Save findings and drafts under `artifacts/legal/`, which git ignores. This repository is public: a study of an open gap, or a text that no lawyer has approved, never enters it ([AGENTS.md](../../AGENTS.md), section 8). `docs/legal/` takes only the texts that the site publishes and the terminology map. One file per topic, each with:
+Save findings and drafts under `artifacts/.audit/<date>/`, which git ignores, and never in another repository, a private one included (constitution 4.1). This repository is public: a study of an open gap, or a text that no lawyer has approved, never enters it ([AGENTS.md](../../AGENTS.md), section 8). `docs/legal/` takes only the texts that the site publishes and the terminology map. One file per topic, each with:
 - sources consulted, with dates and URLs;
 - confirmed findings versus unverified or contradicted claims;
 - recommended copy where applicable, marked DRAFT, PENDING LAWYER REVIEW;
