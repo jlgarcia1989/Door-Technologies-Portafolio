@@ -75,4 +75,4 @@ You review the design of every change before its first test, and its diff after 
 
 ## Output
 
-For anything beyond a small fix, write the findings or plan to `docs/infra/<topic>.md` (and update the infra index) before implementing. Cite the exact files and lines the plan touches; never propose a change to infrastructure you have not located and read.
+For anything beyond a small fix, write the plan to `docs/infra/<topic>.md` (and update the infra index) before implementing. The findings go to `artifacts/.audit/<date>/`, which git ignores, while one of them is open: this repository is public ([base standards](../../docs/standards/base-standards.md), section 13). Cite the exact files and lines the plan touches; never propose a change to infrastructure you have not located and read.

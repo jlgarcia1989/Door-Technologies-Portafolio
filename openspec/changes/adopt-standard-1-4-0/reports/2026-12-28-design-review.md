@@ -6,7 +6,7 @@ The ids belong to this report. The definitions of the agents use some of them fo
 
 ## `software-architect`
 
-First and alone, on `bc8eaf5`, in a session of its own. Its second reading, on `9674691`, brought two more. Findings in all: 0 critical, 4 high, 4 medium, 4 low. None changed an approach.
+First and alone, on `bc8eaf5`, in a session of its own. Its second reading, on `9674691`, brought two more, and its fourth one, on `a2a7e04`, another two. Findings in all: 0 critical, 4 high, 6 medium, 4 low. None changed an approach.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -22,8 +22,10 @@ First and alone, on `bc8eaf5`, in a session of its own. Its second reading, on `
 | SA-10 | Low | Two tasks needed the pull request before the task that opens it | Read in the tasks | Task 0.6: the branch goes to GitHub with its draft now |
 | SA-11 | High | The rule that came from SA-2, "the first order that OpenSpec accepts", can bring back a requirement that a change removed, because OpenSpec accepts a removal that finds nothing. A text that is too long can also pass behind a shorter one | An invented change that removes a requirement ran in the trace check over this project's specs. With the sorted list, one name fails, as it should, and another passes. In 964 groups of two and three operations, the first accepted order gives other keys in 371, and the corrected rule in none | D6 and task 5.2: every accepted order has to give the same keys, or the check fails and asks for the archive. The limit of the text holds for each delta |
 | SA-12 | Low | The fingerprint can change without a conflict, when `main` changes a line within three lines of one of this change's | The rule is in the standard (registries, section 7) | D1 and task 11.3 name that case too |
+| SA-13 | Medium | Nothing proved that a repair arrives as one commit. The check before the push compares files, so a forgotten `--squash` passes it, and the push would publish every commit of the clone, with what a review took out | Rehearsed again in throwaway repositories. With `--squash` forgotten, in two ways, and with the branch made from `FETCH_HEAD`, the check of the files passes and three or four commits would go out. The check of the parent stops the three | D9: a second check, on the parent of the commit, and a last look at its message |
+| SA-14 | Medium | "The CV does not download" is not what happens when a release breaks the reading of the data: the CV downloads empty, and the log can be silent too. No sign ordered the way back then | Read in `cv-print.html`, which says that the data are ready also after a failed read, and in the module that prints the page | D10: a CV that comes out without its data, on a page that was just loaded, is a sign too |
 
-**The second reading** closed eight findings as they were. SA-2 goes on in SA-11. For SA-9, task 5.6 lacked the scope of the planned change in the copy: with the scope that it has today, the check passed before anybody wrote rule 6. **The third one,** on `6b88f3f`, closed SA-9, SA-11 and SA-12, and found nothing new. The reviewer ran the corrected rule on this project's specs: the name of a change no longer decides the result.
+**The second reading** closed eight findings as they were. SA-2 goes on in SA-11. For SA-9, task 5.6 lacked the scope of the planned change in the copy: with the scope that it has today, the check passed before anybody wrote rule 6. **The third one,** on `6b88f3f`, closed SA-9, SA-11 and SA-12, and found nothing new. The reviewer ran the corrected rule on this project's specs: the name of a change no longer decides the result. **The fourth one,** on `a2a7e04`, read what the other reviews had changed in D4, D5, D6, D9 and D10. SA-1 to SA-12 are still closed, and SA-13 and SA-14 are new. The plan also takes its two pieces of advice (D10): the repair of a release does not wait for the second round of its checks, and a repair of an open weakness has its export, its change of the base and the reading of the live deploy done before its push.
 
 Added by the author in the same pass:
 - an accepted finding of the secret scan that is still in a file is named without a commit, because each merge shows it again under its own id (D5);
@@ -125,6 +127,26 @@ On `734051d`, in a session of its own, while the findings of `application-securi
 **The fourth one** closed DI-17 to DI-21, after a rehearsal of the clone and its copy with throwaway repositories. It gave one piece of advice: with the default rules only, the settings file of the secret scan can go, which also closes the way around its test. The plan takes it (D5, part 4). The source of gitleaks 8.30.1 names four places for its settings: an option, two variables, and a file at the root. The test and the step cover the four.
 
 **The fifth one** closed DI-22 to DI-25. It agrees that the first limit does not name `cleanup-unused-files`, and says until when that holds (D10). The proof of the clone's push address is also its advice: a dry run fails without a network too.
+
+## `database-administrator`
+
+On `a2a7e04`, in a session of its own. Findings in all: 0 critical, 4 high, 6 medium, 1 low. None changed an approach.
+
+| Id | Severity | What it found | How it was checked again | What changed |
+|---|---|---|---|---|
+| DA-1 | High | The plan moved a change of the base before the merge, and left the last reading of `database-administrator` after it. The export and that change also had no place next to the owner's go, so a no-go would leave the base changed | Read in the standard's `agents/README.md`, in section 9 of `methodology.md`, where both come after the go, and in the template of the task steps | D10 and tasks 7.1 and 7.5: the go, the export, the change with its data check, the merge. The reading comes before the base changes. What the live version does not tolerate takes two releases |
+| DA-2 | High | Nothing said that the base does not go back with the site, nor what happens to a message while the server's token is ended | Read in the standard's registries, section 7, and in `js/contact.js`, which shows success when only the e-mail left | D10 and task 7.5: one bullet more in "When a release has a fault" |
+| DA-3 | High | The export had lost its check, and had no maker, no folder and no procedure. No change of the queue closes the known finding DB-3 | Read in `methodology.md`, section 9, and in `AGENTS.md`, section 8, which ask for a verified one, and in the development guide, where the folder waits for the owner | D10 and tasks 2.6, 7.4 and 7.5. The change `backup-and-restore` is proposed |
+| DA-4 | High | The go/no-go could not count the open defects right: seven of the eight audits use another scale of severities, nobody marks what is closed, and the known findings of one definition only were read | The scale was looked for in the eight reports | D10, D11 and tasks 7.6 and 11.1: one private list, in the scale of the record |
+| DA-5 | Medium | The second limit on going back names the credentials and not the base. After a change of `AIRTABLE_BASE_ID`, an older deploy reads and writes in the base that the site left, and nothing fails | Read in `docs/infra/README.md` and in the server | D10 and task 7.5 |
+| DA-6 | Medium | `own-paths.json` missed three files of its domain: the API contract, the infrastructure notes and `AGENTS.md` | The program of the standard ran over the nine files. With the old patterns it accepts "not touched" for the three, and with the new ones for none | D4 and task 3.2: 37 patterns |
+| DA-7 | Medium | An e-mail that arrives can hide a message that was not stored | Read in `js/contact.js`. It is the known finding SA-3 of `software-architect` | D10: a delivery is proved in both places |
+| DA-8 | Medium | The last day of an export could be any day, and nobody looked whether it was deleted | Read in D10 and in the monthly review | D10 and task 7.5: at most thirty days, which `legal-compliance` confirms or corrects, and a line in the monthly review |
+| DA-9 | Medium | Its definition sends a long audit to a folder that git tracks, where an open finding would be public. And the audit of the whole product is on one disk | Read in the eight definitions: three more send an analysis or their conclusions to such a folder | D3, D11 and tasks 1.1 and 2.6 |
+| DA-10 | Medium | The rule on browsers named only the deployed site. When the owner starts the server on this machine with the real `.env`, its pages read the same base | Read in the development guide and in the API contract. The test harness takes a free port | D7, D8 and tasks 6.1 and 7.2 |
+| DA-11 | Low | Nobody was named to say that a release needs no export, and its condition could be read too narrowly. The summary for the owner did not say that a no reaches the merges of documents | Read in D10 and in task 2.6 | D10 and tasks 2.6 and 7.2 |
+
+It also asked which text wins on the counts of the audit in the file of a public release, the standard's or D11. D10 says it now: the file leaves them out until those findings are closed in production. Three facts about Airtable stay unverified: that the base refuses a row with an unknown field, that a table made from a file gets another id, and that a CSV leaves out the files that the records carry. The proof that `backup-and-restore` brings shows the last two.
 
 ## Added by the author after those readings
 

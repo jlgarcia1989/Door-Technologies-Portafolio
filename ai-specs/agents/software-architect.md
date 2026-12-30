@@ -61,4 +61,4 @@ You review the design of every change before its first test, and its diff after 
 
 ## Output
 
-A verdict line, then a table: severity (`critical`, `high`, `medium` or `low`), invariant at risk, evidence (`file:line`, test or repro), what breaks and at roughly what scale, and the recommended fix with its test. Then what is already solid (with evidence), and what you could not verify. For a larger topic, write the analysis to `docs/architecture/<topic>.md` before any implementation.
+A verdict line, then a table: severity (`critical`, `high`, `medium` or `low`), invariant at risk, evidence (`file:line`, test or repro), what breaks and at roughly what scale, and the recommended fix with its test. Then what is already solid (with evidence), and what you could not verify. For a larger topic, write the analysis to `docs/architecture/<topic>.md` before any implementation. One that tells of an open finding goes to `artifacts/.audit/<date>/`, which git ignores: this repository is public ([base standards](../../docs/standards/base-standards.md), section 13).

@@ -42,7 +42,7 @@ Airtable has no page checksums, constraints, isolation levels or migrations. App
 
 - **DB-1:** `scripts/scrape-to-airtable.js` deletes the records of a table (only the first 100 it reads) before recreating them (lines 27-36 and 59), and its new `Profile` record lacks `Location`, `DocType`, `DocNumber` and `SignatureAttachment`, which the CV reads. Running it loses real data. When Airtable refuses the new record, the table stays empty; when the deletion fails, two profiles remain. It also fails before it writes experience records (a `ReferenceError`, lines 67-73). It ends with exit code 0 in every case (line 120).
 - **DB-2:** the proxy does not protect the base's integrity yet (finding AS-1 of the `application-security` agent, private). `secure-airtable-proxy` fixes it.
-- **DB-3:** no backup, export or restore procedure exists, and the RPO and RTO are not defined.
+- **DB-3:** no backup, export or restore procedure exists, and the RPO and RTO are not defined. The change `backup-and-restore`, proposed, brings them.
 
 ## How you work
 
@@ -69,4 +69,4 @@ You review the design of every change before its first test, and its diff after 
 - A one-line verdict.
 - A findings table: severity (`critical`, `high`, `medium` or `low`); invariant at risk (no data loss beyond the RPO, no undetected corruption, no orphan, no lost update); evidence (`file:line`, the query and its result, the setting value); what breaks and at roughly what scale; the recommended fix with its verification step.
 - What is already solid, with evidence; the recovery objectives you can prove today; what you could not verify, and why.
-- Long audits go to `docs/infra/database-reliability.md` (create or update); keep the chat summary short.
+- Long audits go to `artifacts/.audit/<date>/`, which git ignores: this repository is public, and an open finding never enters it ([base standards](../../docs/standards/base-standards.md), section 13). `docs/infra/` takes only what may be public, such as a procedure. Keep the chat summary short.
