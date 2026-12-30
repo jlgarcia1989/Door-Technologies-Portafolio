@@ -57,18 +57,21 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
   - changed: the eight definitions of `ai-specs/agents/`, the skills `bootstrap-spec-toolchain` and `commit`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/pull_request_template.md`, the trace check, the link check, `.gitleaksignore` (its header and two entries), `scripts/ci/ci-changes.mjs`, tests of `scripts/ci/`, `.claude/settings.json`, `.gitignore`, `AGENTS.md`, `docs/constitution.md`, `docs/infra/README.md`, `docs/reference/data-model.md` (one row), the development guide, the base standards, the mandatory task steps, `openspec/config.yaml`, `openspec/release-scope.json` and `project-structure.json`;
   - deleted: `scripts/quality/secrets/.gitleaks.toml` (design D5);
   - changed only in the form of their links: the documents of `ci-pipeline` and `cleanup-unused-files`. The design of `ci-pipeline` also corrects what it says on Dependabot (design D9) and on that deleted file.
-- **Every later change costs more:** a design review by eight specialists, a code review, and eight audits of the diff, two agents at a time. Architecture, security and infrastructure always read it in a session of their own. The other five may answer in one shared session when their domain looks untouched.
+- **Every later change costs more:** a design review by eight specialists, the author's own, a code review, and eight audits of the diff, two agents at a time. Those are eighteen reviews at least, and the documents name 18 changes that wait (design, "Risks"). Architecture, security and infrastructure always read it in a session of their own. The other five may answer in one shared session when their domain looks untouched.
 - **The owner:**
   - approves this plan and the merge;
   - approves by its name, or refuses, one exception to constitution C6.2: a change that repairs an open weakness stays out of the public repository until its release, with a copy in a private repository of the owner or on one machine only (design D9);
-  - approves by its name, or refuses, one exception to `methodology.md`, section 9: a release that changes neither what the site writes in the store nor the base goes out without a backup (design D10);
+  - approves by its name, or refuses, one exception to `methodology.md`, section 9: a release that changes neither what the site writes in the store nor the base goes out without a backup (design D10). Without it nothing merges, this change first, until an export was made and brought back once;
   - approves by its name, or refuses, one exception to the same section: the counts of the audit stay out of public files until the changes that close its findings are in production (design D10, D11);
   - approves by its name, or refuses, one case beside this project's rule that no manual check sends an e-mail: the message with which the owner proves a delivery (design D10);
   - chooses two encrypted places for the exports of the store, in no repository, and says that both exist (design D10). Says also where the second copy of the audit's folder goes, and where the lawyer's dossier lives (design D11);
-  - decides whether Playwright is installed on the machine;
+  - decides whether Playwright is installed on the machine, for its two jobs or only to draw pages (design D8);
   - decides whether, and for which provider, an assisted session is ever used (design D8);
   - decides whether Claude Code's PowerShell tool stays on (design D7);
-  - signs a dated waiver for each critical or high defect that is still open when a release goes out, or the release waits. A waiver does not lift a duty of the law (design D10).
+  - says where `backup-and-restore` and `harden-web-server`, both new, go in the queue (design D13);
+  - does more in each release (design D10): reads the live deploy and notes the errors of the log before the go, and makes four checks after the deploy and the same four an hour later. Only when a release needs them, the owner also makes an export, changes the base by hand, or proves a delivery;
+  - says, with the approval of each plan, whether its release is a major version (design D10);
+  - signs a dated waiver for each critical or high defect that is still open when a release goes out, or the release waits. Each one says until which day it holds, and none lifts a duty of the law (design D10).
 - **Open pull requests:** #2, #4, #5 and #3 merge before this one and need no record. #6 takes `main` after this merge and completes its own (design D13).
 - **Production:** Render's build and start do not change, and no route changes. The site serves the repository's root as static files, a known gap, so the changed documents change at their addresses. The repository is public, so nothing new is exposed.
 

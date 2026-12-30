@@ -192,6 +192,36 @@ On `5516007`, in a session of its own, on 2026-12-30. Findings: 0 critical, 3 hi
 
 It confirmed the thirty days as a limit, because no rule gives a number, and the promise to a person who asks to be deleted, which is stricter than the law. It left questions for a lawyer, which are in private. It also asked `database-administrator` whether the messages can stay out of an export when a release touches only tables of the CV. D10 says that they do, and that specialist reads it again.
 
+## `ui-ux-designer`
+
+On `e40d49b`, on 2026-12-30, in one fresh session with `product-strategy-analyst`. Findings: 0 critical, 0 high, 4 medium, 2 low. None changed an approach.
+
+**Nothing that a visitor sees is touched.** It looked for a screen, a component, a style, an image, a motion or a text for a visitor, and the plan holds none. Its findings are on the texts that judge a screen. The review check refuses "not touched" beside a finding, so its line in the record will say `fixed`. It had no doubt that asks for a session of its own.
+
+| Id | Severity | What it found | How it was checked again | What changed |
+|---|---|---|---|---|
+| UX-1 | Medium | A page that is gone passes the check of a release, because the server answers every unknown address with the home page. That answer also puts the home page in the place of a header or a footer that is gone, and no error says so | Read in the server and in the module that loads the two. The reviewer ran that module with both answers | D10 and task 7.5: each page shows its own heading and its content |
+| UX-2 | Medium | The template saves a prototype in the change's folder. That folder is public here, and an HTML page in it would open as one more page of the site | Read in the template, in the constitution (C4.7) and in the server | D9 and task 7.1: pictures in the folder, and the page stays on the machine. D4: the pattern of those pictures, which has to outlive the archive |
+| UX-3 | Medium | The plan named one of the two jobs of Playwright. With a no, the review of a screen would have no browser | Read in `methodology.md`, section 4.3, and in the definition of this specialist. The comparison of the CV in `cleanup-unused-files` used the project's Puppeteer and the Chrome of this machine | D8, the proposal and tasks 2.6 and 7.4: both jobs, and what draws a page until a yes |
+| UX-4 | Medium | The check of the CV did not say that its button is hidden at 968 px or less, nor what to look at: some headings are fixed text. On a phone, a good release would have gone back | Read in the styles and in the page of the CV | D10 and task 7.5 |
+| UX-5 | Low | The paths of this domain left out the rules of the screens and two files of the CV | Counted with `git ls-files`: each new pattern finds its file | D4 and task 3.2: three patterns more, 49 in all |
+| UX-6 | Low | "Nothing of the site" left out the header, the footer and two files that search engines read | Read in task 9.3, whose list was another one | D10 and task 9.3: one list |
+
+## `product-strategy-analyst`
+
+In the same session. Findings: 0 critical, 1 high, 5 medium, 0 low. None changed an approach.
+
+**Nothing that a visitor notices is touched:** no new behavior, no step of a flow, no role and no price. Its findings are on what the plan asks of the owner, and on what it costs the queue.
+
+| Id | Severity | What it found | How it was checked again | What changed |
+|---|---|---|---|---|
+| PS-1 | High | Without the exception to the backup, or without an answer, every release needs an export. The change that proves that an export can be brought back comes after this merge, which would need it too. It is a circle, and the owner was not told | Every sentence of the plan on the exports was read again. The standard counts a backup only once it has been restored (`engineering-practices.md`, section 7) | D10, the proposal and task 2.6. The reviewer proposed to let the first exports go without that proof. The plan asks for it before this merge instead, with the reviewed plan of `backup-and-restore`, so the standard's rule stays whole |
+| PS-2 | Medium | Two new changes enter the queue, and neither the owner's lists nor D13 named them | Searched by name in every document | D13, the proposal and tasks 2.6 and 7.4 |
+| PS-3 | Medium | The owner's lists named one thing of all that a release asks for now | Read against D10, step by step | Task 2.6, which is a list now, and the proposal |
+| PS-4 | Medium | Nobody said until when a waiver holds, and each merge is a release here | Read in D10 and in Article 8 of the constitution, which gives no term | D10, the proposal and tasks 7.5 and 11.1 |
+| PS-5 | Medium | The cost was told as a minimum, and without the size of the queue | Counted: nineteen sessions for the design review of this plan before its closing round, and 18 changes that the documents name | "Risks", the proposal and task 2.6. The go/no-go also says how many readings a change took, and the rest of what it taught, which Article 9 asks for and D10 lacked |
+| PS-6 | Medium | Nobody asks the owner whether a release is a major version, and at the go/no-go it is late for the audit that comes before one | Read in constitution C3.9 and in D10. No rule moves the numbers of `package.json` and `CHANGELOG.md` | D10, the proposal and tasks 7.1 and 7.3 |
+
 ## Added by the author after those readings
 
 The next reviewers read these four with the rest of the plan:
