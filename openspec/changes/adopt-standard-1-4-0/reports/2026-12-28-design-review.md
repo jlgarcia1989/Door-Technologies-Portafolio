@@ -6,7 +6,7 @@ The ids belong to this report. The definitions of the agents use some of them fo
 
 ## `software-architect`
 
-First and alone, on `bc8eaf5`, in a session of its own. Its second reading, on `9674691`, brought two more, and its fourth one, on `a2a7e04`, another two. Findings in all: 0 critical, 4 high, 6 medium, 4 low. None changed an approach.
+First and alone, on `bc8eaf5`, in a session of its own. Its second reading, on `9674691`, brought two more, its fourth one, on `a2a7e04`, another two, and its fifth one, on `c5a1dd6`, two. Findings in all: 0 critical, 4 high, 8 medium, 4 low. None changed an approach.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -24,8 +24,10 @@ First and alone, on `bc8eaf5`, in a session of its own. Its second reading, on `
 | SA-12 | Low | The fingerprint can change without a conflict, when `main` changes a line within three lines of one of this change's | The rule is in the standard (registries, section 7) | D1 and task 11.3 name that case too |
 | SA-13 | Medium | Nothing proved that a repair arrives as one commit. The check before the push compares files, so a forgotten `--squash` passes it, and the push would publish every commit of the clone, with what a review took out | Rehearsed again in throwaway repositories. With `--squash` forgotten, in two ways, and with the branch made from `FETCH_HEAD`, the check of the files passes and three or four commits would go out. The check of the parent stops the three | D9: a second check, on the parent of the commit, and a last look at its message |
 | SA-14 | Medium | "The CV does not download" is not what happens when a release breaks the reading of the data: the CV downloads empty, and the log can be silent too. No sign ordered the way back then | Read in `cv-print.html`, which says that the data are ready also after a failed read, and in the module that prints the page | D10: a CV that comes out without its data, on a page that was just loaded, is a sign too |
+| SA-15 | Medium | A change of the base, such as a new field, took the way back from a release, although no limit of the runbook forbids it. With the site down, the owner would wait for a repair | The sentences of D10 that speak of the base were compared | D10: only a credential or `AIRTABLE_BASE_ID` takes the way back, and `database-administrator` says whether the live version runs on the base of that day |
+| SA-16 | Medium | The pattern of a prototype had to come with its pictures. A pull request that brings only a plan would then be red, because the list of the paths counts as code, and only a false red run would make it green | Read in the program of the standard. The reviewer ran it in throwaway repositories: with the new text, the first change with a prototype, a second one with only its plan, its drop and the archive all pass | D4: one pattern serves every prototype, and comes with the code of the first one |
 
-**The second reading** closed eight findings as they were. SA-2 goes on in SA-11. For SA-9, task 5.6 lacked the scope of the planned change in the copy: with the scope that it has today, the check passed before anybody wrote rule 6. **The third one,** on `6b88f3f`, closed SA-9, SA-11 and SA-12, and found nothing new. The reviewer ran the corrected rule on this project's specs: the name of a change no longer decides the result. **The fourth one,** on `a2a7e04`, read what the other reviews had changed in D4, D5, D6, D9 and D10. SA-1 to SA-12 are still closed, and SA-13 and SA-14 are new. The plan also takes its two pieces of advice (D10): the repair of a release does not wait for the second round of its checks, and a repair of an open weakness has its export, its change of the base and the reading of the live deploy done before its push.
+**The second reading** closed eight findings as they were. SA-2 goes on in SA-11. For SA-9, task 5.6 lacked the scope of the planned change in the copy: with the scope that it has today, the check passed before anybody wrote rule 6. **The third one,** on `6b88f3f`, closed SA-9, SA-11 and SA-12, and found nothing new. The reviewer ran the corrected rule on this project's specs: the name of a change no longer decides the result. **The fourth one,** on `a2a7e04`, read what the other reviews had changed in D4, D5, D6, D9 and D10. SA-1 to SA-12 are still closed, and SA-13 and SA-14 are new. The plan also takes its two pieces of advice (D10): the repair of a release does not wait for the second round of its checks, and a repair of an open weakness has its export, its change of the base and the reading of the live deploy done before its push. **The fifth one,** on `c5a1dd6`, closed SA-13 and SA-14, and SA-15 and SA-16 are new. The reviewer compared the rule of D6 with a simulator of the archives over 8,000 random groups of changes, and the rule gives the right answer in all of them. It also corrected a word of task 5.2.
 
 Added by the author in the same pass:
 - an accepted finding of the secret scan that is still in a file is named without a commit, because each merge shows it again under its own id (D5);
@@ -34,7 +36,7 @@ Added by the author in the same pass:
 
 ## `application-security`
 
-On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more, its third one, on `5ca9192`, five, its fourth one, on `6e5314c`, three, its fifth one, on `ea08d15`, three, and its sixth one, on `2e64ed7`, five. Findings in all: 0 critical, 3 high, 16 medium, 15 low.
+On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more, its third one, on `5ca9192`, five, its fourth one, on `6e5314c`, three, its fifth one, on `ea08d15`, three, its sixth one, on `2e64ed7`, five, and its seventh one, on `c5a1dd6`, four. Findings in all: 0 critical, 3 high, 20 medium, 15 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -72,6 +74,10 @@ On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought
 | AS-32 | Low | In `.worktrees/`, a worktree passes both checks of the rule and loses its wall later, because it shares its addresses with the main checkout | `git rev-parse --git-common-dir` answers `.git` in a clone, and the folder of the main checkout in a worktree | D9 |
 | AS-33 | Low | Nothing said until when an export of the store is kept | Read in D10 and in the data model, whose retention is still a known gap | D10 |
 | AS-34 | Low | Task 7.4 could be read as an order to write git's name and e-mail in the public guide | Read in the task | Task 7.4: only the command that copies them |
+| AS-35 | Medium | The second copy of the audit's folder may go to a private repository, and nothing said from which clone, nor on which branch. On the branch of a repair it would arrive here, in public, and be deleted after the release | The reviewer tried it in a throwaway repository: the three checks before the push pass with such a file in the commit | D11 and task 7.4. A fourth check in D9: no file that git ignores is in the commit |
+| AS-36 | Medium | The checks before the push of a repair read a commit, and nothing said that the push sends that one. A branch with the name of the repair, from before the clone, can still hold the earlier commits | The reviewer tried both forms in a throwaway repository: by its name, the text that a review had taken out arrives | D9: the push sends the commit that the checks read, and never a branch by its name |
+| AS-37 | Medium | Nothing said what happens with the plain files of an export, before they are encrypted and each time that a copy is opened | Read in D10 and in tasks 2.6 and 7.5 | D10 and task 7.5: none stays |
+| AS-38 | Medium | A waiver held until its last day, also when its finding got worse. A serious defect could go out under a signature for a smaller one | Read in D10 and in Article 8 of the constitution, which wants a waiver recorded with its risk | D10 and task 7.5: it also ends when the severity goes up, or when another change makes the risk greater |
 
 **The second reading** closed twelve findings as they were, and found nothing in the plan that has to stay out of a public repository. Three needed more:
 - **AS-1:** constitution C6.2 stands above the new rule and says the opposite. The rule is now an exception, which the owner approves by its name (D9, tasks 2.6, 7.2 and 7.3).
@@ -86,9 +92,11 @@ On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought
 
 **The sixth one** closed AS-27 to AS-29. Asked whether a way was left to make the scan accept something without a test turning red, the reviewer found AS-30. It also read DI-24 and DI-25, and agrees with both. The program of the standard gives the same fingerprint for a branch of several commits and for one commit with the same files: the author ran it on both.
 
+**The seventh one** closed AS-30 to AS-34, and once more found nothing that has to stay out of a public repository. AS-35 to AS-38 are new. It agrees that Puppeteer draws a page until the owner's yes to Playwright: no account opens there, and the data are invented.
+
 ## `devops-infrastructure`
 
-On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more, its third one, on `6e5314c`, another four, its fourth one, on `ea08d15`, four, and its fifth one, on `2e64ed7`, two. Findings in all: 0 critical, 4 high, 14 medium, 9 low.
+On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more, its third one, on `6e5314c`, another four, its fourth one, on `ea08d15`, four, its fifth one, on `2e64ed7`, two, and its sixth one, on `c5a1dd6`, four. Findings in all: 0 critical, 4 high, 18 medium, 9 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -119,6 +127,10 @@ On `734051d`, in a session of its own, while the findings of `application-securi
 | DI-25 | Medium | The order of a release had no place for a change of the base. Here the merge deploys, so a field that the new version writes has to exist before it | Read in the standard's list and in its template of the task steps, which generates a migration from the merged commit | D10 and tasks 7.1 and 7.5 |
 | DI-26 | Medium | The commit that is published could be one that no gate read: the squash came after the gates, on a `main` that may have moved, or with other work staged in the main checkout | The reviewer rehearsed the cases in throwaway repositories. With the new order, the last check stops both | D9: the clone takes `main` first, the gates run there, and the published commit has to hold the same files |
 | DI-27 | Low | The step that refuses a settings file at the root says to move it to a folder where nothing would read it. And the closed list of options did not close their values | Read in the step and in the skeleton | D5, part 4, and task 4.5. AS-30 had already closed the second part |
+| DI-28 | Medium | The list of what changes nothing of the site left out what production runs on: `.nvmrc`, and the rest of `package.json`. Another version of Node.js would have owed only the first check | Read in the runbook, which says from where Render takes the version, and in the design of `ci-pipeline` | D10 and task 9.3, whose two lists stay one |
+| DI-29 | Medium | The same defect as SA-15, found on the same commit | The two texts were compared | D10: one text closes both |
+| DI-30 | Medium | Where a field is missing, the page of the CV writes `undefined`, so its part has text and the check passes. And a page without its styles ordered no way back | The script of the page ran in memory over invented data, without one field each time. The name, the role, the summary and the skills stay empty, and most of the others show the word | D10: both are signs now |
+| DI-31 | Medium | An `if` around the command of a gate passed every rule of D5, because its line is still whole, and the gate never runs. So did a bare `exit`, and a step without the refusal of a settings file or without the comparison of a tool's integrity | The new rule ran in memory over today's workflow. It finds sixteen steps with a script, sees eleven faults that were put in, these among them, and does not mind another comment | D5, part 3, and task 4.2: the test holds the whole script of each step. The reviewer had proposed it for the steps with a gate |
 
 **The second reading** closed the thirteen. The reviewer ran the function that finds the base, and then the review check, in a throwaway repository: for each event of D5, the base that the plan gives was the right one. A script with the rules of gitleaks read this branch again: its history gives the two accepted findings, and its final files the two lines of `server.js`. The sentence of D10 that DI-15 corrects was the author's.
 
@@ -128,9 +140,11 @@ On `734051d`, in a session of its own, while the findings of `application-securi
 
 **The fifth one** closed DI-22 to DI-25. It agrees that the first limit does not name `cleanup-unused-files`, and says until when that holds (D10). The proof of the clone's push address is also its advice: a dry run fails without a network too.
 
+**The sixth one** closed DI-26 and DI-27, and DI-28 to DI-31 are new. The reviewer rehearsed the push of a repair with its right order and four wrong ones, ran the guard and the step of the scan with doubles, and compared the four checks of a release with the code. It also says that this change completes two of the three checks that the document has, and not the three (D10).
+
 ## `database-administrator`
 
-On `a2a7e04`, in a session of its own. Findings in all: 0 critical, 4 high, 6 medium, 1 low. None changed an approach.
+On `a2a7e04`, in a session of its own. Its second reading, on `c5a1dd6`, brought five more. Findings in all: 0 critical, 5 high, 8 medium, 3 low. None changed an approach.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -145,12 +159,19 @@ On `a2a7e04`, in a session of its own. Findings in all: 0 critical, 4 high, 6 me
 | DA-9 | Medium | Its definition sends a long audit to a folder that git tracks, where an open finding would be public. And the audit of the whole product is on one disk | Read in the eight definitions: three more send an analysis or their conclusions to such a folder | D3, D11 and tasks 1.1 and 2.6 |
 | DA-10 | Medium | The rule on browsers named only the deployed site. When the owner starts the server on this machine with the real `.env`, its pages read the same base | Read in the development guide and in the API contract. The test harness takes a free port | D7, D8 and tasks 6.1 and 7.2 |
 | DA-11 | Low | Nobody was named to say that a release needs no export, and its condition could be read too narrowly. The summary for the owner did not say that a no reaches the merges of documents | Read in D10 and in task 2.6 | D10 and tasks 2.6 and 7.2 |
+| DA-12 | High | An export was deleted on the day on which its release was called off. When the data check finds a record missing, the release stops, so the only copy went on the day on which it is needed | Three sentences of D10 were read one after the other | D10 and task 7.5: what the change took out, and what the check found missing, comes back to the base first |
+| DA-13 | Medium | Without the exception to the backup, an export has to be brought back once before anything merges, and no text said where. The owner could bring it back into the real base | Read in D10, in task 2.6 and in the proposal, and compared with the plan of `backup-and-restore` and with the standard's `engineering-practices.md`, section 7 | D10, task 2.6 and the proposal: in a scratch base, never in the real one, and without the messages of the visitors. The reviewer had proposed invented data. The second round of that plan brings back the real tables of the CV, because the standard asks for the backup itself |
+| DA-14 | Medium | Two cases more loosen the rule on the backup, and no question to the owner named them: an export without the table of the messages, and the row of a proof of delivery, which the owner deletes without an export before it | Read in D10, in the standard's `methodology.md`, section 9, and in constitution C5.1 | D10, tasks 2.6 and 7.2, and the proposal: both questions name them |
+| DA-15 | Low | Three wordings were wrong. "The base changes with it" took the way back (SA-15). The data check compared with the types of the data model, which holds none, and could not judge a table whose file stays out. And a line of the private list was closed with the archive, although a waiver ends in production | Read in D10, in D11 and in the data model | D10 and D11 |
+| DA-16 | Low | Task 7.5 could pass without five texts of D10, and no task named the bullet of the guide that asks the owner for the name of a folder | Searched in the tasks and in the guide | Tasks 7.4 and 7.5 |
 
 It also asked which text wins on the counts of the audit in the file of a public release, the standard's or D11. D10 says it now: the file leaves them out until those findings are closed in production. Three facts about Airtable stay unverified: that the base refuses a row with an unknown field, that a table made from a file gets another id, and that a CSV leaves out the files that the records carry. The proof that `backup-and-restore` brings shows the last two.
 
+**The second reading** closed DA-1 to DA-11, and DA-12 to DA-16 are new. The reviewer agrees that the thirty days count from the day on which the export is made, and with the place of `backup-and-restore` in the queue.
+
 ## `qa-test-architect`
 
-On `5516007`, in a session of its own, on 2026-12-30. Findings: 0 critical, 3 high, 6 medium, 3 low. QA-2 corrected a rule of D6. The others changed no approach.
+On `5516007`, in a session of its own, on 2026-12-30. Its second reading, on `c5a1dd6`, brought four more. Findings in all: 0 critical, 3 high, 8 medium, 5 low. QA-2 corrected a rule of D6. The others changed no approach.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -166,12 +187,18 @@ On `5516007`, in a session of its own, on 2026-12-30. Findings: 0 critical, 3 hi
 | QA-10 | Low | The checks of several tasks would pass with a wrong result | Read task by task | Tasks 3.3, 4.2, 4.3, 4.5, 4.6, 9.1 and 10.1 to 10.4 |
 | QA-11 | Low | A sentence of D4 was not true for the pattern of a folder, which lives on while one file is left there | Counted with `git ls-files` | D4 |
 | QA-12 | Low | The record gave `software-architect` two medium findings fewer than its report | Counted | Its line goes back to the empty form of the template until its last reading, because a line is written after its review |
+| QA-13 | Medium | The list that came from DI-31 holds the scripts of the gates, and not the values that they read. When the coverage step loses the line with the result of `landing`, it says that the change touches no file of the app, and a pull request that only takes tests away is green | The reviewer ran the script of that step, and the check behind it, without the line. Both were read again here. One more ran here: with `NODE_OPTIONS: --test-only` for the whole workflow, a file of nine tests passes and runs none | D5, part 3, with two rows more in its table, and task 4.2: the list holds each of these steps whole, and the `env` of the workflow is the one of today. The new rule ran in memory: it sees ten faults that were put in, and does not mind another comment nor a new version of an action |
+| QA-14 | Low | The check for a file that nobody committed, before the push of a repair, does not show one that git ignores, such as a fixture that ends in `.log`. The gates would pass with it, and the commit would lack it | `git check-ignore` says yes for such names. In a clone with its setup done, the new form names four entries and no other | D9: `--ignored`, and what may appear |
+| QA-15 | Low | The open issue of the pinned Playwright that touches a suite was written only in this design, which goes to the archive | The reviewer searched the tree | D8 and task 7.4: the development guide names it beside the browser suite |
+| QA-16 | Medium | The check of the CV sends the owner to a wide window, where the links of the menu are always in sight. A release that breaks the button of the menu would pass, and on a phone three of the eight pages have no other link | Read in the styles, in the module of the menu, in the header and in the footer | D10 and task 7.5: a narrow window or a phone too, and its sign for the way back |
 
 It went through the eleven faults that D5 already had. The planned tests see them all, one of them only when the commit of the throwaway repository is a child of `origin/main`. D5 and task 4.3 say so now.
 
+**The second reading** closed QA-1 to QA-12. The reviewer built the planned workflow in memory: it passes the planned rules, and the nine broken copies of the first reading fail now. It followed six cases of D6, and asked the program about the 164 pairs of a specialist and a file that the 49 patterns give: it refuses "not touched" in every one. It also found a test that task 9.1 did not name.
+
 ## `legal-compliance`
 
-On `5516007`, in a session of its own, on 2026-12-30. Findings: 0 critical, 3 high, 7 medium, 4 low. None changed an approach. The reviewer is not a lawyer: a lawyer licensed in Colombia has to confirm each legal reading.
+On `5516007`, in a session of its own, on 2026-12-30. Its second reading, on `c5a1dd6`, brought four more. Findings in all: 0 critical, 3 high, 10 medium, 5 low. None changed an approach. The reviewer is not a lawyer: a lawyer licensed in Colombia has to confirm each legal reading.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -189,12 +216,18 @@ On `5516007`, in a session of its own, on 2026-12-30. Findings: 0 critical, 3 hi
 | LC-12 | Low | Two parts of the check that C5.8 asks for were missing for Playwright: its open issues, and the licences of the software that it brings inside | The licence files of both packages were read here: 165 packages, and none leaves its use with AI out | D8 and task 7.7 |
 | LC-13 | Low | The bullet of `AGENTS.md` did not say that no agent opens a page that lists people, and the row of Render was not complete | Read in the template and in the standard's `configuration.md`, section 16 | D8 and task 7.2 |
 | LC-14 | Low | The private list did not say which severity a note has | Read in D11 | D11 and task 7.6 |
+| LC-15 | Medium | D9 let a legal text that no lawyer has approved into this repository, inside the picture of a prototype. The definition of this specialist forbids it | Both texts were compared. The template says nothing about such a text | D9 and task 7.1: it is only in the page that stays on the machine |
+| LC-16 | Medium | D11 kept out of the private repository only what this specialist writes. A signed waiver of a duty of the law is written by somebody else | Read in D11, in constitution 4.1 and in the standard's `project-structure.md` | D11 and task 7.4 |
+| LC-17 | Medium | Such a waiver lets out one release, and nobody could tell whether that one had already gone out | The two sentences of D10 were followed through two releases | D10 and task 7.5: it names the pull request of its release |
+| LC-18 | Low | No task put the part of a change in the lawyer's dossier | Read in D11 and in the tasks | Task 7.6 |
 
-It confirmed the thirty days as a limit, because no rule gives a number, and the promise to a person who asks to be deleted, which is stricter than the law. It left questions for a lawyer, which are in private. It also asked `database-administrator` whether the messages can stay out of an export when a release touches only tables of the CV. D10 says that they do, and that specialist reads it again.
+It confirmed the thirty days as a limit, because no rule gives a number, and the promise to a person who asks to be deleted, which is stricter than the law. It left questions for a lawyer, which are in private. It also asked `database-administrator` whether the messages can stay out of an export when a release touches only tables of the CV. That specialist agreed, and asked back whether the law itself orders it (DA-14).
+
+**The second reading** closed LC-1 to LC-14, with one thing more for LC-5: the owner also says whether another company keeps one of the two places, because its contract is read first. It answered that question. No article orders to leave the messages out of an export. The principle of the purpose points there, as judgment C-748 of 2011 of the Constitutional Court explains it (section 2.6.5.2.2, which the author read too), and the law also asks for measures against loss. So the owner decides (task 2.6). The reviewer also ran the program of the standard with the 49 patterns, and it refuses "not touched" for the files of LC-9.
 
 ## `ui-ux-designer`
 
-On `e40d49b`, on 2026-12-30, in one fresh session with `product-strategy-analyst`. Findings: 0 critical, 0 high, 4 medium, 2 low. None changed an approach.
+On `e40d49b`, on 2026-12-30, in one fresh session with `product-strategy-analyst`. Its second reading, on `c5a1dd6`, brought two more. Findings in all: 0 critical, 0 high, 4 medium, 4 low. None changed an approach.
 
 **Nothing that a visitor sees is touched.** It looked for a screen, a component, a style, an image, a motion or a text for a visitor, and the plan holds none. Its findings are on the texts that judge a screen. The review check refuses "not touched" beside a finding, so its line in the record will say `fixed`. It had no doubt that asks for a session of its own.
 
@@ -206,10 +239,14 @@ On `e40d49b`, on 2026-12-30, in one fresh session with `product-strategy-analyst
 | UX-4 | Medium | The check of the CV did not say that its button is hidden at 968 px or less, nor what to look at: some headings are fixed text. On a phone, a good release would have gone back | Read in the styles and in the page of the CV | D10 and task 7.5 |
 | UX-5 | Low | The paths of this domain left out the rules of the screens and two files of the CV | Counted with `git ls-files`: each new pattern finds its file | D4 and task 3.2: three patterns more, 49 in all |
 | UX-6 | Low | "Nothing of the site" left out the header, the footer and two files that search engines read | Read in task 9.3, whose list was another one | D10 and task 9.3: one list |
+| UX-7 | Low | D9 puts two rules in `openspec/config.yaml`, and task 7.3 named only one of them. The one on the pictures of a prototype could be left out, and the task would pass | Read in both | Task 7.3 |
+| UX-8 | Low | "A prototype holds invented data" goes against the definition of this specialist, where every claim matches the CV of the owner. The sentence came from UX-2 | Both texts were compared | D9: the texts are those of the pages, or those that the change proposes. What comes from the base or from a visitor is invented, which is the author's addition, because the pictures are public |
+
+**The second reading** closed UX-1 to UX-6. It also corrected two sentences of this round before they were pushed. The page of the CV writes `undefined` for any field without a value, and nobody knows whether the CV of today already has one, so the check compares it with the one from before the go. And in a window lower than 533 px the last links of the menu are out of reach, which is a known fault.
 
 ## `product-strategy-analyst`
 
-In the same session. Findings: 0 critical, 1 high, 5 medium, 0 low. None changed an approach.
+In the same session. Its second reading, on `c5a1dd6`, brought three more. Findings in all: 0 critical, 1 high, 5 medium, 3 low. None changed an approach.
 
 **Nothing that a visitor notices is touched:** no new behavior, no step of a flow, no role and no price. Its findings are on what the plan asks of the owner, and on what it costs the queue.
 
@@ -221,6 +258,11 @@ In the same session. Findings: 0 critical, 1 high, 5 medium, 0 low. None changed
 | PS-4 | Medium | Nobody said until when a waiver holds, and each merge is a release here | Read in D10 and in Article 8 of the constitution, which gives no term | D10, the proposal and tasks 7.5 and 11.1 |
 | PS-5 | Medium | The cost was told as a minimum, and without the size of the queue | Counted: nineteen sessions for the design review of this plan before its closing round, and 18 changes that the documents name | "Risks", the proposal and task 2.6. The go/no-go also says how many readings a change took, and the rest of what it taught, which Article 9 asks for and D10 lacked |
 | PS-6 | Medium | Nobody asks the owner whether a release is a major version, and at the go/no-go it is late for the audit that comes before one | Read in constitution C3.9 and in D10. No rule moves the numbers of `package.json` and `CHANGELOG.md` | D10, the proposal and tasks 7.1 and 7.3 |
+| PS-7 | Low | The owner is asked for the place of two new changes, and nobody says what it puts off: with the place that D13 proposes, six changes come before the CV on a phone, and not four | Counted in the order of the development guide and in D13 | D13, "Risks" and task 2.6, which also says what happens without an answer |
+| PS-8 | Low | The list of what a release asks of the owner left out the look at the log, and asked every merge for all the checks. One that changes nothing of the site owes only the first | Read against D10. The count came from PS-3 | The proposal and task 2.6 |
+| PS-9 | Low | This plan asks each proposal whether its release is a major version, and its own did not say it | Searched in the proposal | The proposal |
+
+**The second reading** closed PS-1 to PS-6. It asked for one thing more: each part of the exception to the backup has its own answer (task 2.6).
 
 ## Added by the author after those readings
 

@@ -22,7 +22,7 @@ It comes now because every change of the queue starts after it, so each one is d
 - **CI** (`.github/workflows/ci.yml`, design D5):
   - the guard step "Mandatory reviews", which `ci-required` reads last;
   - `ci-required` also fails when the job of a selected app did not run;
-  - new tests read the workflow and the manifest and run the scripts of the steps, so an app without its job fails, and so does a gate that is gone or whose failure would be lost;
+  - new tests read the workflow and the manifest and run the scripts of the steps, so an app without its job fails, and so does a gate that is gone, that judges nothing, or whose failure would be lost;
   - the guard compares with the base that the selection of the jobs already found, and not with the one that the event names;
   - the secret scan also reads the final files, what a merge commit changed, and the files that only got another name. A test reads each line that the scan accepts by its number, because such an entry accepts whatever is there. Its settings file, which accepted a pattern, goes.
 - **The trace check** (`scripts/quality/trace/`, design D6): the scenarios of a change that has brought only its plan are listed and not counted, and each scenario with a recorded red run needs its tagged test. Its keys take the form that the review check gives them. The list of the release scope is sorted by name, and its order stops meaning anything.
@@ -61,19 +61,19 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
 - **The owner:**
   - approves this plan and the merge;
   - approves by its name, or refuses, one exception to constitution C6.2: a change that repairs an open weakness stays out of the public repository until its release, with a copy in a private repository of the owner or on one machine only (design D9);
-  - approves by its name, or refuses, one exception to `methodology.md`, section 9: a release that changes neither what the site writes in the store nor the base goes out without a backup (design D10). Without it nothing merges, this change first, until an export was made and brought back once;
+  - approves by its name, or refuses, one exception to `methodology.md`, section 9, in two parts, each with its own answer (design D10). A release that changes neither what the site writes in the store nor the base goes out without a backup. And the export of a release that does not touch the table of the messages leaves that table out. Without the first part nothing merges, this change first, until an export was made and brought back once, in a scratch base and never in the real one;
   - approves by its name, or refuses, one exception to the same section: the counts of the audit stay out of public files until the changes that close its findings are in production (design D10, D11);
-  - approves by its name, or refuses, one case beside this project's rule that no manual check sends an e-mail: the message with which the owner proves a delivery (design D10);
-  - chooses two encrypted places for the exports of the store, in no repository, and says that both exist (design D10). Says also where the second copy of the audit's folder goes, and where the lawyer's dossier lives (design D11);
+  - approves by its name, or refuses, one case beside two rules, that no manual check sends an e-mail and that a write in the base needs an export first: the message with which the owner proves a delivery, and its row, which the owner deletes by hand without an export before it (design D10);
+  - chooses two encrypted places for the exports of the store, in no repository, and says that both exist, and whether another company keeps one of them (design D10). Says also where the second copy of the audit's folder goes, and where the lawyer's dossier lives (design D11);
   - decides whether Playwright is installed on the machine, for its two jobs or only to draw pages (design D8);
   - decides whether, and for which provider, an assisted session is ever used (design D8);
   - decides whether Claude Code's PowerShell tool stays on (design D7);
   - says where `backup-and-restore` and `harden-web-server`, both new, go in the queue (design D13);
-  - does more in each release (design D10): reads the live deploy and notes the errors of the log before the go, and makes four checks after the deploy and the same four an hour later. Only when a release needs them, the owner also makes an export, changes the base by hand, or proves a delivery;
+  - does more in each release (design D10). Before the go, reads the live deploy. When the release changes the site, also notes the errors that the log repeats and downloads one CV, to compare; and after its deploy makes four checks and looks at the log, and does the same an hour later. After any other merge, one look in Render is enough. Only when a release needs them, the owner also makes an export, changes the base by hand, or proves a delivery;
   - says, with the approval of each plan, whether its release is a major version (design D10);
   - signs a dated waiver for each critical or high defect that is still open when a release goes out, or the release waits. Each one says until which day it holds, and none lifts a duty of the law (design D10).
 - **Open pull requests:** #2, #4, #5 and #3 merge before this one and need no record. #6 takes `main` after this merge and completes its own (design D13).
-- **Production:** Render's build and start do not change, and no route changes. The site serves the repository's root as static files, a known gap, so the changed documents change at their addresses. The repository is public, so nothing new is exposed.
+- **Production:** this release is not a major version, because no file of the site changes (design D10). Render's build and start do not change, and no route changes. The site serves the repository's root as static files, a known gap, so the changed documents change at their addresses. The repository is public, so nothing new is exposed.
 
 ## Constitution check
 
