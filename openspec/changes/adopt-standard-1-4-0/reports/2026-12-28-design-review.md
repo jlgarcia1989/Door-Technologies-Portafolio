@@ -32,7 +32,7 @@ Added by the author in the same pass:
 
 ## `application-security`
 
-On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more, its third one, on `5ca9192`, five, its fourth one, on `6e5314c`, three, and its fifth one, on `ea08d15`, three. Findings in all: 0 critical, 3 high, 15 medium, 11 low.
+On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more, its third one, on `5ca9192`, five, its fourth one, on `6e5314c`, three, its fifth one, on `ea08d15`, three, and its sixth one, on `2e64ed7`, five. Findings in all: 0 critical, 3 high, 16 medium, 15 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -63,8 +63,13 @@ On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought
 | AS-25 | Medium | No text said how an agent that pushes each block of a repair to its private copy keeps it out of this repository. The skill `commit` has one command, and it names `origin`. Nor did any text say when the advisory is published, which deletes the fork | In a throwaway repository: with the push address of `origin` taken away, a push that names it fails, and `git fetch` goes on. GitHub's documentation says that the data of a repository may be read from any other one of its network of forks | D9 and tasks 2.6 and 7.3. The repair is written in a clone that cannot push here, and its copy goes to a private repository that is not a fork. The reviewer had proposed to make the fork the push remote of the branch, which does not stop a command that names `origin` |
 | AS-26 | Low | The sentence that says the same in every release was only for the pull request. The file of a public release is public too, and the standard asks it for the waivers | Read in `methodology.md`, section 9 | D10 |
 | AS-27 | Medium | The release step sent every commit of the clone, so a text that a review had taken out would still be published | The reviewer ran it in a throwaway repository: pushed as the plan said, three commits arrived, and the text with them. The review check says that its fingerprint survives a squash | D9: a repair arrives as one commit |
-| AS-28 | Medium | The first limit of the runbook does not name `cleanup-unused-files`, whose finished plan goes back with a revert | The routes and the files of each version were compared. In the order of the queue, the deploy before that change brings back one route, which gives out no personal data | D10 says why it is not named. The reviewer had proposed to name it |
+| AS-28 | Medium | The first limit of the runbook does not name `cleanup-unused-files`, whose finished plan goes back with a revert | What each version holds was compared, in the order of the queue. A site that lacks a page or a style does more harm than what would come back | D10 says why it is not named. The reviewer had proposed to name it, and agrees |
 | AS-29 | Medium | Nobody looked at the clone and at the private repository before the repair was written there. GitHub creates a public repository unless the request says otherwise, an installed app can read a private one, and the clone had no authorized place | Read in GitHub's documentation, in `AGENTS.md` and in `.gitignore` | D9 and task 7.3: both are checked first. The clone lives in `.worktrees/`, which git ignores already. The reviewer had proposed to ask the owner for a folder |
+| AS-30 | Medium | The test of the scan caught an option that comes in, and not one that goes out or changes its value. Without `--ignore-gitleaks-allow`, a comment hides a key and the test stays green. The refusal of the two files at the root had no test | Read in the workflow and in the skeleton of the standard, which does not have that option | D5, part 4, and task 4.5: the test holds both commands word for word |
+| AS-31 | Low | The reason why the first limit does not name `cleanup-unused-files` was longer than it needs | Read in D10 and in this report | D10 and the row of AS-28 say it in fewer words |
+| AS-32 | Low | In `.worktrees/`, a worktree passes both checks of the rule and loses its wall later, because it shares its addresses with the main checkout | `git rev-parse --git-common-dir` answers `.git` in a clone, and the folder of the main checkout in a worktree | D9 |
+| AS-33 | Low | Nothing said until when an export of the store is kept | Read in D10 and in the data model, whose retention is still a known gap | D10 |
+| AS-34 | Low | Task 7.4 could be read as an order to write git's name and e-mail in the public guide | Read in the task | Task 7.4: only the command that copies them |
 
 **The second reading** closed twelve findings as they were, and found nothing in the plan that has to stay out of a public repository. Three needed more:
 - **AS-1:** constitution C6.2 stands above the new rule and says the opposite. The rule is now an exception, which the owner approves by its name (D9, tasks 2.6, 7.2 and 7.3).
@@ -77,9 +82,11 @@ On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought
 
 **The fifth one** closed AS-24 to AS-26, and once more found nothing that has to stay out of a public repository. In a throwaway clone, five ways to push to `origin` failed. It agrees with the reason for most releases to go without a backup.
 
+**The sixth one** closed AS-27 to AS-29. Asked whether a way was left to make the scan accept something without a test turning red, the reviewer found AS-30. It also read DI-24 and DI-25, and agrees with both. The program of the standard gives the same fingerprint for a branch of several commits and for one commit with the same files: the author ran it on both.
+
 ## `devops-infrastructure`
 
-On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more, its third one, on `6e5314c`, another four, and its fourth one, on `ea08d15`, four. Findings in all: 0 critical, 4 high, 13 medium, 8 low.
+On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more, its third one, on `6e5314c`, another four, its fourth one, on `ea08d15`, four, and its fifth one, on `2e64ed7`, two. Findings in all: 0 critical, 4 high, 14 medium, 9 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -108,12 +115,16 @@ On `734051d`, in a session of its own, while the findings of `application-securi
 | DI-23 | Low | The first branch of an empty private repository becomes its default one, where Dependabot starts even with Actions off, and which cannot be deleted. Nobody deleted the clone either | Read in GitHub's documentation, which does not say what the first branch becomes: that part is from experience | D9: the repository starts with a README, and the clone and the branch are deleted after the release |
 | DI-24 | Medium | To go without the backup of a release loosens a rule of the standard, and no task asked the owner for that | Read in `methodology.md`, section 9, and in Article 9 of the constitution | D10 and tasks 2.6 and 7.2 |
 | DI-25 | Medium | The order of a release had no place for a change of the base. Here the merge deploys, so a field that the new version writes has to exist before it | Read in the standard's list and in its template of the task steps, which generates a migration from the merged commit | D10 and tasks 7.1 and 7.5 |
+| DI-26 | Medium | The commit that is published could be one that no gate read: the squash came after the gates, on a `main` that may have moved, or with other work staged in the main checkout | The reviewer rehearsed the cases in throwaway repositories. With the new order, the last check stops both | D9: the clone takes `main` first, the gates run there, and the published commit has to hold the same files |
+| DI-27 | Low | The step that refuses a settings file at the root says to move it to a folder where nothing would read it. And the closed list of options did not close their values | Read in the step and in the skeleton | D5, part 4, and task 4.5. AS-30 had already closed the second part |
 
 **The second reading** closed the thirteen. The reviewer ran the function that finds the base, and then the review check, in a throwaway repository: for each event of D5, the base that the plan gives was the right one. A script with the rules of gitleaks read this branch again: its history gives the two accepted findings, and its final files the two lines of `server.js`. The sentence of D10 that DI-15 corrects was the author's.
 
 **The third one** closed DI-14 to DI-17. The reviewer repeated the queue in a throwaway repository, and checked that the test of the accepted lines runs in every change that can break it.
 
 **The fourth one** closed DI-17 to DI-21, after a rehearsal of the clone and its copy with throwaway repositories. It gave one piece of advice: with the default rules only, the settings file of the secret scan can go, which also closes the way around its test. The plan takes it (D5, part 4). The source of gitleaks 8.30.1 names four places for its settings: an option, two variables, and a file at the root. The test and the step cover the four.
+
+**The fifth one** closed DI-22 to DI-25. It agrees that the first limit does not name `cleanup-unused-files`, and says until when that holds (D10). The proof of the clone's push address is also its advice: a dry run fails without a network too.
 
 ## Added by the author after those readings
 
