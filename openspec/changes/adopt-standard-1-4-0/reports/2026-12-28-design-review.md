@@ -32,7 +32,7 @@ Added by the author in the same pass:
 
 ## `application-security`
 
-On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more, its third one, on `5ca9192`, five, and its fourth one, on `6e5314c`, three. Findings in all: 0 critical, 3 high, 12 medium, 11 low.
+On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought three more, its third one, on `5ca9192`, five, its fourth one, on `6e5314c`, three, and its fifth one, on `ea08d15`, three. Findings in all: 0 critical, 3 high, 15 medium, 11 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -59,9 +59,12 @@ On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought
 | AS-21 | Medium | For a change that repairs a weakness, the pull request would name as the way back the one deploy that must not return, and a revert would bring the old code back in a new deploy | Read in `docs/infra/README.md`, whose first limit forbids a deploy that is older than such a change | D10 and task 7.5 |
 | AS-22 | Low | The result of the checks goes in a public comment, and the log that the owner reads holds what the providers answered | Read in section 13 of the base standards | D10 |
 | AS-23 | Low | Two patterns saw `.gitignore` and `.gitattributes` only at the root, and git reads both in any folder | The program of the standard accepts the new ones. Each matches its file at the root and in a folder, and no other file | D4 |
-| AS-24 | Medium | The settings of the secret scan accept a pattern, in every file and commit. The standard accepts only exact findings, and nothing in the plan said so | Read in `configuration.md`, section 8. A script ran the rules of gitleaks without the pattern over the final files and the history of this branch, and over the files of the changes that come next: nothing more than the id of the base. The reviewer had seen two lines with the form of a finding. Their name is that of a public key, and the rule leaves such names out | D5, part 4, and task 4.5: the pattern goes, and a test holds the settings to the default rules. The reviewer's first proposal was that the owner approve it by its name. No finding needs it |
+| AS-24 | Medium | The settings of the secret scan accept a pattern, in every file and commit. The standard accepts only exact findings, and nothing in the plan said so | Read in `configuration.md`, section 8. A script ran the rules of gitleaks without the pattern over the final files and the history of this branch, and over the files of the changes that come next: nothing more than the id of the base. The reviewer had seen two lines with the form of a finding. Their name is that of a public key, and the rule leaves such names out | D5, part 4, and task 4.5: the pattern goes, and later its whole file, on the advice of `devops-infrastructure`. The reviewer's first proposal was that the owner approve it by its name. No finding needs it |
 | AS-25 | Medium | No text said how an agent that pushes each block of a repair to its private copy keeps it out of this repository. The skill `commit` has one command, and it names `origin`. Nor did any text say when the advisory is published, which deletes the fork | In a throwaway repository: with the push address of `origin` taken away, a push that names it fails, and `git fetch` goes on. GitHub's documentation says that the data of a repository may be read from any other one of its network of forks | D9 and tasks 2.6 and 7.3. The repair is written in a clone that cannot push here, and its copy goes to a private repository that is not a fork. The reviewer had proposed to make the fork the push remote of the branch, which does not stop a command that names `origin` |
 | AS-26 | Low | The sentence that says the same in every release was only for the pull request. The file of a public release is public too, and the standard asks it for the waivers | Read in `methodology.md`, section 9 | D10 |
+| AS-27 | Medium | The release step sent every commit of the clone, so a text that a review had taken out would still be published | The reviewer ran it in a throwaway repository: pushed as the plan said, three commits arrived, and the text with them. The review check says that its fingerprint survives a squash | D9: a repair arrives as one commit |
+| AS-28 | Medium | The first limit of the runbook does not name `cleanup-unused-files`, whose finished plan goes back with a revert | The routes and the files of each version were compared. In the order of the queue, the deploy before that change brings back one route, which gives out no personal data | D10 says why it is not named. The reviewer had proposed to name it |
+| AS-29 | Medium | Nobody looked at the clone and at the private repository before the repair was written there. GitHub creates a public repository unless the request says otherwise, an installed app can read a private one, and the clone had no authorized place | Read in GitHub's documentation, in `AGENTS.md` and in `.gitignore` | D9 and task 7.3: both are checked first. The clone lives in `.worktrees/`, which git ignores already. The reviewer had proposed to ask the owner for a folder |
 
 **The second reading** closed twelve findings as they were, and found nothing in the plan that has to stay out of a public repository. Three needed more:
 - **AS-1:** constitution C6.2 stands above the new rule and says the opposite. The rule is now an exception, which the owner approves by its name (D9, tasks 2.6, 7.2 and 7.3).
@@ -72,9 +75,11 @@ On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought
 
 **The fourth one** closed AS-1 and AS-19 to AS-23, and once more found nothing that has to stay out of a public repository. It accepts what the test of the accepted lines does not see, because only a key of the old form can hide there, and that form no longer opens anything.
 
+**The fifth one** closed AS-24 to AS-26, and once more found nothing that has to stay out of a public repository. In a throwaway clone, five ways to push to `origin` failed. It agrees with the reason for most releases to go without a backup.
+
 ## `devops-infrastructure`
 
-On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more, and its third one, on `6e5314c`, another four. Findings in all: 0 critical, 4 high, 10 medium, 7 low.
+On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more, its third one, on `6e5314c`, another four, and its fourth one, on `ea08d15`, four. Findings in all: 0 critical, 4 high, 13 medium, 8 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -99,10 +104,16 @@ On `734051d`, in a session of its own, while the findings of `application-securi
 | DI-19 | Medium | The plan took the way back from every change that repairs a weakness. The first limit of the runbook takes it from two changes only, by their names. After a small repair that breaks the site, the owner would not use "Rollback", and the site would stay broken | Read in `docs/infra/README.md`, and in section 7 of the standard's registries, where an emergency starts with the rollback. The wide text came from AS-21 | D10: the first limit names the changes, and the plan of each repair says whether it has to be one of them |
 | DI-20 | Low | The step of the secret scan gets another name, and the plan gave it to one file only. The message of `ci-required` would send the reader to a step that does not exist | A search of the old name outside `openspec/`: five places in four files | D5, part 4, and task 4.5 |
 | DI-21 | Low | "The second check" could be read as the second one of a numbered list | Read in the section that takes the text | D10 |
+| DI-22 | Medium | A new clone on this machine cannot commit: git's name and e-mail are set only in the main checkout. Git proposes `--global`, which changes the machine, and another address would be published for good | Read where both values are set, without showing them | D9 and task 7.4: the setup of a clone names them |
+| DI-23 | Low | The first branch of an empty private repository becomes its default one, where Dependabot starts even with Actions off, and which cannot be deleted. Nobody deleted the clone either | Read in GitHub's documentation, which does not say what the first branch becomes: that part is from experience | D9: the repository starts with a README, and the clone and the branch are deleted after the release |
+| DI-24 | Medium | To go without the backup of a release loosens a rule of the standard, and no task asked the owner for that | Read in `methodology.md`, section 9, and in Article 9 of the constitution | D10 and tasks 2.6 and 7.2 |
+| DI-25 | Medium | The order of a release had no place for a change of the base. Here the merge deploys, so a field that the new version writes has to exist before it | Read in the standard's list and in its template of the task steps, which generates a migration from the merged commit | D10 and tasks 7.1 and 7.5 |
 
 **The second reading** closed the thirteen. The reviewer ran the function that finds the base, and then the review check, in a throwaway repository: for each event of D5, the base that the plan gives was the right one. A script with the rules of gitleaks read this branch again: its history gives the two accepted findings, and its final files the two lines of `server.js`. The sentence of D10 that DI-15 corrects was the author's.
 
 **The third one** closed DI-14 to DI-17. The reviewer repeated the queue in a throwaway repository, and checked that the test of the accepted lines runs in every change that can break it.
+
+**The fourth one** closed DI-17 to DI-21, after a rehearsal of the clone and its copy with throwaway repositories. It gave one piece of advice: with the default rules only, the settings file of the secret scan can go, which also closes the way around its test. The plan takes it (D5, part 4). The source of gitleaks 8.30.1 names four places for its settings: an option, two variables, and a file at the root. The test and the step cover the four.
 
 ## Added by the author after those readings
 
