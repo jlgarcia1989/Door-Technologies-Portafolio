@@ -30,31 +30,9 @@
     ]
   },
   "redRuns": [
-    {
-      "scenario": "{{capability}}/{{requirement}}/{{scenario}}",
-      "test": "{{the test that was seen failing}}",
-      "command": "{{the command that ran it}}",
-      "failure": "{{the message of the failure, before the code existed}}"
-    }
+    { "code": ".claude/settings.json", "test": "The permission rules on 96 commands, 48 in each shell", "command": "node - .claude/settings.json rule-cases.json, over the file of the parent", "failure": "Bash wanted deny got free | playwright cli -s=a open https://example.test --headed --persistent" },
+    { "code": ".gitignore", "test": "Git ignores what the browser tool saves by itself", "command": "git check-ignore -q .playwright-cli/x", "failure": "exit code 1" }
   ],
-  "noRedRun": "{{only when redRuns is empty: why nothing could fail first}}",
-  "openFindings": [
-    {
-      "finding": "{{what was found}}",
-      "severity": "{{critical, high, medium or low}}",
-      "reason": "{{blocked by whom, or which capability it belongs to}}",
-      "change": "{{the change created for it}}"
-    }
-  ],
-  "waivers": [
-    {
-      "review": "{{design or diff}}/{{reviewer}}",
-      "reason": "{{why}}",
-      "risk": "{{what can go wrong}}",
-      "approvedBy": "owner",
-      "approvedOn": "{{YYYY-MM-DD}}",
-      "reference": "{{where the owner wrote it: a comment on the pull request or a decision log entry}}",
-      "change": "{{the change that does the review later}}"
-    }
-  ]
+  "openFindings": [],
+  "waivers": []
 }

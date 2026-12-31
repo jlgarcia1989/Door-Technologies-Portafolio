@@ -74,14 +74,14 @@ If the user **explicitly** requested no git operations (e.g. "no PR", "only comm
 
 - Create the commit with the message from step 3.
 - Push the current branch to the remote (`git push origin <branch>`). If the branch does not exist on the remote, push with `-u` to set upstream.
-- In this project, commits, pushes and pull requests need no extra confirmation (`AGENTS.md`, section 8). Never push to `main` (the `pre-push` hook blocks it) and never bypass a hook with `--no-verify`.
+- In this project, commits, pushes and pull requests need no extra confirmation (`AGENTS.md`, section 8). The one exception is a change that repairs an open weakness. It is written in a clone where a push to `origin` fails on purpose: leave that address as it is. Its blocks go to the private repository (`git push repairs <branch>`) that `docs/standards/openspec-tasks-mandatory-steps.md`, Step 0, describes, and its branch reaches this repository only when the owner is ready to finish the release. Never push to `main` (the `pre-push` hook blocks it) and never bypass a hook with `--no-verify`.
 
 ## 5. Pull Request
 
 - Use the **GitHub CLI (`gh`)** if it is installed. Otherwise use the GitHub REST API (`POST /repos/{owner}/{repo}/pulls` to create, `PATCH /repos/{owner}/{repo}/pulls/{number}` to update), authenticated with the credential that git already uses; never print the token.
 - Create or update the PR for the current branch:
   - **Title**: Clear, aligned with the commit (the commit subject format, e.g. `fix(contact): validate the phone on the server (harden-contact-email)`).
-  - **Description**: the project's pull request template (Summary, What changes, Specialist review, Verification, Status), ending with the attribution line that the agent's tool requires.
+  - **Description**: the project's pull request template (Summary, What changes, Reviews, Verification, Status), ending with the attribution line that the agent's tool requires.
 - Never merge the pull request. The merge needs the owner's approval for that pull request and the CI aggregate check green (`AGENTS.md`, section 8).
 
 ## 6. Summary for the user

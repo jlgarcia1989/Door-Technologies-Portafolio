@@ -453,7 +453,7 @@
   - While a list has an entry, a report that wrongly says "no advisory" fails, because the entry matches nothing. With both lists empty, the gate trusts a clean answer of npm's registry.
   - The gate cannot prove who approved an entry. The reviewer follows the approval's reference, and the pull-request template asks to flag every change to the registry (D6).
 - **Why a baseline for development packages:** they serve only the owner's CV scripts, which no suite covers and which `fix-cv-generation` decides about. Six of the fourteen have fixes inside their ranges, and eight need new major versions of Puppeteer or jsdom. Without a suite, neither kind of upgrade can be proven. The baseline keeps new advisories out without blocking every change on that decision.
-- **With Dependabot:** a pull request of Dependabot that fixes listed advisories, of its security updates included (D12), leaves stale entries, so its gate fails until they are removed. When the owner asks to process that pull request, the agent removes the entries in a commit on its branch.
+- **With Dependabot:** a pull request of Dependabot that fixes listed advisories, of its security updates included (D12), leaves stale entries, so its gate fails until they are removed. A change of its own brings the update and takes the entries out, and the pull request of the bot is closed: nobody commits on its branch (corrected by `adopt-standard-1-4-0`, design D9).
 - **Trade-off:** the audit reads the registry's live advisories, so a newly published advisory can turn a pull request red with no code change. That is the gate working.
 
 ### D9. The local endpoint-check mode is retired, and live tools move under `scripts/`
@@ -525,7 +525,7 @@
     - A line with the comment `gitleaks:allow` hides its own finding, so the step passes `--ignore-gitleaks-allow`: only the reviewed files below accept one.
   - Its files sit in `scripts/quality/secrets/`: `.gitleaks.toml` and `.gitleaksignore`. The step passes both by path, with `--config` and `--gitleaks-ignore-path`, and the template sits beside them. A repository-wide tool keeps its configuration in `scripts/quality/` (`project-structure.md`, section 2.3), so no gitleaks file sits at the root.
   - gitleaks also reads a `.gitleaksignore` at the root of the folder it scans, whatever the flag says (its `cmd/root.go` at `v8.30.1`, read on 2026-12-24). So the step fails when a `.gitleaks.toml` or a `.gitleaksignore` sits at the root, and the pull-request template flags both (D6). Once it exists, the structure check fails on such a root entry too.
-  - `.gitleaks.toml` allows the test canaries (`^canary_[a-z0-9_]+$`), and nothing else.
+  - `.gitleaks.toml` allowed the test canaries (`^canary_[a-z0-9_]+$`), and nothing else. `adopt-standard-1-4-0` takes the file away, and the option `--config` with it (its design D5), because the standard accepts only exact findings.
   - A finding is either a real secret or a false positive:
     - The owner rotates a real secret. It still needs a `.gitleaksignore` entry with its fingerprint, because the history keeps it.
     - A false positive goes to `.gitleaksignore`, under its reason, and the pull request says so.
