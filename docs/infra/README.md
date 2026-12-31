@@ -84,7 +84,8 @@ They wait for the owner's answers (pull request #3, question 4). Once `ci-requir
   - "Require branches to be up to date before merging", so that it has judged the files that the merge gives;
   - "Do not allow bypassing the above settings", because an administrator can bypass the protection otherwise.
 - Dependabot alerts, and Dependabot security updates.
-- A ruleset that blocks force pushes on every branch except `dependabot/**`, whose bot rebases with one, and the deletion of `main`. The other branches stay deletable, because GitHub deletes a branch here once it is merged.
+- Done on 2026-12-31, with the owner's approval: the ruleset "Protect main" blocks force pushes to `main` and its deletion, and nobody can bypass it (read back through GitHub's API).
+- A wider ruleset, that blocks force pushes on every branch except `dependabot/**`, whose bot rebases with one. The other branches stay deletable, because GitHub deletes a branch here once it is merged.
 - Secret scanning with push protection is on already (read through GitHub's API on 2026-12-28).
 - An approval before the workflow of an outside contributor runs.
 
