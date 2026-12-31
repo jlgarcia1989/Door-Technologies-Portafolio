@@ -250,6 +250,8 @@ It confirmed the thirty days as a limit, because no rule gives a number, and the
 
 **The third reading,** on `de63740`, closed LC-5 and LC-15 to LC-18, and LC-19 and LC-20 are new. It took back three words of its own: that no article forbids an export with the messages is what it can say, and not that the law allows it.
 
+**The short one,** on `7da9358` and `f196138`, closed LC-19 and LC-20, and found nothing new.
+
 ## `ui-ux-designer`
 
 On `e40d49b`, on 2026-12-30, in one fresh session with `product-strategy-analyst`. Its second reading, on `c5a1dd6`, brought two more, and its third one, on `de63740`, one. Findings in all: 0 critical, 0 high, 5 medium, 4 low. None changed an approach.
@@ -307,4 +309,8 @@ Two more came after the last readings, from the design review of `backup-and-res
 - no agent runs while a place of an export is open, because every program of that machine can read it then (D10 and task 7.5);
 - the proof of a delivery also covers a change of the form's variables in the host, such as a new key (D10 and task 2.6).
 
-`application-security`, `devops-infrastructure` and `database-administrator` read both on `7da9358`, in a short reading each. The one of `legal-compliance` is still to come.
+`application-security`, `devops-infrastructure` and `database-administrator` read both on `7da9358`, in a short reading each. `legal-compliance` read both on `7da9358` and `f196138`, on 2026-12-31. So the eight reviews of the plan are done, and no finding is open.
+
+Two facts entered after the last reading, and neither changes a decision. The reviews of the diff read them:
+- the owner approved Playwright on the machine, and it was installed (D8, tasks 2.6 and 7.7). No window opens on an account before the owner's own answer for each provider;
+- a change in the host is not a release, so without the owner's approval of the proof of a delivery, the owner makes only the checks after one (D10 and task 2.6). The words are those of `legal-compliance`.

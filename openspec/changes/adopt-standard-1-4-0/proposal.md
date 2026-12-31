@@ -36,7 +36,7 @@ It comes now because every change of the queue starts after it, so each one is d
 
 Not in this change:
 - Product code: no page, script, style, server line or package of the site changes.
-- Installing Playwright on the machine. The owner approves it first (design D8), and `browser-test-suite` brings `@playwright/test`, at the same version.
+- `@playwright/test`, which `browser-test-suite` brings, at the version of the tool. The tool itself is on the machine since 2026-12-31, with the owner's yes (design D8).
 - Any session on a provider's console, and any change to the rules that forbid one.
 - The records of other changes: each one completes its own (design D13).
 
@@ -65,7 +65,7 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
   - approves by its name, or refuses, one exception to the same section: the counts of the audit stay out of public files until the changes that close its findings are in production (design D10, D11);
   - approves by its name, or refuses, one case beside two rules, that no manual check sends an e-mail and that a write in the base needs an export first: the message with which the owner proves a delivery, and its row, which the owner deletes by hand without an export before it (design D10);
   - chooses two encrypted places for the exports of the store, in no repository, and says that both exist, and whether another company keeps one of them (design D10). Says also where the second copy of the audit's folder goes, and where the lawyer's dossier lives (design D11);
-  - decides whether Playwright is installed on the machine, for its two jobs or only to draw pages (design D8);
+  - decided on 2026-12-31 that Playwright is installed on the machine (design D8);
   - decides whether, and for which provider, an assisted session is ever used (design D8);
   - decides whether Claude Code's PowerShell tool stays on (design D7);
   - says where `backup-and-restore` and `harden-web-server`, both new, go in the queue (design D13);
@@ -87,7 +87,7 @@ None. No behavior of the product changes, so the change declares `skip_specs` an
 | 3.9 Every review | This is the first change with a review record. No review is waived |
 | 5.1, 5.7 Real data, private folders | No agent opens the base, and none makes an export. The owner makes each one, and no file here names where it lives (design D10) |
 | 5.3 Secrets | The standard was read through GitHub's API with the credential that git uses, which went only into curl's authorization header. No secret is read or written |
-| 5.8 Dependencies and licences | No package enters `package.json`. Playwright 1.66.1 is Apache-2.0, and it is installed only with the owner's yes. Design D8 holds what was checked of it |
+| 5.8 Dependencies and licences | No package enters `package.json`. Playwright 1.66.1 is Apache-2.0, and it was installed with the owner's yes, on 2026-12-31. Design D8 holds what was checked of it |
 | 5.9 Browser sessions | The rule comes in, and no session takes place (design D8) |
 | 6.1–6.5 Git | Branch `feat/adopt-standard-1-4-0`, stacked on #3; Conventional Commits; no rewrite and no force push; no merge without the owner's approval. One exception to 6.2 waits for the owner (design D9) |
 | 7.4 Artifact integrity | No canonical artifact moves. Every link and anchor is checked |
