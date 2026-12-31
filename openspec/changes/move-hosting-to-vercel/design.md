@@ -35,7 +35,7 @@ The reasons are in [proposal.md](proposal.md). What shapes the approach:
 
 **Owner decisions of 2026-12-28:** the Pro plan; Vercel as a processor of the contact data, with its GitHub application limited to this repository; the root entries `vercel.json` and `api/`; the API's known gaps closed before the domain moves.
 
-**After the owner approved the plan** (task 0.2), the review of `devops-infrastructure` of that same day added D10, D11 and D12, seven rows of the table above, what D5 and D6 say about branches and permissions, and the certificate before the switch. The owner has not seen them yet (task 0.6).
+**After the owner approved the plan** (task 0.2), the review of `devops-infrastructure` of that same day added D10, D11 and D12, seven rows of the table above, what D5 and D6 say about branches and permissions, and the certificate before the switch. The owner approved them on 2026-12-31 (task 0.6).
 
 ## Goals / Non-Goals
 
@@ -135,7 +135,7 @@ The reasons are in [proposal.md](proposal.md). What shapes the approach:
 ### D12. A limit that protects the site and the bill
 
 - **First barrier:** a rate-limit rule of Vercel's firewall on `/api/`, before the domain moves (task 6.5). The pages cost little to serve; the API starts a function and calls a provider.
-- **Second barrier:** a budget with its warnings. Whether it also pauses the site is the owner's choice (Open Questions). With the pause an attack turns the site off until the owner resumes it. Without it the site stays up and the bill grows.
+- **Second barrier:** a budget with its warnings. It only warns at first, as the owner chose on 2026-12-31 (Open Questions). With the pause an attack turns the site off until the owner resumes it. Without it the site stays up and the bill grows.
 
 ## Failure modes
 
@@ -189,6 +189,9 @@ None of them changes the approach. The owner answers before the step that needs 
 
 - Does Render publish the site today, and with which version of Node.js? (step 2, and `ci-pipeline`)
 - Who manages the domain's DNS, and does the domain receive mail? (step 6)
-- Is 14 days right for keeping Render? (step 8)
-- When the budget is spent, does Vercel only warn, or does it pause the site? The recommendation is to warn at first, with the rate limit in place, and to decide again with a month of real numbers. (step 3, D12)
-- Does the owner accept the write permissions of Vercel's GitHub application? (step 3, D6)
+
+**Answered by the owner on 2026-12-31:**
+
+- Render is kept for 14 days (step 8).
+- When the budget is spent, Vercel only warns at first, with the rate limit in place. The owner decides again with a month of real numbers (step 3, D12).
+- The write permissions of Vercel's GitHub application are accepted, limited to this repository (step 3, D6).

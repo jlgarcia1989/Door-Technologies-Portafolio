@@ -7,7 +7,7 @@
 - [ ] 0.3 `secure-airtable-proxy` and `harden-contact-email` are released, and this branch holds `main`. Read again design D2, D4 and D9 against what they brought, and correct the plan first. Verify: `git merge-base --is-ancestor origin/main HEAD` exits 0; the entry of the release scope says `in`; `openspec validate move-hosting-to-vercel --strict` passes.
 - [ ] 0.4 Design review before code by `software-architect`, `devops-infrastructure`, `application-security` and `legal-compliance`. Verify: each finding is in the design with what changed, and none is open.
 - [ ] 0.5 Record the owner's approval of the exceptions `vercel.json` and `api` (2026-12-28) in `project-structure.json`, each with the change that removes it, `move-site-to-apps-landing`. Verify: the file parses and both entries name the approval's date.
-- [ ] 0.6 The owner approves what the plan gained after 0.2: design D10, D11 and D12, the permissions of D6, and the certificate before the switch (Migration Plan, step 7). Verify: the date and the owner's words are recorded here.
+- [x] 0.6 The owner approves what the plan gained after 0.2: design D10, D11 and D12, the permissions of D6, and the certificate before the switch (Migration Plan, step 7). Verify: the date and the owner's words are recorded here. Approved on 2026-12-31, in the chat: "si, continua con la cola de pendientes", the answer to a question that asked for a yes to every recommendation of the owner's decision sheet, these points among them.
 
 ## 1. The application starts in two ways (design D1)
 
