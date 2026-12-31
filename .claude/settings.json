@@ -39,6 +39,7 @@
       "WebFetch(domain:*.onrender.com)",
       "mcp__ide__getDiagnostics",
       "mcp__claude-vscode__getDiagnostics",
+      "mcp__*",
 
       "Bash(git push * main)",
       "Bash(git push * main *)",
