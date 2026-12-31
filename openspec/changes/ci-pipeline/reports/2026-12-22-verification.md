@@ -1622,6 +1622,14 @@ Done on 2026-12-28.
 - **Scope:** the difference with the previous tip (`56324d2`) holds the four files of `test/support/` of 17.10 and nine Markdown files: the six documents of the table, and the design, the tasks and this report of the change.
 - **Checks:** OpenSpec validates 4 items of 4. The link check passes on 79 documents and 212 links, and the agent links give 34 links and 0 problems. The trace covers 3 requirements and 14 scenarios of 14. The suites ran on the commit of 17.10, and the CI runs them again on this one.
 
+### 17.13: the five new advisories of 2026-12-31
+
+- **Before:** the CI run of pull request #7 on 2026-12-31 failed only in "Audit the locked packages", with five advisories that the baseline lacks: GHSA-2xrw-5p2q-h55j on `js-yaml` 4.1.1, and GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525 on `ws` 8.20.0. That branch has the lockfile of this one. `npm audit --omit=dev` reported none.
+- **The change:** `npm update ws js-yaml --package-lock-only --ignore-scripts`, in a copy. Two packages change their version, and `package.json` does not change.
+- **After:** the audit gate passes with 0 runtime advisories, and with 16 development advisories on 7 packages for 16 entries.
+- **The packages that load them,** after `npm ci --ignore-scripts` in the copy: jsdom parses a page, and its `WebSocket` sends a message to a local `ws` server and gets the answer; Puppeteer loads; cosmiconfig, which Puppeteer uses, reads a YAML text with `js-yaml`.
+- **Not run:** the two CV scripts, and Puppeteer with a browser.
+
 ## 18. Archive readiness
 
 ### 18.1: the answer to question 7
