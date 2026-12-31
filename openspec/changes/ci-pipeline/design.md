@@ -448,7 +448,7 @@
   - Adding an advisory to the baseline accepts it, and agents never waive a gate (constitution, Article 8).
   - So the owner approves the first baseline and every new entry, and a runtime advisory gets only a dated waiver.
   - Until the owner approves an entry, the three fields of its approval are empty and the gate fails on it. A gate that passed would let an agent accept an advisory alone. So the first CI run (task 11.6) needs the answer to question 6 of task 0.4, as the workflow needs the approval of its actions.
-  - The first baseline has 2027-03-24 as its last day, 90 days after it was written. The owner approved its 23 entries, with that day, on 2026-12-24.
+  - The first baseline has 2027-03-24 as its last day, 90 days after it was written. The owner approved its 23 entries, with that day, on 2026-12-24. Seven left it on 2026-12-31 ("Request after apply (2026-12-31)").
 - **Limits:**
   - While a list has an entry, a report that wrongly says "no advisory" fails, because the entry matches nothing. With both lists empty, the gate trusts a clean answer of npm's registry.
   - The gate cannot prove who approved an entry. The reviewer follows the approval's reference, and the pull-request template asks to flag every change to the registry (D6).
@@ -908,3 +908,11 @@ The last of the reviews ended after task 17.8. This request takes what they left
 - **The runbook** gave a wrong proof, which the reviews of the code of `secure-airtable-proxy` found. After a credential was ended at its provider, it asked for a new CV and took an empty one as the proof. But the second CV of the same page can come out empty with a credential that works, so the owner would believe that an open door is closed. The proof is now an address of the data that answers an error twice. The runbook also says when the branch of a weakness is pushed.
 - **The data review,** by `database-administrator`, ended last. It found what the documents left out: the script that fills the CV tables can leave `Profile` empty or with two records, and still ends with exit code 0; nothing checks that `Profile` holds one record; and the CV asks for no order for four of its lists.
 - **Tasks:** 17.10 for the harness, and 17.11 and 17.12 for the documents.
+
+## Request after apply (2026-12-31)
+
+- **What happened:** npm published five new advisories, one on `js-yaml` 4.1.1 and four on `ws` 8.20.0. Only development packages bring them, and the runtime packages have none. The audit gate went red with no change of the code, as D8 says it would.
+- **Decision:** both packages go to the fixed version inside the range that their parents ask for: `ws` 8.23.4 and `js-yaml` 4.3.3, both under the MIT licence and with no install script. Only the lockfile changes, and the seven baseline entries of the two packages leave the list, because npm no longer reports them. The owner approved it on 2026-12-31.
+- **Rejected:** five new entries in the baseline. A fixed version exists inside the range, and it also ends seven advisories that were accepted before.
+- **Against D8,** which left the upgrades of these packages to `fix-cv-generation` because no suite covers the CV scripts: that still holds for the other seven packages. For these two, the packages that load them were tried without the scripts (the report, 17.13). The two scripts themselves were not run, and `fix-cv-generation` still decides whether they stay.
+- **The children of this branch,** #6 and #7, take the commit with a plain merge.
