@@ -22,6 +22,11 @@
     {
       "change": "ci-pipeline",
       "scope": "in"
+    },
+    {
+      "change": "move-hosting-to-vercel",
+      "scope": "out",
+      "reason": "Planned only. It starts after secure-airtable-proxy and harden-contact-email are released (owner, 2026-12-28)."
     }
   ]
 }
