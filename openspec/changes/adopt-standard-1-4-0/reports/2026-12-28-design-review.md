@@ -98,9 +98,11 @@ On `9674691`, in a session of its own. Its second reading, on `2c40678`, brought
 
 **The eighth one,** on `de63740`, closed AS-35 to AS-38, and once more found nothing that has to stay out of a public repository. AS-39 is new. It also changed three wordings of D10 and D11.
 
+**The short one,** on `7da9358`, closed AS-39, found nothing new, and nothing that has to stay out of a public repository. It asked for one sentence of D10 in wider words: no agent runs from the first download until both places are closed and the plain files are deleted.
+
 ## `devops-infrastructure`
 
-On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more, its third one, on `6e5314c`, another four, its fourth one, on `ea08d15`, four, its fifth one, on `2e64ed7`, two, its sixth one, on `c5a1dd6`, four, and its seventh one, on `de63740`, one. Findings in all: 0 critical, 4 high, 19 medium, 9 low.
+On `734051d`, in a session of its own, while the findings of `application-security` were being folded in. So DI-4 and DI-5 met texts that have changed since. Its second reading, on `5ca9192`, brought four more, its third one, on `6e5314c`, another four, its fourth one, on `ea08d15`, four, its fifth one, on `2e64ed7`, two, its sixth one, on `c5a1dd6`, four, its seventh one, on `de63740`, one, and its short one, on `7da9358`, one. Findings in all: 0 critical, 4 high, 20 medium, 9 low.
 
 | Id | Severity | What it found | How it was checked again | What changed |
 |---|---|---|---|---|
@@ -136,6 +138,7 @@ On `734051d`, in a session of its own, while the findings of `application-securi
 | DI-30 | Medium | Where a field is missing, the page of the CV writes `undefined`, so its part has text and the check passes. And a page without its styles ordered no way back | The script of the page ran in memory over invented data, without one field each time. The name, the role, the summary and the skills stay empty, and most of the others show the word | D10: both are signs now |
 | DI-31 | Medium | An `if` around the command of a gate passed every rule of D5, because its line is still whole, and the gate never runs. So did a bare `exit`, and a step without the refusal of a settings file or without the comparison of a tool's integrity | The new rule ran in memory over today's workflow. It finds sixteen steps with a script, sees eleven faults that were put in, these among them, and does not mind another comment | D5, part 3, and task 4.2: the test holds the whole script of each step. The reviewer had proposed it for the steps with a gate |
 | DI-32 | Medium | The CV from before the go can come out with its six parts empty although the data are good, and D10 called that a fault of the data. A release that then broke the CV for good would have passed both rounds of checks | Read in the page, where one error ends the six reads together, and in the module that prints it, where the second CV of a page does not wait for its data | D10: an empty CV compares nothing, and the release waits for one with text |
+| DI-33 | Medium | After a change of one of the form's variables in the host, nobody asked for the proof of a delivery. The plan said that the owner's approval covers that case, but such a change has no go/no-go, and the checks of the runbook come only after a merge. With a wrong token, the form stores no message and does not say so | Searched in the plan, in `AGENTS.md`, in the runbook and in the development guide. The text prepared for the runbook asked for the proof, and did not say when | D10 and task 7.5: once a deploy that took the new value is live, the owner makes the checks and proves a delivery |
 
 **The second reading** closed the thirteen. The reviewer ran the function that finds the base, and then the review check, in a throwaway repository: for each event of D5, the base that the plan gives was the right one. A script with the rules of gitleaks read this branch again: its history gives the two accepted findings, and its final files the two lines of `server.js`. The sentence of D10 that DI-15 corrects was the author's.
 
@@ -147,7 +150,9 @@ On `734051d`, in a session of its own, while the findings of `application-securi
 
 **The sixth one** closed DI-26 and DI-27, and DI-28 to DI-31 are new. The reviewer rehearsed the push of a repair with its right order and four wrong ones, ran the guard and the step of the scan with doubles, and compared the four checks of a release with the code. It also says that this change completes two of the three checks that the document has, and not the three (D10).
 
-**The seventh one,** on `de63740`, closed DI-28 to DI-31, and DI-32 is new. It read SA-17 and AS-39 too: both are right, and the second one had to say that Dependabot also moves the version beside a commit, which GitHub's documentation confirms. It wrote the rules of D5, part 3, as a program in memory, and found no change of the workflow outside them that could stay green.
+**The seventh one,** on `de63740`, closed DI-28 to DI-31, and DI-32 is new. It read SA-17 and AS-39 too: both are right, and the second one had to say that Dependabot also moves the version beside a commit, which GitHub's documentation confirms. It wrote the rules of D5, part 3, as a program in memory, and found nothing outside them that changes what a gate reads and stays green.
+
+**The short one,** on `7da9358`, closed DI-32, and DI-33 is new. Its two texts entered word for word, which closes it, as the reviewer had said. Seven faults that two rules see ran in memory with a list of the steps that holds the same fault: the own rule of each one still turns red. It also corrected the last sentence of the paragraph above.
 
 ## `database-administrator`
 
@@ -178,6 +183,8 @@ It also asked which text wins on the counts of the audit in the file of a public
 **The second reading** closed DA-1 to DA-11, and DA-12 to DA-16 are new. The reviewer agrees that the thirty days count from the day on which the export is made, and with the place of `backup-and-restore` in the queue.
 
 **The third one,** on `de63740`, closed DA-12 to DA-16, and DA-17 is new. It also corrected five wordings of D10, D13 and task 2.6.
+
+**The short one,** on `7da9358`, closed DA-17, and found nothing new. It gave two wordings of D10 and task 7.5: when `AIRTABLE_BASE_ID` changes, the row of the delivery has to be in the new base, and the task says from when and until when no agent runs.
 
 ## `qa-test-architect`
 
@@ -299,3 +306,5 @@ The next reviewers read these four with the rest of the plan:
 Two more came after the last readings, from the design review of `backup-and-restore` by `application-security`:
 - no agent runs while a place of an export is open, because every program of that machine can read it then (D10 and task 7.5);
 - the proof of a delivery also covers a change of the form's variables in the host, such as a new key (D10 and task 2.6).
+
+`application-security`, `devops-infrastructure` and `database-administrator` read both on `7da9358`, in a short reading each. The one of `legal-compliance` is still to come.
