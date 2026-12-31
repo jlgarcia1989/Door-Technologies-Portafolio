@@ -44,9 +44,9 @@ A gate whose tool is not installed yet (see the development guide) is reported a
 
 ## Step N+2: Endpoint verification (the agent executes it)
 
-1. Start the local server only with Airtable and EmailJS replaced by test doubles, on its own port. Never start it with the real credentials of `.env`: Airtable is the production database and EmailJS delivers to real people. The [development guide](development-guide.md#local-endpoint-check) describes that mode: a sink replaces both services at the HTTP boundary and answers nothing. A check that needs a provider's answers waits for the automated tests that replace both services with test doubles.
-2. Send the requests with curl or an API client. Cover **every branch** of the changed behavior (success, each refusal, each role), not one example.
-3. Record the exact commands, requests and responses.
+1. The HTTP suite is the endpoint check. Its harness starts the local server on its own port, with a test double for Airtable and EmailJS ([development guide](development-guide.md#the-http-suite-and-its-harness)). Never start the server in another way, and never with the real credentials of `.env`: Airtable is the production database and EmailJS delivers to real people.
+2. Cover **every branch** of the changed behavior (success, each refusal, each role) with a test, not one example. The test double gives the provider's answer that each branch needs.
+3. Run the suite, and record the command, its counts, and each request with its response. The harness lists them in `artifacts/http/`, with the length and SHA-256 of each body and never the body, because the repository is public.
 
 ## Step N+3: UI verification
 

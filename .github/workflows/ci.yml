@@ -1,0 +1,292 @@
+# .github/workflows/ci.yml, from the template of the Door Technologies Engineering Standard
+# (templates/ci-skeleton.yml) at the version in the "standard" field of project-structure.json. The designs D6, D10,
+# D11 and D14 of the change ci-pipeline fill it in.
+#
+# It builds and tests every change, and never deploys. It holds no secret and no write permission. Every action is
+# pinned by commit SHA, with its version, and the runner image by its label. A leftover placeholder of the template
+# makes this print a line:
+#   grep -nE '^[^#]*[^$]\{\{|#[[:space:]]*v\{\{' .github/workflows/ci.yml
+name: CI
+
+# Every pull request, whatever its base: a stacked one targets the branch of its parent (constitution 6.5). Never
+# pull_request_target, which would run the code of a fork with the rights of this repository.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer commit on the same pull request cancels the run it supersedes. Pushes to main are never cancelled: each
+# gets its own group, so every merge is tested.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}
+  cancel-in-progress: true
+
+# Nothing by default: each job asks for what it needs.
+permissions: {}
+
+env:
+  # The clock of the site's owner and visitors. Runners are in UTC.
+  TZ: America/Bogota
+  # Until the owner states the version that production runs. Then .nvmrc holds it, and every job reads that file
+  # (design D10).
+  NODE_VERSION: 26.15.1
+
+jobs:
+  # Selects the jobs that a change needs, from the paths that it touches, and runs the cheap guards. A push to main
+  # whose files the merged pull request already proved runs no suite.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # For a push to main: the pull request that brought it, and the jobs of its latest run.
+      pull-requests: read
+      actions: read
+    outputs:
+      landing: ${{ steps.filter.outputs.landing }}
+      verified: ${{ steps.filter.outputs.verified }}
+      verified_reason: ${{ steps.filter.outputs.verified_reason }}
+      secrets: ${{ steps.secrets.outcome }}
+      workflow_lint: ${{ steps.workflow-lint.outcome }}
+      structure: ${{ steps.structure.outcome }}
+      licences: ${{ steps.licences.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      # Each guard is a step, because a job of its own would take a runner. A failed guard lets the next ones run,
+      # and ci-required asks for the success of each. These two run before the tests of the change, which could put
+      # programs of their own in the path.
+      #
+      # gitleaks 8.30.1, of 2026-03-21, MIT. The SHA-256 is the one of the checksum file of its release. It gives git
+      # log its default options, with HEAD in the place of every branch, so a finding in another branch turns only the
+      # runs of that branch red, and with --text, because .gitattributes or a zero byte would hide the lines of a file.
+      # Its own filter also leaves out a file that replaces a link, so the "t" of that filter is gone. It prints the rule
+      # and the fingerprint of a finding, and never the secret, because the log is public.
+      - id: secrets
+        name: No secret in the history
+        continue-on-error: true
+        env:
+          ARCHIVE: https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          ARCHIVE_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          for file in .gitleaks.toml .gitleaksignore; do
+            if [ -e "$file" ] || [ -L "$file" ]; then
+              echo "::error::gitleaks also reads $file at the root, so it could hide a finding there. Its files belong in scripts/quality/secrets/."
+              exit 1
+            fi
+          done
+          sh scripts/ci/fetch-pinned-tool.sh "$ARCHIVE" "$ARCHIVE_SHA256" gitleaks "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact --ignore-gitleaks-allow \
+            --log-opts="--full-history --diff-filter=uxdb --text HEAD" \
+            --config scripts/quality/secrets/.gitleaks.toml --gitleaks-ignore-path scripts/quality/secrets \
+            --report-path - --report-format template --report-template scripts/quality/secrets/findings.tmpl
+      # actionlint 1.7.12, of 2026-03-30, MIT. The SHA-256 is the one of the checksum file of its release, and its
+      # attestation says that the release workflow of its repository built that archive from the commit of the tag.
+      # It gives each script to the shellcheck of the runner image, whose version the log shows.
+      - id: workflow-lint
+        name: Lint the workflow
+        continue-on-error: true
+        env:
+          ARCHIVE: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          ARCHIVE_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          for file in .github/actionlint.yaml .github/actionlint.yml; do
+            if [ -e "$file" ] || [ -L "$file" ]; then
+              echo "::error::$file could hide a finding of actionlint, and .github/ has no place for it."
+              exit 1
+            fi
+          done
+          sh scripts/ci/fetch-pinned-tool.sh "$ARCHIVE" "$ARCHIVE_SHA256" actionlint "$RUNNER_TEMP"
+          shellcheck --version
+          "$RUNNER_TEMP/actionlint"
+      - name: Test the scripts of CI
+        run: node --test --test-force-exit --require ./test/support/loads-guard.cjs "scripts/ci/**/*.test.mjs"
+      - id: filter
+        name: Select the jobs
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          # Only a push to main reads the API. The code of a pull request never gets the token.
+          GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
+        run: node scripts/ci/ci-changes.mjs
+
+      # The structure check (project-structure.md of the standard, section 10). The change structure-check adds it and
+      # deletes the "if" block, here and in the pre-push hook, so that a later deletion of the check fails.
+      - id: structure
+        name: Project structure
+        continue-on-error: true
+        run: |
+          if [ ! -f scripts/quality/structure/check-structure.mjs ]; then
+            echo "::warning::No structure check yet (project-structure.md, section 10). The development guide records the gap, and the change structure-check adds it."
+            exit 0
+          fi
+          node --test scripts/quality/structure/check-structure.test.mjs
+          node scripts/quality/structure/check-structure.mjs --commit HEAD
+      # The analyzer licence check (stack-profiles.md of the standard, section 10.1). The change analyzer-licence-check
+      # adds it and deletes the "if" block. It compares with the base of the event, so it gets the same variables as
+      # the selection of the jobs.
+      - id: licences
+        name: Analyzer licences
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ ! -f scripts/quality/licences/check-licences.mjs ]; then
+            echo "::warning::No analyzer licence check yet (stack-profiles.md, section 10.1). The development guide records the gap, and the change analyzer-licence-check adds it."
+            exit 0
+          fi
+          node --test scripts/quality/licences/check-licences.test.mjs
+          node scripts/quality/licences/check-licences.mjs
+
+  # The app landing (project-structure.json), with the packages that production installs and no other.
+  landing:
+    needs: changes
+    if: needs.changes.outputs.landing == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      # These two read the lockfile, and come before the installation that it decides.
+      - name: Audit the locked packages
+        run: npm run audit:gate
+      - name: Compare the lockfile with npm's registry
+        run: node scripts/quality/lockfile/registry-check.mjs
+      - name: Install the packages of production
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      # node, and not npm run, which would look for node among the installed packages first.
+      - name: Run the suites with coverage
+        run: node scripts/quality/coverage/run-coverage.mjs
+      - name: Keep the coverage report for the gates
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-landing
+          path: artifacts/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 7
+
+  # The check that decides the merge. A skipped job passes only because the change did not need it. Then come the
+  # gates that judge the whole repository, each proven by its own tests first.
+  # Only a run that judges the whole change against main has the name of the required check. A stacked pull request
+  # selects its jobs from the branch of its parent, so its result must not count once it targets main.
+  ci-required:
+    name: ${{ (github.base_ref == 'main' || github.event_name == 'push') && 'ci-required' || 'ci-required (informational)' }}
+    needs: [changes, landing]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Fail if a job or a guard failed
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          SECRETS_OUTCOME: ${{ needs.changes.outputs.secrets }}
+          WORKFLOW_LINT_OUTCOME: ${{ needs.changes.outputs.workflow_lint }}
+          STRUCTURE_OUTCOME: ${{ needs.changes.outputs.structure }}
+          LICENCES_OUTCOME: ${{ needs.changes.outputs.licences }}
+          ANY_FAILED: ${{ contains(needs.*.result, 'failure') }}
+          ANY_CANCELLED: ${{ contains(needs.*.result, 'cancelled') }}
+          VERIFIED: ${{ needs.changes.outputs.verified }}
+          VERIFIED_REASON: ${{ needs.changes.outputs.verified_reason }}
+        run: |
+          if [ "$CHANGES_RESULT" != "success" ]; then
+            echo "::error::The changes job did not succeed ($CHANGES_RESULT)."
+            exit 1
+          fi
+          failed=false
+          # A failed guard leaves the job changes green, so "Re-run failed jobs" keeps its result.
+          guard() {
+            if [ "$2" != "success" ]; then
+              echo "::error::$1 did not succeed (${2:-not run}). The step \"$3\" of the job changes says why. After a network error, use \"Re-run all jobs\"."
+              failed=true
+            fi
+          }
+          guard "The secret scan" "$SECRETS_OUTCOME" "No secret in the history"
+          guard "The lint of the workflow" "$WORKFLOW_LINT_OUTCOME" "Lint the workflow"
+          guard "The structure check" "$STRUCTURE_OUTCOME" "Project structure"
+          guard "The analyzer licence check" "$LICENCES_OUTCOME" "Analyzer licences"
+          if [ "$ANY_FAILED" = "true" ] || [ "$ANY_CANCELLED" = "true" ]; then
+            echo "::error::At least one CI job failed or was cancelled."
+            failed=true
+          fi
+          if [ "$failed" = "true" ]; then
+            exit 1
+          fi
+          if [ "$VERIFIED" = "true" ]; then
+            echo "No suite ran: $VERIFIED_REASON." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Test the gates
+        run: node --test --test-force-exit --require ./test/support/loads-guard.cjs "scripts/quality/**/*.test.mjs"
+      - name: Take the coverage report
+        if: needs.landing.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-landing
+          path: artifacts/coverage
+      # The ratchet, the critical modules, the diff coverage, the exclusion registries and the unmeasured code.
+      - name: Coverage
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          LANDING_RESULT: ${{ needs.landing.result }}
+          VERIFIED: ${{ needs.changes.outputs.verified }}
+          VERIFIED_REASON: ${{ needs.changes.outputs.verified_reason }}
+        run: |
+          if [ "$LANDING_RESULT" = "success" ]; then
+            node scripts/quality/coverage/coverage-check.mjs
+          elif [ "$VERIFIED" = "true" ]; then
+            node scripts/quality/coverage/coverage-check.mjs --no-report "$VERIFIED_REASON"
+          else
+            node scripts/quality/coverage/coverage-check.mjs --no-report "the change touches no file of the app"
+          fi
+      - name: Trace of the specifications to the tests
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/quality/trace/trace-check.mjs
+      - name: Links of the documents
+        run: node scripts/quality/docs/link-check.mjs
+      # The pin, the integrity and the date are those of the development guide. The date fixes the packages that the
+      # CLI brings: npm takes none that was published later.
+      - name: Specifications
+        env:
+          OPENSPEC_TELEMETRY: "0"
+          OPENSPEC_INTEGRITY: sha512-TsGwEAWogMOhuI8npa3o8Y3popwqBIHLdbn80KGUv6rSExvlmY1kYNALMfSZG+qbliH9gffc+CWC4JPlkoFshw==
+        run: |
+          integrity=$(npm view @fission-ai/openspec@2.0.0 dist.integrity)
+          if [ "$integrity" != "$OPENSPEC_INTEGRITY" ]; then
+            echo "::error::The registry serves another OpenSpec CLI 2.0.0 than the reviewed one (integrity ${integrity:-missing})."
+            exit 1
+          fi
+          npm install --global --ignore-scripts --no-audit --no-fund --before=2026-12-20 @fission-ai/openspec@2.0.0
+          openspec --version
+          npm ls --global --all
+          openspec validate --all --strict

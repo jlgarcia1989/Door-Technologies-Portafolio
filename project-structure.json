@@ -8,7 +8,7 @@
   "approval": {
     "by": "jlgarcia1989",
     "on": "2026-12-28",
-    "reference": "Pull request #4 (adopt-standard-1-2-0). The owner approved this file in the chat on 2026-12-28."
+    "reference": "Pull requests #4 (adopt-standard-1-2-0) and #3 (ci-pipeline). The owner approved this file in the chat on 2026-12-28."
   },
   "rule": "Declares this repository's structure for the structure check (project-structure.md of the Door Technologies Engineering Standard, sections 9 and 10). Inherited product: its one app, landing, is the public site at the repository root, with its legacy layout. Every root entry of the app, and every other path that departs from the standard's layout, is an exception that names the change removing it. The rules that no path can meet yet are rows of the gap table in docs/standards/development-guide.md. agentTools is the list passed to openspec init --tools. Every change to apps, packages, mappings or exceptions renews the owner's approval.",
   "apps": [
@@ -74,6 +74,15 @@
       "rule": "section 2",
       "reason": "A page of the landing app, which the server serves from the repository root.",
       "source": "The owner's decision of 2026-12-28, recorded in pull request #4",
+      "approvedBy": "jlgarcia1989",
+      "approvedOn": "2026-12-28",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "coverage-exclusions.json",
+      "rule": "section 2",
+      "reason": "The exclusion registry of the landing app, which section 3.3 puts in the app's root, next to its server.js at the repository root.",
+      "source": "The owner's decision of 2026-12-28, recorded in pull request #3",
       "approvedBy": "jlgarcia1989",
       "approvedOn": "2026-12-28",
       "change": "move-site-to-apps-landing"
@@ -227,6 +236,15 @@
       "rule": "section 2",
       "reason": "A page of the landing app, which the server serves from the repository root.",
       "source": "The owner's decision of 2026-12-28, recorded in pull request #4",
+      "approvedBy": "jlgarcia1989",
+      "approvedOn": "2026-12-28",
+      "change": "move-site-to-apps-landing"
+    },
+    {
+      "path": "test",
+      "rule": "section 2",
+      "reason": "The tests of the landing app that span modules, which section 5.2 puts in the app's test/, next to its server.js at the repository root.",
+      "source": "The owner's decision of 2026-12-28, recorded in pull request #3",
       "approvedBy": "jlgarcia1989",
       "approvedOn": "2026-12-28",
       "change": "move-site-to-apps-landing"

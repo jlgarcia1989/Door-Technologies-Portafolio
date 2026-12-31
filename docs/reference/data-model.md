@@ -8,11 +8,11 @@ This document lists the tables and fields **as the code uses them**. It was writ
 
 The code addresses the CV tables by id in `cv-print.html` and by name in `scripts/scrape-to-airtable.js`; Airtable accepts either. Whether each id and name refer to the same table cannot be confirmed from the code.
 
-"Written by: scraper" names the fields that `scripts/scrape-to-airtable.js` is written to fill. As committed it writes nothing: its credentials are placeholders, and its Experience step throws ([backend standards](../standards/backend-standards.md), section 9). Run with real credentials, it would delete the `Profile` record and create a new one with only the six fields it fills, losing `Location`, `DocType`, `DocNumber` and `SignatureAttachment`, and then stop at the Experience step.
+"Written by: scraper" names the fields that `scripts/scrape-to-airtable.js` is written to fill. As committed it writes nothing: its credentials are placeholders, and its Experience step throws ([backend standards](../standards/backend-standards.md), section 9). Run with real credentials, it would delete the `Profile` record and create a new one with only the six fields it fills, losing `Location`, `DocType`, `DocNumber` and `SignatureAttachment`, and then stop at the Experience step. If Airtable refused the new record or the deletion, `Profile` would end up empty or with two records.
 
 ### Profile
 
-Id `tbljXD6t94CrciNfY`, name `Profile`. One record: the CV uses the first one returned.
+Id `tbljXD6t94CrciNfY`, name `Profile`. The CV expects one record, and nothing checks it: with more, it uses the first one returned.
 
 | Field | Use in the code | Read by | Written by |
 |---|---|---|---|
@@ -97,7 +97,8 @@ Colombia's Ley 1581 de 2012 applies ([constitution](../constitution.md), project
 
 | Whose | Data | Where it goes |
 |---|---|---|
-| Visitors | Name, e-mail, phone, message | `Contact Form Submissions`; the notification e-mail to the owner; the confirmation e-mail to the visitor (both through EmailJS) |
+| Visitors | Name, e-mail, phone, message | `Contact Form Submissions`; the notification e-mail to the owner and the confirmation e-mail to the visitor, both through EmailJS; and the mailboxes that receive them |
+| Visitors | IP address, and what a browser tells of itself in each request | The host of the site, and the hosts of the fonts, icons and libraries that a page loads |
 | The owner | E-mail, phone, identity document type and number, signature | `Profile`; the CV made from it |
 | The owner | Personal data that the owner has to decide on | The public history of this repository, in a CV PDF that `cleanup-unused-files` deleted from `assets/` (finding AS-10 of the `application-security` agent) |
 | The owner | E-mail, phone (as a WhatsApp link) and a street address | `components/footer.html`, shown on every page, and `contacto.html` |
@@ -108,7 +109,7 @@ Not defined yet: the consent text, the retention period and the deletion process
 
 ## Validation rules
 
-The contact form's contract, defined in `js/config.js` (`CONFIG.VALIDATION`) and applied by `js/contact.js`; `contacto.html` repeats the 500-character limit in the field's `maxlength` and the counter's initial text. The server must apply the same rules (C4.3); today it checks only that name, e-mail and message are present.
+The contact form's contract, defined in `js/config.js` (`CONFIG.VALIDATION`) and applied by `js/contact.js`; `contacto.html` repeats the 500-character limit in the field's `maxlength` and the counter's initial text. The server must apply the same rules (C4.3); today it checks only that name, e-mail and message are present. The rules refuse real names and phones ([frontend standards](../standards/frontend-standards.md#10-known-gaps-in-the-current-front-end)), so they change before the server repeats them.
 
 | Field | Rule |
 |---|---|
