@@ -72,7 +72,7 @@ A gate whose tool is not installed yet (see the development guide) is reported a
 **Classify every check first.** Each UI task names its class and its tool.
 
 - **Genuinely manual** (the owner, in one joint session grouped by page): how the pages look and feel on the owner's own phone, screen-reader speech, and a visual check of the generated CV PDF.
-- **Assisted:** a setting that exists only in a provider's web console. The agent opens a visible browser window and does the work of an approved plan; the owner signs in and does every step that involves a secret, the terms, a declaration in the company's name or payment data (the standard's `configuration.md`, section 16). No console is open to agents in this project yet ([AGENTS.md](../../AGENTS.md), section 8), so the owner changes the setting, and the agent guides.
+- **Assisted:** a setting that exists only in a provider's web console. The agent opens a visible browser window and does the work of an approved plan; the owner signs in and does every step that involves a secret, the terms, a declaration in the company's name or payment data (the standard's `configuration.md`, section 16). In this project only the consoles that [AGENTS.md](../../AGENTS.md), section 8, opens take such a session, each one with its own approved plan. In every other console the owner changes the setting, and the agent guides.
 - **Automatable:** everything else, run by the agent with Playwright against the local server with the test doubles (desktop and responsive viewports, with `@axe-core/playwright` for accessibility), or with curl against the same server.
 - **Split** a task that mixes both; each part follows its class.
 

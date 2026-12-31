@@ -189,7 +189,7 @@ A change under `scripts/quality/reviews/`, or to the [workflow](../../.github/wo
 
 GitHub shows the changes of some files closed, with only their name, because it takes them for generated ones:
 
-- `package-lock.json`;
+- `package-lock.json`. The command in "[Dependabot](#dependabot)" shows the licences that changed in it, with the branch of the pull request;
 - anything in a `node_modules` folder, which this repository never holds;
 - what `.gitattributes` marks with `linguist-generated`;
 - a file whose name or text looks generated, such as a minified one.
