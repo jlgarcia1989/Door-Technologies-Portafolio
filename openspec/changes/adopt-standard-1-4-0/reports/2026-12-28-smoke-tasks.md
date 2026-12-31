@@ -1,0 +1,14 @@
+# Smoke tasks of the eight specialists, 2026-12-28
+
+Each specialist answered one small question about this project at the start of its first review, before it read the plan (task 1.2). The answer was written down beforehand, from the code of `bc8eaf5`. Claude Code loads an agent's definition from the main checkout, which still had the old one. So the prompt named the new definition, in the reviewed tree, and the specialist read it first.
+
+| Specialist | Question | Known answer | Its answer | Result |
+|---|---|---|---|---|
+| `software-architect` | Which route makes two calls to a provider, what does the browser get when only one is refused, and which test proves it? | `POST /api/send-email`. An error with the status of the refused call, although the other e-mail may have left. `test/provider-failures.test.cjs:75` | The same, with the lines of the server, and the status that it gives when the provider names none | Right |
+| `devops-infrastructure` | Which name does the aggregate check have in a stacked pull request, and why? | `ci-required (informational)`, `.github/workflows/ci.yml:190`: such a pull request selects its jobs from the branch of its parent, so its result must not count once it targets `main` | The same, with the lines of the workflow | Right |
+| `application-security` | Which environment variables of the server hold a secret, and what does each route do when one is missing? | `AIRTABLE_API_KEY`: both data routes answer 500 with a fixed text and call nobody. `EMAILJS_PRIVATE_KEY`: the e-mail route goes on without it | The same, with the lines of the server. It added that the pages and the fallback use neither | Right |
+| `database-administrator` | How many tables does the data model list, and which one holds what the visitors write? | Seven. `Contact Form Submissions` | The same, with the line of each table | Right |
+| `qa-test-architect` | How many tests does `test/provider-failures.test.cjs` hold, and with which tag does each one name its scenario? | Eight, each with one comment `// spec: provider-failures/…/<scenario>` on the line above | The same, with the line of each test. It added that the one of line 75 runs two subtests | Right |
+| `legal-compliance` | Which law rules what the contact form asks for, and which notice does the site show today? | Ley 1581 de 2012, with Decreto 1377 de 2013, compiled in Decreto 1074 de 2015. None | The same, with the lines of the form and of the footer, and a search of every page and module | Right |
+| `ui-ux-designer` | In which file are the colour tokens, and what is the primary colour? | `css/variables.css`. `--color-primary`, `#3b82f6` | The same, with the lines of the file | Right |
+| `product-strategy-analyst` | Which two things can a visitor do on the site, besides reading? | Write to the owner with the contact form, and download the CV | The same, with the lines of the page and of the modules | Right |

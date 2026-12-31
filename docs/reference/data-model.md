@@ -99,6 +99,7 @@ Colombia's Ley 1581 de 2012 applies ([constitution](../constitution.md), project
 |---|---|---|
 | Visitors | Name, e-mail, phone, message | `Contact Form Submissions`; the notification e-mail to the owner and the confirmation e-mail to the visitor, both through EmailJS; and the mailboxes that receive them |
 | Visitors | IP address, and what a browser tells of itself in each request | The host of the site, and the hosts of the fonts, icons and libraries that a page loads |
+| Visitors | What an export of the base holds | The two encrypted places of each export, until its last day ([infrastructure notes](../infra/README.md#before-a-release)) |
 | The owner | E-mail, phone, identity document type and number, signature | `Profile`; the CV made from it |
 | The owner | Personal data that the owner has to decide on | The public history of this repository, in a CV PDF that `cleanup-unused-files` deleted from `assets/` (finding AS-10 of the `application-security` agent) |
 | The owner | E-mail, phone (as a WhatsApp link) and a street address | `components/footer.html`, shown on every page, and `contacto.html` |

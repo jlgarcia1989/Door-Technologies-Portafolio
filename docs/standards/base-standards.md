@@ -86,8 +86,8 @@ The code is JavaScript with no type checker, so types are guarded by hand ([AGEN
 - One branch per OpenSpec change: `feat/`, `fix/` or `docs/` plus the change name (C6.1).
 - Conventional Commits in English: `type(scope): imperative summary (change-name)`, with the attribution trailer of the agent tool (C6.3).
 - Stage by explicit path; never stage files the change did not touch (C6.4). Write the commit message to a file and use `git commit -F <file>`.
-- Small, focused commits; each verified block is committed and pushed, and its pull request opened or updated (C6.2).
-- Pull-request descriptions follow the standard's template: Summary, What changes, Specialist review, Verification, Status.
+- Small, focused commits; each verified block is committed and pushed, and its pull request opened or updated (C6.2). The one exception is a change that repairs an open weakness, which reaches this repository on GitHub only with its release ([mandatory steps](openspec-tasks-mandatory-steps.md), Step 0).
+- Pull-request descriptions follow the standard's template: Summary, What changes, Reviews, Verification, Status.
 - `main` changes only through a squash-merged pull request that the owner approved, with the CI aggregate green. Never push to `main` (the `pre-push` hook blocks it), never use `--no-verify`, and never force-push, in any form. A branch whose parent was squash-merged takes `main` through the guarded merge of the [development guide](development-guide.md#the-guarded-merge), never a rebase.
 - `.gitattributes` keeps every text file in LF.
 
@@ -95,7 +95,7 @@ The code is JavaScript with no type checker, so types are guarded by hand ([AGEN
 
 The code predates these standards. Each gap below is a defect to fix through its planned OpenSpec change, never a pattern to copy. The change names come from the Phase 2 order the owner approved on 2026-12-22; each change's proposal confirms its exact scope.
 
-This repository is public, so a row names a security gap and the change that fixes it, and never says how the gap can be abused. The owner approved this rule on 2026-12-25. Until the fix is in production, that detail lives only in the project's private security advisories on GitHub (Security, Advisories). It never goes into a public file, a commit message, a pull request, a branch name or a test name.
+This repository is public, so a row names a security gap and the change that fixes it, and never says how the gap can be abused. The owner approved this rule on 2026-12-25. Until the fix is in production, that detail lives only in the project's private security advisories on GitHub (Security, Advisories). It never goes into a public file, a commit message, a pull request, a branch name or a test name. How a change that repairs one writes its plan, its red runs and its reports is in the [mandatory steps](openspec-tasks-mandatory-steps.md), Step 0.
 
 | Gap | Where | Planned change |
 |---|---|---|
