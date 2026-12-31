@@ -407,6 +407,18 @@ The eight specialists read this plan before the first test (tasks 2.1 to 2.5). [
 | `ui-ux-designer` | `e40d49b`, then what changed | 5 medium, 4 low | D4, D8 to D10, the proposal and the tasks |
 | `product-strategy-analyst` | `e40d49b`, then what changed | 1 high, 6 medium, 3 low | D10, D13, the risks, the proposal and the tasks |
 
+**The owner's answer (task 2.6).** The summary went to the owner in the chat on 2026-12-31, with one closing question that named each decision, and the owner answered the same day: yes to everything recommended. That yes approves this plan and:
+
+- the exception to constitution C6.2 for a change that repairs an open weakness, with a copy in a private repository of the owner (D9);
+- both parts of the exception to the backup of `methodology.md`, section 9 (D10);
+- the exception on the counts of the audit (D10, D11);
+- the message with which the owner proves a delivery, and the deletion of its row without an export before it (D10);
+- the order of the queue, with `backup-and-restore` and then `harden-web-server` right after `harden-contact-email`. For the second one, this answer takes the place of the proposal of D13;
+- assisted sessions in the accounts of Render and Vercel, each one with its own plan, approved before its window opens (D8). The rules of D7 on the addresses of Render stay as they are: the plan of a session names the rule that it needs changed, and the owner approves both together;
+- Claude Code's PowerShell tool off, with one deny rule more (D7).
+
+It does not cover what that question did not name: the two encrypted places for the exports, the place of the second copy of the audit's folder, and the one of the lawyer's dossier. They stay open questions of the development guide (task 7.4). No merge is approved with it.
+
 ## Risks and how it goes back
 
 - **The gate stops everything.** A fault in the review check would keep every pull request red. The program is the standard's, with 103 tests, and it says what is missing. The owner can waive one named review in writing, never the check itself.
